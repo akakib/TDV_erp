@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v6', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v7', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -272,7 +272,7 @@
     h += '</div>';
 
     // Delayed activities + stock alerts
-    h += '<div class="card"><div class="card-h"><h3>Delayed activities</h3></div>' + delayed.map(function (a) { return '<div class="list-item" data-act="go" data-href="#/project/' + a.project + '"><div style="flex:1"><div class="t1">' + esc(a.name) + '</div><div class="t2">' + esc(pname(a.project)) + ' · due ' + date(a.due) + ' · ' + esc(a.owner) + '</div></div>' + badge('Delayed') + '</div>'; }).join('') + '</div>';
+    h += '<div class="card"><div class="card-h"><h3>Delayed activities</h3></div>' + delayed.map(function (a) { return '<div class="list-item" data-act="go" data-href="#/project/' + a.project + '"><div style="flex:1"><div class="t1">' + esc(a.name) + '</div><div class="t2">' + esc(pname(a.project)) + ' · due ' + date(a.due) + ' · ' + esc(ownersOf(a).join(', ')) + '</div></div>' + badge('Delayed') + '</div>'; }).join('') + '</div>';
     h += '<div class="card"><div class="card-h"><h3>Stock alerts</h3><div class="spacer"></div><a href="#/inventory" class="small">Inventory</a></div>' + low.map(function (s) { return '<div class="list-item" data-act="go" data-href="#/inventory"><div style="flex:1"><div class="t1">' + esc(s.item) + '</div><div class="t2">' + esc(s.wh) + ' · ' + s.qty + ' / min ' + s.min + ' ' + s.unit + '</div></div>' + badge('Low stock') + '</div>'; }).join('') + '</div>';
 
     // External approvals (CiC / RRRC / HQ) from the document register
@@ -291,7 +291,7 @@
         S.programs.map(function (p, i) { return '<div><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + cols[i] + ';margin-right:6px"></i>' + esc(p.name) + '<div class="muted small" style="margin-left:16px">' + short(p.budget) + '</div></div>'; }).join('') + '</div></div></div>';
     } else {
       var mine = S.tasks.filter(function (t) { return t.col !== 'Done'; }).slice(0, 4);
-      h += '<div class="card"><div class="card-h"><h3>Open tasks</h3><div class="spacer"></div><a href="#/tasks" class="small">Board</a></div>' + mine.map(function (t) { return '<div class="list-item" data-act="go" data-href="#/tasks"><div style="flex:1"><div class="t1">' + esc(t.title) + '</div><div class="t2">' + esc(t.owner) + ' · due ' + date(t.due) + '</div></div>' + badge(t.col) + '</div>'; }).join('') + '</div>';
+      h += '<div class="card"><div class="card-h"><h3>Open tasks</h3><div class="spacer"></div><a href="#/tasks" class="small">Board</a></div>' + mine.map(function (t) { return '<div class="list-item" data-act="go" data-href="#/tasks"><div style="flex:1"><div class="t1">' + esc(t.title) + '</div><div class="t2">' + esc(ownersOf(t).join(', ')) + ' · due ' + date(t.due) + '</div></div>' + badge(t.col) + '</div>'; }).join('') + '</div>';
     }
     h += '</div>';
     return h;
@@ -367,7 +367,7 @@
         '<dt>Duration</dt><dd>' + date(p.start) + ' to ' + date(p.end) + '</dd><dt>Manager</dt><dd>' + esc(p.manager) + '</dd><dt>HQ decision</dt><dd>' + esc(hqText(p)) + '</dd><dt>PPF</dt><dd>' + ppfNo(p) + '</dd></dl></div></div>' +
         '<div class="card"><div class="card-h"><h3>Monitoring</h3></div><div class="card-b"><div class="section-t" style="margin-top:0">Beneficiary target</div><div class="row">' + barHtml(pct(p.beneficiaries, p.target), 'ok') + '<span class="small num">' + pct(p.beneficiaries, p.target) + '%</span></div>' +
         '<div class="section-t">Budget burn vs time</div><div class="row">' + barHtml(b, burnCls(b)) + '<span class="small num">' + b + '%</span></div>' +
-        '<div class="section-t">Latest updates</div><div class="timeline">' + (p.history && p.history.length ? p.history.slice(-3).reverse().map(function (x) { return '<div><b>' + esc(x[1]) + '</b><div class="small muted">' + date(x[0]) + ' · ' + esc(x[2]) + '</div></div>'; }).join('') : '<div><b>Distribution completed</b> in Camp 8E<div class="small muted">26 Oct 2026 · Sabina Akter</div></div><div><b>PR-0457</b> raised for 3,000 baskets<div class="small muted">06 Nov 2026 · Tanvir Ahmed</div></div><div><b>Monthly report</b> drafted<div class="small muted">06 Nov 2026 · Nadia Rahman</div></div>') + '</div></div></div></div>';
+        '<div class="section-t">Latest updates</div><div class="timeline">' + (p.history && p.history.length ? p.history.slice(-3).reverse().map(function (x) { return '<div><b>' + esc(x[1]) + '</b><div class="small muted">' + date(x[0]) + ' · ' + esc(x[2]) + '</div></div>'; }).join('') : '<div><b>Distribution completed</b> in Camp 8E<div class="small muted">26 Oct 2026 · Sabina Akter</div></div><div><b>PR-0457</b> raised for 3,000 baskets<div class="small muted">06 Nov 2026 · Tanvir Ahmed</div></div><div><b>Monthly report</b> drafted<div class="small muted">06 Nov 2026 · Nadia Rahman</div></div>') + '</div></div></div></div>' + teamCard(p);
     } else if (t.cur === 'budget') {
       var lines = [['Food items', .62], ['Transport & logistics', .1], ['Staff cost', .14], ['Monitoring & evaluation', .04], ['Admin overhead (7%)', .07], ['Contingency', .03]];
       h += '<div class="card">' + table([
@@ -380,10 +380,10 @@
     } else if (t.cur === 'activities') {
       h += '<div class="card">' + table([
         { t: 'Activity', v: function (x) { return '<b>' + esc(x.name) + '</b>'; } },
-        { t: 'Owner', v: function (x) { return esc(x.owner); } },
+        { t: 'Assigned by → to', v: function (x) { return '<span class="small">' + assignLine(x) + '</span>'; } },
         { t: 'Due', v: function (x) { return date(x.due); } },
         { t: 'Status', v: function (x) { return badge(x.status); } },
-        { t: '', cls: 'right', v: function (x) { return x.status !== 'Done' ? '<button class="btn sm" data-act="doneActivity" data-n="' + esc(x.name) + '">Mark done</button>' : ''; } }
+        { t: '', cls: 'right', v: function (x) { return x.status !== 'Done' ? '<div class="row" style="justify-content:flex-end"><button class="btn sm" data-act="reassign" data-k="act" data-id="' + S.activities.indexOf(x) + '">' + ic('swap') + 'Reassign</button><button class="btn sm" data-act="doneActivity" data-n="' + esc(x.name) + '">Mark done</button></div>' : ''; } }
       ], S.activities.filter(function (x) { return x.project === id; }), { empty: 'No activities yet. Add the first one.' }) + '</div>';
     } else if (t.cur === 'dist') {
       var d = S.distributions.filter(function (x) { return x.project === id; });
@@ -445,11 +445,11 @@
 
   PAGES.tasks = function () {
     var colsN = ['To do', 'In progress', 'Review', 'Done'];
-    var h = head('Tasks', 'Click a card to move it to the next column.', '<button class="btn primary" data-act="newTask">' + ic('plus') + 'New task</button>');
+    var h = head('Tasks', 'Click a card to move it to the next column. Each card shows who assigned it and to whom.', '<button class="btn primary" data-act="newTask">' + ic('plus') + 'New task</button>');
     h += '<div class="kanban">' + colsN.map(function (c) {
       var ts = S.tasks.filter(function (t) { return t.col === c; });
       return '<div class="col"><h4>' + c + '<span>' + ts.length + '</span></h4>' + ts.map(function (t) {
-        return '<div class="kcard" data-act="moveTask" data-id="' + t.id + '"><b>' + esc(t.title) + '</b><div class="row small muted"><span class="avatar sm" style="width:22px;height:22px;font-size:10px">' + initials(t.owner) + '</span>' + esc(t.owner.split(' ')[0]) + '<div class="spacer"></div>' + (t.pri === 'High' ? badge('High') : '') + '<span>' + date(t.due).slice(0, 6) + '</span></div><div class="small muted" style="margin-top:6px">' + esc(pname(t.project)) + '</div></div>';
+        return '<div class="kcard" data-act="moveTask" data-id="' + t.id + '"><b>' + esc(t.title) + '</b><div class="row small muted"><span class="avs">' + ownersOf(t).slice(0, 3).map(function (n) { return '<span class="avatar sm" title="' + esc(n) + '">' + initials(n) + '</span>'; }).join('') + '</span><div class="spacer"></div>' + (t.pri === 'High' ? badge('High') : '') + '<span>' + date(t.due).slice(0, 6) + '</span></div><div class="small muted" style="margin-top:6px">' + esc(pname(t.project)) + '</div><div class="kassign"><span>' + assignLine(t) + '</span><button class="btn sm ghost" data-act="reassign" data-k="task" data-id="' + t.id + '" title="Reassign">' + ic('swap') + '</button></div></div>';
       }).join('') + '</div>';
     }).join('') + '</div>';
     return h;
@@ -758,6 +758,72 @@
   function opts(list, sel) { return list.map(function (x) { var v = Array.isArray(x) ? x[0] : x, l = Array.isArray(x) ? x[1] : x; return '<option value="' + esc(v) + '" ' + (v === sel ? 'selected' : '') + '>' + esc(l) + '</option>'; }).join(''); }
   function projOpts(sel) { return opts(S.projects.filter(function (p) { return p.status !== 'Completed'; }).map(function (p) { return [p.id, p.id + ' - ' + p.name]; }), sel); }
 
+  // ---------- Searchable picker: projects and people (type to filter, several people allowed) ----------
+  function staffItems() { return S.staff.map(function (s) { return [s.name, s.name, s.title + ' · ' + s.dept]; }); }
+  function projItems() { return S.projects.filter(function (p) { return p.status !== 'Completed'; }).map(function (p) { return [p.id, p.name, p.id + ' · ' + p.status]; }); }
+  function picker(name, items, o) {
+    o = o || {}; var vals = [].concat(o.value == null ? [] : o.value).filter(Boolean);
+    function lab(v) { var it = items.filter(function (x) { return x[0] === v; })[0]; return it ? it[1] : v; }
+    return '<div class="pk"' + (o.multi ? ' data-multi="1"' : '') + (o.req ? ' data-req="' + esc(o.what || name) + '"' : '') + '>' +
+      '<input type="hidden" name="' + name + '" value="' + esc(vals.join('|')) + '">' +
+      (o.multi ? '<div class="pk-chips">' + vals.map(function (v) { return pkChip(v, lab(v)); }).join('') + '</div>' : '') +
+      '<div class="pk-box">' + ic('search') + '<input class="input pk-q" autocomplete="off" placeholder="' + esc(o.ph || 'Type to search') + '" value="' + (o.multi || !vals[0] ? '' : esc(lab(vals[0]))) + '"></div>' +
+      '<div class="pk-list hidden">' + items.map(function (x) { return '<div class="pk-opt" data-act="pkPick" data-v="' + esc(x[0]) + '" data-l="' + esc(x[1]) + '" data-s="' + esc((x[0] + ' ' + x[1] + ' ' + (x[2] || '')).toLowerCase()) + '"><b>' + esc(x[1]) + '</b>' + (x[2] ? '<span>' + esc(x[2]) + '</span>' : '') + '</div>'; }).join('') + '<div class="pk-none hidden">No match</div></div></div>';
+  }
+  function pkChip(v, l) { return '<span class="pk-chip" data-v="' + esc(v) + '">' + esc(l) + '<button type="button" data-act="pkDel" aria-label="Remove ' + esc(l) + '">' + ic('x') + '</button></span>'; }
+  function pkVals(pk) { var h = pk.querySelector('input[type=hidden]'); return h.value ? h.value.split('|') : []; }
+  function pkFilter(pk) {
+    var q = pk.querySelector('.pk-q').value.toLowerCase().trim(), sel = pkVals(pk), n = 0;
+    if (!pk.dataset.multi && sel[0]) q = ''; // a chosen single value shows the whole list again
+    pk.querySelectorAll('.pk-opt').forEach(function (o) { var show = (!q || o.dataset.s.indexOf(q) > -1) && !(pk.dataset.multi && sel.indexOf(o.dataset.v) > -1); o.classList.toggle('hidden', !show); if (show) n++; });
+    pk.querySelector('.pk-none').classList.toggle('hidden', n > 0);
+  }
+  function pkOpen(pk) { pkFilter(pk); pk.querySelector('.pk-list').classList.remove('hidden'); }
+  function pkCloseAll(except) {
+    document.querySelectorAll('.pk-list:not(.hidden)').forEach(function (l) {
+      var pk = l.closest('.pk'); if (pk === except) return; l.classList.add('hidden');
+      if (!pk.dataset.multi && !pkVals(pk)[0]) pk.querySelector('.pk-q').value = '';
+    });
+  }
+  var pkPick = function (el) {
+    var pk = el.closest('.pk'), h = pk.querySelector('input[type=hidden]'), q = pk.querySelector('.pk-q');
+    pk.classList.remove('err');
+    if (pk.dataset.multi) { var v = pkVals(pk); if (v.indexOf(el.dataset.v) < 0) { v.push(el.dataset.v); pk.querySelector('.pk-chips').insertAdjacentHTML('beforeend', pkChip(el.dataset.v, el.dataset.l)); } h.value = v.join('|'); q.value = ''; pkFilter(pk); q.focus(); }
+    else { h.value = el.dataset.v; q.value = el.dataset.l; pk.querySelector('.pk-list').classList.add('hidden'); }
+  };
+  var pkDel = function (el) { var pk = el.closest('.pk'), c = el.closest('.pk-chip'); pk.querySelector('input[type=hidden]').value = pkVals(pk).filter(function (v) { return v !== c.dataset.v; }).join('|'); c.remove(); pkFilter(pk); };
+  document.addEventListener('focusin', function (e) { var q = e.target; if (!q.classList || !q.classList.contains('pk-q')) return; var pk = q.closest('.pk'); pkCloseAll(pk); pkOpen(pk); if (!pk.dataset.multi) q.select(); });
+  document.addEventListener('input', function (e) { var q = e.target; if (!q.classList || !q.classList.contains('pk-q')) return; var pk = q.closest('.pk'); if (!pk.dataset.multi) pk.querySelector('input[type=hidden]').value = ''; pkOpen(pk); });
+  document.addEventListener('mousedown', function (e) { var pk = e.target.closest && e.target.closest('.pk'); pkCloseAll(pk); });
+  document.addEventListener('keydown', function (e) {
+    var q = e.target; if (!q.classList || !q.classList.contains('pk-q')) return;
+    if (e.key === 'Enter') { e.preventDefault(); var f = q.closest('.pk').querySelector('.pk-opt:not(.hidden)'); if (f) pkPick(f); }
+    if (e.key === 'Escape') { e.stopPropagation(); q.closest('.pk').querySelector('.pk-list').classList.add('hidden'); }
+  }, true);
+  function pkMissing(root) { return Array.prototype.filter.call(root.querySelectorAll('.pk[data-req]'), function (pk) { return !pkVals(pk).length; })[0]; }
+  function pkFlag(pk) { pk.classList.add('err'); pk.querySelector('.pk-q').focus(); toast('Choose ' + pk.dataset.req); }
+
+  // ---------- Who assigned whom ----------
+  function ownersOf(x) { return x.owners || (x.owner ? [x.owner] : []); }
+  function assignLine(x) { return (x.by ? '<b>' + esc(x.by) + '</b> → ' : '') + esc(ownersOf(x).join(', ')) + (x.at ? ' · ' + date(x.at) : ''); }
+  function staffTitle(n) { var s = S.staff.filter(function (x) { return x.name === n; })[0]; return s ? s.title : ''; }
+  function teamOf(p) {
+    if (p.team) return p.team;
+    var t = [{ n: p.manager, r: 'Project manager', by: 'Afzalur Rahman', at: p.start }], seen = [p.manager];
+    S.activities.concat(S.tasks).forEach(function (x) { if (x.project !== p.id) return; ownersOf(x).forEach(function (n) { if (seen.indexOf(n) < 0) { seen.push(n); t.push({ n: n, r: 'Member', by: x.by || 'Rafiqul Islam', at: x.at || p.start }); } }); });
+    return t;
+  }
+  function teamCard(p) {
+    var tm = teamOf(p);
+    return '<div class="card" style="margin-top:16px"><div class="card-h"><h3>Project team</h3><span class="small muted">' + tm.length + ' people</span><div class="spacer"></div><button class="btn sm" data-act="changeManager" data-id="' + p.id + '">' + ic('swap') + 'Change manager</button><button class="btn sm primary" data-act="assignPerson" data-id="' + p.id + '">' + ic('plus') + 'Assign person</button></div>' +
+      table([
+        { t: 'Name', v: function (m) { return '<div class="row"><span class="avatar sm">' + initials(m.n) + '</span><div><b>' + esc(m.n) + '</b><div class="small muted">' + esc(staffTitle(m.n)) + '</div></div></div>'; } },
+        { t: 'Role in project', v: function (m) { return m.r === 'Project manager' ? '<span class="badge info">Project manager</span>' : esc(m.r); } },
+        { t: 'Assigned', v: function (m) { return '<span class="small"><b>' + esc(m.by) + '</b> → ' + esc(m.n) + ' · ' + date(m.at) + '</span>'; } },
+        { t: '', cls: 'right', v: function (m, i) { return m.r === 'Project manager' ? '' : '<button class="btn sm ghost" data-act="removeMember" data-id="' + p.id + '" data-n="' + esc(m.n) + '" title="Remove from project">' + ic('x') + '</button>'; } }
+      ], tm) + '</div>';
+  }
+
   var formCb = null;
   function form(title, sub, fields, submitLabel, cb) {
     formCb = cb;
@@ -876,7 +942,7 @@
     newPR: function () {
       form('New purchase request', 'Routes through the purchase approval chain. Above ৳10,00,000 it also needs HQ approval.',
         fieldH('Items', '<input class="input" name="item" required placeholder="e.g. Hygiene kits x 1,000">', true) +
-        fieldH('Project', '<select class="select" name="project">' + projOpts() + '</select>', true) +
+        fieldH('Project', picker('project', projItems(), { value: '', req: true, what: 'a project', ph: 'Search project by name or code' }), true) +
         fieldH('Estimated amount (BDT)', '<input class="input" name="amount" type="number" min="0" required placeholder="850000">') +
         fieldH('Needed by', '<input class="input" name="date" type="date" value="2026-11-30">') +
         fieldH('Justification', '<textarea class="input" name="why" rows="3" placeholder="Why is this needed?"></textarea>', true), 'Submit request',
@@ -903,22 +969,24 @@
     newTask: function () {
       form('New task', '',
         fieldH('Title', '<input class="input" name="title" required>', true) +
-        fieldH('Project', '<select class="select" name="project">' + projOpts() + '</select>', true) +
-        fieldH('Assign to', '<select class="select" name="owner">' + opts(S.staff.map(function (s) { return s.name; })) + '</select>') +
+        fieldH('Project', picker('project', projItems(), { value: '', req: true, what: 'a project', ph: 'Search project by name or code' }), true) +
+        fieldH('Assign to (one or more)', picker('owners', staffItems(), { multi: true, req: true, what: 'who does the task', ph: 'Search staff by name or title' }), true) +
+        fieldH('Assigned by', '<input class="input" value="' + esc(me().name) + ' · ' + date(today()) + '" readonly>') +
         fieldH('Due date', '<input class="input" name="due" type="date" value="2026-11-20">') +
         fieldH('Priority', '<select class="select" name="pri">' + opts(['Normal', 'High', 'Low']) + '</select>'), 'Create task',
-        function (v) { S.tasks.unshift({ id: nextId('T-', S.tasks, 'id', 3), title: v.title, project: v.project, owner: v.owner, due: v.due, col: 'To do', pri: v.pri }); save(); render(); toast('Task created and assigned to ' + v.owner); });
+        function (v) { var ow = v.owners.split('|'), tk = { id: nextId('T-', S.tasks, 'id', 3), title: v.title, project: v.project, owners: ow, by: me().name, at: today(), due: v.due, col: 'To do', pri: v.pri }; S.tasks.unshift(tk); var tp = project(v.project); if (tp) hist(tp, 'Task "' + v.title + '" assigned to ' + ow.join(', ')); audit('Assigned task', tk.id + ' → ' + ow.join(', ')); save(); render(); toast('Task created and assigned to ' + ow.join(', ')); });
     },
     newActivity: function (el) {
       form('New activity', esc(pname(el.dataset.id)),
         fieldH('Activity', '<input class="input" name="name" required>', true) +
-        fieldH('Owner', '<select class="select" name="owner">' + opts(S.staff.map(function (s) { return s.name; })) + '</select>') +
+        fieldH('Assign to (one or more)', picker('owners', staffItems(), { multi: true, req: true, what: 'who does the activity', ph: 'Search staff by name or title' }), true) +
+        fieldH('Assigned by', '<input class="input" value="' + esc(me().name) + ' · ' + date(today()) + '" readonly>') +
         fieldH('Due date', '<input class="input" name="due" type="date" value="2026-11-30">'), 'Add activity',
-        function (v) { S.activities.push({ project: el.dataset.id, name: v.name, due: v.due, status: 'Planned', owner: v.owner }); ui.tab.prj = 'activities'; save(); render(); toast('Activity added'); });
+        function (v) { var ow = v.owners.split('|'), ap = project(el.dataset.id); S.activities.push({ project: el.dataset.id, name: v.name, due: v.due, status: 'Planned', owners: ow, by: me().name, at: today() }); if (ap) hist(ap, 'Activity "' + v.name + '" assigned to ' + ow.join(', ')); ui.tab.prj = 'activities'; save(); render(); toast('Activity added and assigned to ' + ow.join(', ')); });
     },
     newDistribution: function (el) {
       form('Plan distribution', 'Needs Project Coordinator and RRRC / CiC approval before the date.',
-        fieldH('Project', '<select class="select" name="project">' + projOpts(el.dataset.id) + '</select>', true) +
+        fieldH('Project', picker('project', projItems(), { value: el.dataset.id, req: true, what: 'a project', ph: 'Search project by name or code' }), true) +
         fieldH('Camp', '<select class="select" name="camp">' + opts(['Camp 1W', 'Camp 4', 'Camp 8E', 'Camp 13', 'Camp 15', 'Camp 26']) + '</select>') +
         fieldH('Date', '<input class="input" name="date" type="date" value="2026-11-28">') +
         fieldH('Item', '<select class="select" name="item">' + opts(S.stock.map(function (s) { return s.item; })) + '</select>') +
@@ -1141,7 +1209,7 @@
     h += '<form id="ppfForm" class="ppf">';
     h += sec('1', 'Project', '', '<div class="form-grid">' + txt('name', 'Project name', 'e.g. Winter Support for Host Community Elders', true, true) +
       fieldH('Program *', '<select class="select" name="program">' + opts(S.programs.map(function (g) { return [g.id, g.name]; })) + '</select>') + fieldH('Project type *', '<select class="select" name="type">' + opts(PPF_TYPES) + '</select>') +
-      txt('camps', 'Camps', 'Camp 4, Camp 15', true, true) +
+      txt('camps', 'Camps', 'Camp 4, Camp 15', false, true) + fieldH('Project manager *', picker('manager', staffItems(), { value: me().name, req: true, what: 'the project manager', ph: 'Search staff' })) +
       fieldH('Country *', '<select class="select" name="country">' + opts(['Bangladesh', 'Myanmar', 'Nepal', 'Sri Lanka']) + '</select>') + fieldH('Region *', '<select class="select" name="region">' + opts(['Cox\'s Bazar', 'Chattogram', 'Dhaka', 'Sylhet', 'Rajshahi', 'Khulna', 'Barishal', 'Rangpur', 'Mymensingh']) + '</select>') + '</div>');
     h += sec('2', 'Proposed project', '', '<div class="form-grid">' + area('need', 'What is the situation and need for the project?', 'Describe the situation affecting people in the area') + area('pressing', 'What are the greatest / most pressing needs?') + area('aid', 'What aid / services will be provided?', 'Details of the aid or service') + area('improve', 'How will the situation improve in the targeted areas?') + '</div>');
     h += sec('', 'Beneficiaries', 'Orphans, disabled, refugees, IDPs, asylum seekers, local community and students are the priority groups. In an emergency the immediate needs of the local population come first.',
@@ -1177,6 +1245,7 @@
     function checked(n) { return Array.prototype.filter.call(f.querySelectorAll('[name="' + n + '"]'), function (c) { return c.checked; }).map(function (c) { return c.value; }); }
     function rows(id, fn) { var out = []; f.querySelectorAll('#' + id + ' tbody tr').forEach(function (tr) { var r = fn(function (n) { var el = tr.querySelector('[name="' + n + '"]'); return el ? el.value : ''; }); if (r) out.push(r); }); return out; }
     if (!v.name || !v.name.trim()) { toast('Enter the project name'); f.elements.name.focus(); return; }
+    var pm = pkMissing(f); if (pm) { pkFlag(pm); return; }
     var budget = rows('tBud', function (g) { return g('bi') ? { i: g('bi'), c: g('bc'), u: +g('bu') || 0, q: +g('bqq') || 0 } : null; });
     var plan = rows('tPlan', function (g) { return g('ps') ? { s: g('ps'), from: g('pf'), to: g('pt'), e: g('pe') } : null; });
     if (!draft && (!budget.length || !plan.length)) { toast('Add at least one budget item and one implementation stage'); return; }
@@ -1187,8 +1256,8 @@
       prepared: { n: v.s1n, p: v.s1p, d: v.s1d } };
     var tot = ppfTotals(x), id = nextId('PRJ-' + today().slice(0, 4) + '-', S.projects, 'id', 3);
     var camps = (v.camps || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
-    var p = { id: id, name: v.name.trim(), program: v.program, camps: camps.length ? camps : x.locations.map(function (l) { return l.v; }).slice(0, 3), budget: Math.round(tot.local), spent: 0, status: 'Draft', progress: 0, start: v.start, end: v.end, manager: me().name, beneficiaries: 0, target: ppfBen(x), risk: 'Low', ppf: x, history: [] };
-    hist(p, 'Project created');
+    var p = { id: id, name: v.name.trim(), program: v.program, camps: camps.length ? camps : x.locations.map(function (l) { return l.v; }).slice(0, 3), budget: Math.round(tot.local), spent: 0, status: 'Draft', progress: 0, start: v.start, end: v.end, manager: v.manager, beneficiaries: 0, target: ppfBen(x), risk: 'Low', ppf: x, history: [], team: [{ n: v.manager, r: 'Project manager', by: me().name, at: today() }] };
+    hist(p, 'Project created'); hist(p, v.manager + ' assigned as project manager');
     S.projects.unshift(p); audit('Created project', id);
     if (!draft) submitProjectObj(p);
     save(); location.hash = '#/project/' + id;
@@ -1376,7 +1445,7 @@
     form('Send to procurement', r.id + ' · ' + esc(r.subject),
       fieldH('Items', '<input class="input" name="item" value="' + esc(r.items.map(function (x) { return x.p + ' x ' + x.q; }).join('; ')) + '">', true) +
       fieldH('Estimated amount (BDT)', '<input class="input" name="amount" type="number" min="0" required placeholder="250000">') +
-      fieldH('Project', '<select class="select" name="project">' + projOpts(r.project) + '</select>'), 'Create purchase request',
+      fieldH('Project', picker('project', projItems(), { value: r.project, req: true, what: 'a project', ph: 'Search project by name or code' })), 'Create purchase request',
       function (v) {
         var id = nextId('PR-', S.procurement), big = +v.amount > 1000000, chain = S.chains.filter(function (c) { return c.name.indexOf(big ? 'above' : 'up to') > -1; })[0].steps.slice();
         S.procurement.unshift({ id: id, item: v.item, project: v.project, amount: +v.amount, stage: 'PR', supplier: '-', date: today(), req: r.id });
@@ -1387,7 +1456,7 @@
   ACT.newReceipt = function () {
     form('New payment receipt (Form 250)', 'Only when an invoice cannot be obtained. Up to 5 lines, as on the paper form.',
       fieldH('Date', '<input class="input" name="date" type="date" value="' + today() + '">') +
-      fieldH('Project', '<select class="select" name="project">' + projOpts() + '</select>') +
+      fieldH('Project', picker('project', projItems(), { value: '', req: true, what: 'a project', ph: 'Search project by name or code' })) +
       '<div class="full">' + itemRows(5, [{ t: 'Item for purchase (İşin mahiyeti)', f: function (i) { return '<input class="input sm" name="d' + i + '"' + (i ? '' : ' required') + '>'; } }, { t: 'Amount', w: '80px', f: function (i) { return '<input class="input sm" type="number" min="0" step="any" name="q' + i + '" value="' + (i ? '' : 1) + '">'; } }, { t: 'Unit', w: '90px', f: function (i) { return '<select class="select sm" name="u' + i + '">' + opts([['Pc', 'Pcs'], ['Kg', 'Kg'], ['Lt', 'Litre']]) + '</select>'; } }, { t: 'Unit price', w: '110px', f: function (i) { return '<input class="input sm" type="number" min="0" step="any" name="p' + i + '">'; } }]) + '</div>' +
       fieldH('Company / organisation', '<input class="input" name="org" placeholder="- if a person">') +
       fieldH('Name and surname of payee', '<input class="input" name="name" required>') +
@@ -1446,6 +1515,46 @@
     var n = rows[rows.length - 1].cloneNode(true); n.querySelectorAll('input').forEach(function (i) { i.value = ''; }); n.querySelector('td').textContent = rows.length + 1; var bt = n.querySelector('.btot'); if (bt) bt.textContent = '0.00';
     tb.appendChild(n); ppfCalc();
   };
+  ACT.pkPick = pkPick; ACT.pkDel = pkDel;
+  ACT.reassign = function (el) {
+    var isTask = el.dataset.k === 'task', x = isTask ? byId(S.tasks, el.dataset.id) : S.activities[+el.dataset.id]; if (!x) return;
+    var before = ownersOf(x).slice(), label = isTask ? x.title : x.name;
+    form('Reassign ' + (isTask ? 'task' : 'activity'), esc(label) + ' · now with ' + esc(before.join(', ')),
+      fieldH('Assign to (one or more)', picker('owners', staffItems(), { multi: true, req: true, value: before, what: 'who does it', ph: 'Search staff by name or title' }), true) +
+      fieldH('Assigned by', '<input class="input" value="' + esc(me().name) + ' · ' + date(today()) + '" readonly>'), 'Save',
+      function (v) {
+        var ow = v.owners.split('|'); x.owners = ow; delete x.owner; x.by = me().name; x.at = today();
+        var p = project(x.project); if (p) hist(p, (isTask ? 'Task' : 'Activity') + ' "' + label + '" reassigned from ' + before.join(', ') + ' to ' + ow.join(', '));
+        audit('Reassigned', label + ' → ' + ow.join(', ')); save(); render(); toast('Now assigned to ' + ow.join(', '));
+      });
+  };
+  ACT.assignPerson = function (el) {
+    var p = project(el.dataset.id), have = teamOf(p).map(function (m) { return m.n; });
+    form('Assign person to project', esc(p.name), fieldH('People (one or more)', picker('who', staffItems().filter(function (s) { return have.indexOf(s[0]) < 0; }), { multi: true, req: true, what: 'at least one person', ph: 'Search staff by name or title' }), true) +
+      fieldH('Role in project', '<input class="input" name="role" value="Member" list="roleList"><datalist id="roleList">' + ['Member', 'Field officer', 'Coordinator', 'Finance', 'M&E', 'Engineer', 'Store'].map(function (r) { return '<option value="' + r + '">'; }).join('') + '</datalist>') +
+      fieldH('Assigned by', '<input class="input" value="' + esc(me().name) + ' · ' + date(today()) + '" readonly>'), 'Assign',
+      function (v) {
+        var ws = v.who.split('|'); p.team = teamOf(p);
+        ws.forEach(function (n) { p.team.push({ n: n, r: v.role || 'Member', by: me().name, at: today() }); });
+        hist(p, ws.join(', ') + ' assigned to the project as ' + (v.role || 'Member')); audit('Assigned to project', p.id + ' → ' + ws.join(', ')); save(); render(); toast(ws.join(', ') + ' added to the team');
+      });
+  };
+  ACT.removeMember = function (el) {
+    var p = project(el.dataset.id), n = el.dataset.n; p.team = teamOf(p).filter(function (m) { return m.n !== n; });
+    hist(p, n + ' removed from the project'); audit('Removed from project', p.id + ' → ' + n); save(); render(); toast(n + ' removed from the team');
+  };
+  ACT.changeManager = function (el) {
+    var p = project(el.dataset.id), old = p.manager;
+    form('Change project manager', esc(p.name) + ' · now ' + esc(old), fieldH('New project manager', picker('mgr', staffItems().filter(function (s) { return s[0] !== old; }), { req: true, what: 'the new manager', ph: 'Search staff' }), true) +
+      fieldH('Assigned by', '<input class="input" value="' + esc(me().name) + ' · ' + date(today()) + '" readonly>'), 'Change manager',
+      function (v) {
+        p.team = teamOf(p).filter(function (m) { return m.n !== v.mgr; });
+        p.team.forEach(function (m) { if (m.r === 'Project manager') m.r = 'Member'; });
+        p.team.unshift({ n: v.mgr, r: 'Project manager', by: me().name, at: today() }); p.manager = v.mgr;
+        hist(p, 'Project manager changed from ' + old + ' to ' + v.mgr); audit('Changed project manager', p.id + ': ' + old + ' → ' + v.mgr); save(); render(); toast(v.mgr + ' is now the project manager');
+      });
+  };
+
   var CHG = {
     reqCat: function (el) { var p = document.getElementById('reqChainPrev'); if (p) p.innerHTML = reqChainPreview(el.value); var t = document.getElementById('reqTitle'); if (t) t.value = S.reqTemplates[el.value].requester; }
   };
@@ -1640,7 +1749,7 @@
   });
   document.addEventListener('submit', function (e) {
     if (e.target.id !== 'mform') return;
-    e.preventDefault(); var v = formVals(), cb = formCb; closeOverlay(); if (cb) cb(v);
+    e.preventDefault(); var miss = pkMissing(e.target); if (miss) { pkFlag(miss); return; } var v = formVals(), cb = formCb; closeOverlay(); if (cb) cb(v);
   });
   window.addEventListener('hashchange', render);
   render();

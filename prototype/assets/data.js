@@ -64,14 +64,14 @@ window.SEED = {
   ],
 
   activities: [
-    { project: 'PRJ-2026-014', name: 'Beneficiary list verification with CIC', due: '2026-10-20', status: 'Done', owner: 'Sabina Akter' },
-    { project: 'PRJ-2026-014', name: 'Procure 3,000 food baskets (lot 3)', due: '2026-11-05', status: 'Delayed', owner: 'Tanvir Ahmed' },
-    { project: 'PRJ-2026-014', name: 'Distribution round 3 - Camp 13', due: '2026-11-18', status: 'Planned', owner: 'Rafiqul Islam' },
-    { project: 'PRJ-2026-014', name: 'Post-distribution monitoring survey', due: '2026-12-10', status: 'Planned', owner: 'Nadia Rahman' },
-    { project: 'PRJ-2026-038', name: 'Blanket quality inspection', due: '2026-11-02', status: 'Delayed', owner: 'Emre Kaya' },
-    { project: 'PRJ-2026-038', name: 'Distribution - Camp 26', due: '2026-11-25', status: 'Planned', owner: 'Emre Kaya' },
-    { project: 'PRJ-2026-021', name: 'Site survey for 12 tube-wells', due: '2026-09-30', status: 'Done', owner: 'Kamal Hossain' },
-    { project: 'PRJ-2026-021', name: 'Latrine rehabilitation batch 2', due: '2026-11-30', status: 'In progress', owner: 'Kamal Hossain' }
+    { project: 'PRJ-2026-014', name: 'Beneficiary list verification with CIC', due: '2026-10-20', status: 'Done', owners: ['Sabina Akter'], by: 'Rafiqul Islam', at: '2026-10-01' },
+    { project: 'PRJ-2026-014', name: 'Procure 3,000 food baskets (lot 3)', due: '2026-11-05', status: 'Delayed', owners: ['Tanvir Ahmed'], by: 'Rafiqul Islam', at: '2026-10-01' },
+    { project: 'PRJ-2026-014', name: 'Distribution round 3 - Camp 13', due: '2026-11-18', status: 'Planned', owners: ['Rafiqul Islam'], by: 'Rafiqul Islam', at: '2026-10-01' },
+    { project: 'PRJ-2026-014', name: 'Post-distribution monitoring survey', due: '2026-12-10', status: 'Planned', owners: ['Nadia Rahman'], by: 'Rafiqul Islam', at: '2026-10-01' },
+    { project: 'PRJ-2026-038', name: 'Blanket quality inspection', due: '2026-11-02', status: 'Delayed', owners: ['Emre Kaya'], by: 'Rafiqul Islam', at: '2026-10-01' },
+    { project: 'PRJ-2026-038', name: 'Distribution - Camp 26', due: '2026-11-25', status: 'Planned', owners: ['Emre Kaya'], by: 'Rafiqul Islam', at: '2026-10-01' },
+    { project: 'PRJ-2026-021', name: 'Site survey for 12 tube-wells', due: '2026-09-30', status: 'Done', owners: ['Kamal Hossain'], by: 'Rafiqul Islam', at: '2026-10-01' },
+    { project: 'PRJ-2026-021', name: 'Latrine rehabilitation batch 2', due: '2026-11-30', status: 'In progress', owners: ['Kamal Hossain'], by: 'Rafiqul Islam', at: '2026-10-01' }
   ],
 
   distributions: [
@@ -109,14 +109,14 @@ window.SEED = {
   ],
 
   tasks: [
-    { id: 'T-301', title: 'Finalize Camp 13 beneficiary list', project: 'PRJ-2026-014', owner: 'Sabina Akter', due: '2026-11-12', col: 'In progress', pri: 'High' },
-    { id: 'T-302', title: 'Collect 3 quotations for food baskets', project: 'PRJ-2026-014', owner: 'Tanvir Ahmed', due: '2026-11-08', col: 'Review', pri: 'High' },
-    { id: 'T-303', title: 'Prepare October progress report', project: 'PRJ-2026-014', owner: 'Nadia Rahman', due: '2026-11-15', col: 'To do', pri: 'Normal' },
-    { id: 'T-304', title: 'Inspect blanket samples from supplier', project: 'PRJ-2026-038', owner: 'Emre Kaya', due: '2026-11-02', col: 'In progress', pri: 'High' },
-    { id: 'T-305', title: 'Book trucks for Camp 26 distribution', project: 'PRJ-2026-038', owner: 'Rafiqul Islam', due: '2026-11-20', col: 'To do', pri: 'Normal' },
-    { id: 'T-306', title: 'Tube-well water quality test (batch 1)', project: 'PRJ-2026-021', owner: 'Kamal Hossain', due: '2026-10-28', col: 'Done', pri: 'Normal' },
-    { id: 'T-307', title: 'Teacher attendance review', project: 'PRJ-2026-033', owner: 'Nusrat Jahan', due: '2026-11-10', col: 'To do', pri: 'Low' },
-    { id: 'T-308', title: 'Upload distribution photos (Camp 8E)', project: 'PRJ-2026-014', owner: 'Sabina Akter', due: '2026-10-30', col: 'Done', pri: 'Low' }
+    { id: 'T-301', title: 'Finalize Camp 13 beneficiary list', project: 'PRJ-2026-014', owners: ['Sabina Akter'], by: 'Afzalur Rahman', at: '2026-11-02', due: '2026-11-12', col: 'In progress', pri: 'High' },
+    { id: 'T-302', title: 'Collect 3 quotations for food baskets', project: 'PRJ-2026-014', owners: ['Tanvir Ahmed'], by: 'Rafiqul Islam', at: '2026-11-03', due: '2026-11-08', col: 'Review', pri: 'High' },
+    { id: 'T-303', title: 'Prepare October progress report', project: 'PRJ-2026-014', owners: ['Nadia Rahman'], by: 'Rafiqul Islam', at: '2026-11-04', due: '2026-11-15', col: 'To do', pri: 'Normal' },
+    { id: 'T-304', title: 'Inspect blanket samples from supplier', project: 'PRJ-2026-038', owners: ['Emre Kaya'], by: 'Afzalur Rahman', at: '2026-11-05', due: '2026-11-02', col: 'In progress', pri: 'High' },
+    { id: 'T-305', title: 'Book trucks for Camp 26 distribution', project: 'PRJ-2026-038', owners: ['Rafiqul Islam'], by: 'Rafiqul Islam', at: '2026-11-01', due: '2026-11-20', col: 'To do', pri: 'Normal' },
+    { id: 'T-306', title: 'Tube-well water quality test (batch 1)', project: 'PRJ-2026-021', owners: ['Kamal Hossain'], by: 'Rafiqul Islam', at: '2026-11-02', due: '2026-10-28', col: 'Done', pri: 'Normal' },
+    { id: 'T-307', title: 'Teacher attendance review', project: 'PRJ-2026-033', owners: ['Nusrat Jahan'], by: 'Afzalur Rahman', at: '2026-11-03', due: '2026-11-10', col: 'To do', pri: 'Low' },
+    { id: 'T-308', title: 'Upload distribution photos (Camp 8E)', project: 'PRJ-2026-014', owners: ['Sabina Akter'], by: 'Rafiqul Islam', at: '2026-11-04', due: '2026-10-30', col: 'Done', pri: 'Low' }
   ],
 
   staff: [
