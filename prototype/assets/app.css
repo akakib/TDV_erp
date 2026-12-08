@@ -489,8 +489,9 @@ select.lvs{min-width:92px}select.lvs.lv-edit{color:var(--ok);font-weight:600}sel
 .kcard .kdue{padding:2px 4px;margin-left:2px}.kcard .kdue svg{width:13px;height:13px}
 
 /* Project progress on the dashboard */
-.pg-row{padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.pg-row{padding:7px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .pg-row:last-child{border-bottom:0}
 .pg-row:hover b{color:var(--brand)}
-.pg-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}
-.pg-s{margin-top:4px}
+.pg-h{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.pg-s{margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg-more{text-align:center;padding-top:8px}

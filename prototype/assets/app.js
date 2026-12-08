@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v15', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v16', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -1985,14 +1985,15 @@
   }
   function progCls(n) { return n >= 90 ? 'ok' : n < 70 ? 'warn' : ''; }
   function progCard() {
-    var list = S.projects.filter(function (p) { return p.status === 'Ongoing'; });
+    var all = S.projects.filter(function (p) { return p.status === 'Ongoing'; }), N = 4, list = ui.progAll ? all : all.slice(0, N);
     return '<div class="card span2"><div class="card-h"><h3>Project progress</h3><div class="spacer"></div><div class="legend"><span><i style="background:var(--ok)"></i>90% or more</span><span><i style="background:var(--brand)"></i>70 to 89%</span><span><i style="background:var(--warn)"></i>below 70%</span></div></div><div class="card-b">' +
       list.map(function (p) {
         var g = prjProgress(p), ind = indOf(p.id);
         return '<div class="pg-row" data-act="go" data-href="#/project/' + p.id + '"><div class="pg-h"><b>' + esc(p.name) + '</b>' + dueTag(p.end, false, true) + '<span class="spacer"></span><span class="num"><b>' + g.pct + '%</b></span></div>' + barHtml(g.pct, progCls(g.pct)) +
           '<div class="small muted pg-s">' + (ind.length ? ind.map(function (i) { return esc(i.name) + ': <span class="num">' + i.actual.toLocaleString('en-IN') + ' / ' + i.target.toLocaleString('en-IN') + ' ' + esc(i.unit) + '</span>'; }).join(' · ') : esc(g.src)) + ' · deadline ' + date(p.end) + '</div></div>';
-      }).join('') + '</div></div>';
+      }).join('') + (all.length > N ? '<div class="pg-more"><button class="btn sm ghost" data-act="progMore">' + (ui.progAll ? 'Show less' : 'View more (' + (all.length - N) + ' more)') + '</button></div>' : '') + '</div></div>';
   }
+  ACT.progMore = function () { ui.progAll = !ui.progAll; var y = window.scrollY; render(); window.scrollTo(0, y); };
   function reportsCard() {
     return '<div class="card span2"><div class="card-h"><h3>Reports</h3><div class="spacer"></div><button class="btn sm primary" data-act="toast" data-msg="Report builder (demo)">' + ic('plus') + 'New report</button></div>' + table([
       { t: 'Report', v: function (r) { return '<b>' + esc(r.name) + '</b><div class="small muted">' + r.type + ' · ' + esc(r.project === 'All projects' || r.project.indexOf('PRJ') < 0 ? r.project : pname(r.project)) + '</div>'; } },
