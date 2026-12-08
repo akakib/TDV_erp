@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v21', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v22', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -130,7 +130,7 @@
   // can have per-person changes (custom) and temporary access with an end date.
   var LV = ['none', 'view', 'edit'], LVN = { none: 'None', view: 'View', edit: 'Edit' }, BASES = ['Admin', 'Moderator', 'Finance Manager', 'Staff'];
   function pageKey(id) { return id === 'project' ? 'projects' : id === 'user' ? 'users' : id; }
-  function curUser() { var u = me(); return S.sysUsers.filter(function (x) { return x.email === u.email; })[0] || { base: isAdmin() ? 'Admin' : 'Moderator', custom: {}, temp: [] }; }
+  function curUser() { var u = me(); return S.sysUsers.filter(function (x) { return x.email === u.email; })[0] || { base: isAdmin() ? 'Admin' : isFin() ? 'Finance Manager' : 'Moderator', custom: {}, temp: [] }; }
   function tmplLevel(b, id) { if (b === 'Admin') return 'edit'; return (S.roleAccess[b] || {})[id] || 'none'; }
   function tempActive(t) { return t.until >= today(); }
   function ownLevel(u, id) { if (u.base === 'Admin') return 'edit'; return u.custom && u.custom[id] !== undefined ? u.custom[id] : tmplLevel(u.base, id); }
@@ -147,7 +147,10 @@
   // Who acts on which approval step
   var MOD_STEPS = ['Project Coordinator', 'Program Coordinator', 'Operation Coordinator', 'Coordinator / Asst. Coordinator', 'Multipurpose Center Coordinator'];
   function curStep(a) { return a.chain[a.step]; }
-  function canAct(a) { if (a.status !== 'Pending') return false; var s = curStep(a); return isAdmin() ? MOD_STEPS.indexOf(s) === -1 : MOD_STEPS.indexOf(s) > -1; }
+  var FIN_STEPS = ['Finance Manager', 'HR Manager'];
+  function isFin() { return role === 'finance'; }
+  function roleName(r) { return r === 'admin' ? 'Admin' : r === 'finance' ? 'Finance Manager' : 'Moderator'; }
+  function canAct(a) { if (a.status !== 'Pending') return false; var s = curStep(a); if (isFin()) return FIN_STEPS.indexOf(s) > -1; return isAdmin() ? MOD_STEPS.indexOf(s) === -1 && FIN_STEPS.indexOf(s) === -1 : MOD_STEPS.indexOf(s) > -1; }
   function myQueue() { return S.approvals.filter(canAct); }
 
   // ---------- Rendering ----------
@@ -195,7 +198,7 @@
       '<button class="menu-btn" data-act="menu" aria-label="Open menu">' + ic('menu') + '</button>' +
       '<label class="search">' + ic('search') + '<input id="gsearch" placeholder="Search projects, staff, approvals..." value="' + esc(route().q) + '"></label>' +
       '<div class="spacer"></div>' +
-      '<span class="role-chip ' + role + '">' + ic(isAdmin() ? 'shield' : 'users') + (isAdmin() ? 'Admin' : 'Moderator') + '</span>' +
+      '<span class="role-chip ' + role + '">' + ic(isAdmin() ? 'shield' : isFin() ? 'coins' : 'users') + roleName(role) + '</span>' +
       '<button class="icon-btn" data-act="notif" aria-label="Notifications">' + ic('bell') + (myUnread() ? '<span class="bellc">' + myUnread() + '</span>' : '') + '</button>' +
       '<button class="me" data-act="usermenu"><span class="avatar">' + u.initials + '</span><span class="who"><b>' + esc(u.name) + '</b><span>' + esc(u.title) + '</span></span></button>' +
       '</header><main class="content">' + body + '</main></div></div>';
@@ -239,6 +242,7 @@
       '<div class="role-pick">' +
       opt('admin', 'shield', 'Admin (Management)', 'Full access: final approval of requisitions and new projects, finance, payroll, document register, users, workflows and audit log.') +
       opt('moderator', 'users', 'Moderator (Coordinator)', 'Coordinator level: checks and controls department requisitions, reviews new projects, writes Form 250 receipts and keeps the document register.') +
+      opt('finance', 'coins', 'Finance Manager', 'Finance level: checks budgets, advance requests, purchases and payments before Management, and keeps the accounts.') +
       '</div><div class="field" style="margin-bottom:12px"><label>Email</label><input class="input" value="' + esc(S.users[sel].email) + '" readonly></div>' +
       '<div class="field" style="margin-bottom:18px"><label>Password</label><input class="input" type="password" value="demo-password" readonly></div>' +
       '<button class="btn primary" style="width:100%;justify-content:center;padding:11px" data-act="login">Sign in as ' + (sel === 'admin' ? 'Admin' : 'Moderator') + '</button>' +
@@ -911,7 +915,7 @@
     pickrole: function (el) { ui.loginRole = el.dataset.r; render(); },
     login: function () { role = ui.loginRole || 'admin'; safeSet(ROLE, role); location.hash = '#/dashboard'; render(); toast('Signed in as ' + me().name); },
     logout: function () { role = null; safeSet(ROLE, null); location.hash = ''; render(); },
-    switchRole: function () { role = isAdmin() ? 'moderator' : 'admin'; ui.loginRole = role; safeSet(ROLE, role); location.hash = '#/dashboard'; render(); toast('Now viewing as ' + (isAdmin() ? 'Admin' : 'Moderator')); },
+    switchRole: function (el) { var r = el && el.dataset && el.dataset.r; role = S.users[r] ? r : isAdmin() ? 'moderator' : 'admin'; ui.loginRole = role; safeSet(ROLE, role); location.hash = '#/dashboard'; render(); toast('Now viewing as ' + roleName(role)); },
     reset: function () { S = clone(window.SEED); save(); render(); toast('Demo data reset'); },
     tab: function (el) { ui.tab[el.dataset.k] = el.dataset.v; render(); },
     toast: function (el) { toast(el.dataset.msg); },
@@ -919,7 +923,7 @@
       if (document.getElementById('dd')) { closeOverlay(); return; }
       var d = document.createElement('div'); d.id = 'dd'; d.className = 'dropdown';
       d.innerHTML = '<div class="lbl">Signed in as</div><div style="padding:2px 10px 8px"><b>' + esc(me().name) + '</b><div class="small muted">' + esc(me().email) + '</div></div><hr>' +
-        '<button data-act="switchRole">' + ic('swap') + 'Switch to ' + (isAdmin() ? 'Moderator' : 'Admin') + ' view</button><button data-act="reset">' + ic('refresh') + 'Reset demo data</button><hr><button data-act="logout">' + ic('logout') + 'Sign out</button>';
+        ['admin', 'moderator', 'finance'].filter(function (r) { return r !== role && S.users[r]; }).map(function (r) { return '<button data-act="switchRole" data-r="' + r + '">' + ic('swap') + 'Switch to ' + roleName(r) + ' view</button>'; }).join('') + '<button data-act="reset">' + ic('refresh') + 'Reset demo data</button><hr><button data-act="logout">' + ic('logout') + 'Sign out</button>';
       document.body.appendChild(d);
     },
     notif: function () {
@@ -1909,7 +1913,7 @@
     });
     return made;
   }
-  function stepPerson(a) { return MOD_STEPS.indexOf(curStep(a)) > -1 ? S.users.moderator.name : S.users.admin.name; }
+  function stepPerson(a) { var s = curStep(a); return MOD_STEPS.indexOf(s) > -1 ? S.users.moderator.name : FIN_STEPS.indexOf(s) > -1 && S.users.finance ? S.users.finance.name : S.users.admin.name; }
   function actStatus(x) { if (x.status === 'Done') return 'Done'; if (x.due && daysTo(x.due) < 0) return 'Delayed'; return x.status === 'Delayed' ? 'In progress' : x.status; }
   function dueTag(d, done, quiet) {
     if (!d) return ''; var k = daysTo(d);
@@ -1927,7 +1931,7 @@
       var n = notify(stepPerson(a), 'Your approval is needed: ' + a.title, 'apr:' + a.id, 'apr:' + a.id + ':' + a.step, 'approval', true);
       if (n && first) n.popped = [n.to];
     });
-    [S.users.admin.name, S.users.moderator.name].forEach(function (nm) {
+    Object.keys(S.users).map(function (r) { return S.users[r].name; }).forEach(function (nm) {
       function chk(x, label, id, link, done) {
         if (done || !x.due || ownersOf(x).indexOf(nm) < 0) return; var k = daysTo(x.due);
         if (k === 1) notify(nm, 'Deadline tomorrow: ' + label, link, 'due1:' + id + ':' + x.due, 'deadline', true);
@@ -1969,7 +1973,7 @@
       function (v) {
         if (v.d === cur) { toast('The deadline is the same'); return; }
         (x.dueLog = x.dueLog || []).push([today(), cur, v.d, v.why, me().name]);
-        var kid = k === 'task' ? x.id : 'A' + S.activities.indexOf(x), all = [S.users.admin.name, S.users.moderator.name];
+        var kid = k === 'task' ? x.id : 'A' + S.activities.indexOf(x), all = Object.keys(S.users).map(function (r) { return S.users[r].name; });
         S.notifications.forEach(function (n) { if (n.key && (n.key.indexOf('due1:' + kid + ':') === 0 || n.key.indexOf('over:' + kid + ':') === 0)) { n.read = all.slice(); n.popped = all.slice(); } });
         if (k === 'prj') x.end = v.d; else x.due = v.d;
         var p = k === 'prj' ? x : project(x.project);

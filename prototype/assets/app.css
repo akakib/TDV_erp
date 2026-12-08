@@ -104,6 +104,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .role-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
 .role-chip.admin { background: var(--brand-50); color: var(--brand-700); }
 .role-chip.moderator { background: var(--warn-50); color: var(--warn); }
+.role-chip.finance { background: var(--ok-50); color: var(--ok); }
 .icon-btn { position: relative; border: 1px solid var(--line); background: #fff; width: 36px; height: 36px; border-radius: 8px; display: grid; place-items: center; color: var(--ink-2); }
 .icon-btn .dot { position: absolute; top: 6px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: #e8453c; border: 2px solid #fff; }
 .me { display: flex; align-items: center; gap: 10px; padding: 4px 6px; border-radius: 8px; border: 0; background: none; text-align: left; }
