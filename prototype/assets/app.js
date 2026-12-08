@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v4', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v5', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -94,7 +94,7 @@
     { id: 'approvals', label: 'My Approvals', icon: 'check', roles: 'am', count: true },
     { id: 'tasks', label: 'Tasks', icon: 'kanban', roles: 'am' },
     { sec: 'Funding' },
-    { id: 'proposals', label: 'Partner Proposals (PPF)', icon: 'file', roles: 'am' },
+    { id: 'proposals', label: 'Project Proposals (PPF)', icon: 'file', roles: 'am' },
     { id: 'projects', label: 'Projects', icon: 'folder', roles: 'am' },
     { id: 'programs', label: 'Departments & Programs', icon: 'layers', roles: 'am' },
     { id: 'advances', label: 'Advance Requests (HQ)', icon: 'coins', roles: 'am' },
@@ -220,7 +220,7 @@
       '<section class="login-form"><div class="login-card"><img class="login-logo" src="assets/logo-full.png" alt="Türkiye Diyanet Vakfı"><h2>Sign in to TDV ERP</h2><p class="muted" style="margin:0">Choose a role to explore the prototype.</p>' +
       '<div class="role-pick">' +
       opt('admin', 'shield', 'Admin (Management)', 'Full access: final approval of requisitions and proposals, finance, payroll, document register, users, workflows and audit log.') +
-      opt('moderator', 'users', 'Moderator (Coordinator)', 'Coordinator level: checks and controls department requisitions, reviews partner proposals, writes Form 250 receipts and keeps the document register.') +
+      opt('moderator', 'users', 'Moderator (Coordinator)', 'Coordinator level: checks and controls department requisitions, reviews project proposals, writes Form 250 receipts and keeps the document register.') +
       '</div><div class="field" style="margin-bottom:12px"><label>Email</label><input class="input" value="' + esc(S.users[sel].email) + '" readonly></div>' +
       '<div class="field" style="margin-bottom:18px"><label>Password</label><input class="input" type="password" value="demo-password" readonly></div>' +
       '<button class="btn primary" style="width:100%;justify-content:center;padding:11px" data-act="login">Sign in as ' + (sel === 'admin' ? 'Admin' : 'Moderator') + '</button>' +
@@ -304,7 +304,7 @@
     var type = ui.filter.aprType || '';
     var list = (t.cur === 'mine' ? myQueue() : all.filter(function (a) { return a.status === t.cur; })).filter(function (a) { return !type || a.type === type; });
     var types = ['Requisition', 'Proposal', 'Advance', 'Purchase', 'Payment', 'Leave', 'Project', 'Budget', 'Activity', 'Recruitment'];
-    var h = head('Approvals', 'One approval engine for department requisitions, partner proposals, purchases, payments, leave and projects.', '', '');
+    var h = head('Approvals', 'One approval engine for department requisitions, project proposals, purchases, payments, leave and projects.', '', '');
     h += '<div class="notice" style="margin-bottom:14px">' + ic('shield') + '<span>' + (isAdmin() ? 'As <b>Admin (Management)</b> you give the final “Approved by” signature and act for Finance, HQ and RRRC steps. “Checked by” and “Controlled by” steps belong to coordinators.' : 'As <b>Moderator (Coordinator)</b> you sign the “Checked by” and “Controlled by” steps of the department forms. After you, the request goes to Management.') + '</span></div>';
     h += t.html + '<div class="card"><div class="toolbar"><select class="select" data-act="filter" data-k="aprType"><option value="">All types</option>' + types.map(function (x) { return '<option ' + (x === type ? 'selected' : '') + '>' + x + '</option>'; }).join('') + '</select><span class="muted small">' + list.length + ' requests</span></div>';
     h += table([
@@ -965,7 +965,7 @@
   };
 
   // =====================================================================
-  // Client forms: Requisitions (5 department forms), Partner proposals (PPF),
+  // Client forms: Requisitions (5 department forms), Project proposals (PPF),
   // Payment receipts (Form 250), Document register (TDF reference sheets), Organisation.
   // =====================================================================
   function byId(list, id, key) { return list.filter(function (x) { return x[key || 'id'] === id; })[0]; }
@@ -1067,7 +1067,7 @@
   }
   function reqChainPreview(cat) { var t = S.reqTemplates[cat]; return chainSteps([['Requested by', t.requester]].concat(t.steps), [''].concat(t.steps.map(function (s) { return S.people[s[1]] || ''; })), null); }
 
-  // ---------- Partner proposals (PPF) ----------
+  // ---------- Project proposals (PPF) ----------
   var PPF_TYPES = ['Emergency / Relief', 'Food (Ramadan)', 'Qurban', 'Water well', 'Construction', 'Education', 'Orphan (Yetim)', 'Health', 'Vocational training', 'Religious services'];
   var BEN_CATS = ['Orphans', 'Disabled', 'Refugees', 'IDP (Internally Displaced Person)', 'Asylum Seeker', 'Local Community', 'Students'];
   var BEN_TYPES = ['Teachers', 'Imams', 'Students', 'Orphans', 'Disabled', 'Children', 'Widows', 'Elders', 'Others'];
@@ -1080,7 +1080,7 @@
 
   PAGES.proposals = function () {
     var t = tabs('ppf', [['list', 'Proposals', S.proposals.length], ['partners', 'Partner organisations', S.partners.length]]);
-    var h = head('Partner Proposals (PPF)', 'Project Proposal Form V3 for humanitarian, emergency, relief and development projects. Partners apply here; the proposal goes through review and becomes a project when approved.', '<a class="btn primary" href="#/proposal/new">' + ic('plus') + 'New proposal (PPF)</a>');
+    var h = head('Project Proposals (PPF)', 'Project Proposal Form V3 for humanitarian, emergency, relief and development projects. Partners apply here; the proposal goes through review and becomes a project when approved.', '<a class="btn primary" href="#/proposal/new">' + ic('plus') + 'New proposal (PPF)</a>');
     var all = S.proposals, req = all.reduce(function (s, p) { return s + ppfTotals(p).total; }, 0);
     h += '<div class="grid g4" style="margin-bottom:16px">' + kpi('clock', 'warn', 'Under review', all.filter(function (p) { return ppfStatus(p) === 'Under review'; }).length, 'with coordinator, Management or HQ', '#/proposals') + kpi('check', 'ok', 'Approved / converted', all.filter(function (p) { return /Approved|Converted/.test(ppfStatus(p)); }).length, 'became projects', '#/proposals') + kpi('refresh', 'bad', 'Deferred', all.filter(function (p) { return ppfStatus(p) === 'Deferred'; }).length, 'next budget cycle', '#/proposals') + kpi('coins', '', 'Requested', usd(Math.round(req)), 'all proposals', '#/proposals') + '</div>';
     h += t.html;
@@ -1114,7 +1114,7 @@
     if (st === 'Approved' && isAdmin()) acts += '<button class="btn primary" data-act="ppfConvert" data-id="' + p.id + '">' + ic('folder') + 'Convert to project</button>';
     if (p.project) acts += '<a class="btn" href="#/project/' + p.project + '">' + ic('folder') + 'Open project</a>';
     var t = tabs('ppfd', [['s1', '1 · Organisation'], ['s2', '2 · Proposed project'], ['ben', 'Beneficiaries & locations'], ['plan', 'Implementation plan'], ['s3', '3 · Budget'], ['s4', '4 · Documents & feedback'], ['s5', '5 · Declaration & official use']]);
-    var h = head(esc(p.name) + ' ' + badge(st), p.id + ' · ' + esc(o.name || '') + ' · ' + esc(p.type), acts, '<a href="#/proposals">Partner proposals</a> / ' + p.id);
+    var h = head(esc(p.name) + ' ' + badge(st), p.id + ' · ' + esc(o.name || '') + ' · ' + esc(p.type), acts, '<a href="#/proposals">Project proposals</a> / ' + p.id);
     if (a) h += '<div class="card card-b" style="margin-bottom:14px"><div class="section-t" style="margin-top:0">Review chain</div>' + chainSteps([['Submitted by', 'Partner']].concat(a.chain.map(function (c) { return [c === 'HQ Approval' ? 'Final decision' : 'Review', c]; })), [o.contact].concat(a.chain.map(function (c, i) { return a.log && a.log[i] ? a.log[i][1] : ''; })), a) + (a.remark ? '<div class="notice warn" style="margin-top:10px">' + ic('alert') + '<span><b>' + esc(a.status) + ':</b> ' + esc(a.remark) + '</span></div>' : '') + '</div>';
     h += t.html;
     function box(title, body) { return '<div class="card"><div class="card-h"><h3>' + title + '</h3></div><div class="card-b">' + body + '</div></div>'; }
@@ -1157,7 +1157,7 @@
     function area(name, label, ph) { return fieldH(label + ' *', '<textarea class="input" name="' + name + '" rows="3" required placeholder="' + esc(ph || '') + '"></textarea>', true); }
     function sec(n, title, sub, body) { return '<div class="card ppf-sec"><div class="card-h"><span class="secn">' + n + '</span><div><h3>' + title + '</h3>' + (sub ? '<div class="small muted">' + sub + '</div>' : '') + '</div></div><div class="card-b">' + body + '</div></div>'; }
     function checks(list, name) { return list.map(function (d) { return '<label class="row chkline"><input type="checkbox" class="chk" name="' + name + '" value="' + esc(d[0]) + '"> ' + esc(d[1]) + '</label>'; }).join(''); }
-    var h = head('New Project Proposal (PPF)', 'For humanitarian, emergency, relief and development projects. Fields marked * are required; incomplete forms are not processed.', '<a class="btn" href="#/proposals">Cancel</a>', '<a href="#/proposals">Partner proposals</a> / New');
+    var h = head('New Project Proposal (PPF)', 'For humanitarian, emergency, relief and development projects. Fields marked * are required; incomplete forms are not processed.', '<a class="btn" href="#/proposals">Cancel</a>', '<a href="#/proposals">Project proposals</a> / New');
     h += '<form id="ppfForm" class="ppf">';
     h += sec('1', 'Organisation details', 'Choose a registered partner or add a new organisation.', '<div class="form-grid">' + fieldH('Organisation *', '<select class="select" name="partner" data-chg="ppfPartner">' + opts(S.partners.map(function (o) { return [o.id, o.name]; }).concat([['new', '+ New organisation']])) + '</select>', true) +
       '<div class="full form-grid new-org hidden">' + txt('o_name', 'Name of your organisation', '', true, false) + txt('o_address', 'Address', '', true) + txt('o_contact', 'Contact person') + txt('o_phone', 'Number') + txt('o_email', 'Email') + txt('o_legal', 'Legal status', 'e.g. NGO registered with NGOAB') + txt('o_reg', 'Registration number and affiliations', '', true) + '</div></div>');
@@ -1209,9 +1209,9 @@
       bens: BEN_TYPES.map(function (t, i) { return { t: t, pct: +v['bp' + i] || 0, q: +v['bq' + i] || 0 }; }).filter(function (b) { return b.q; }), families: +v.families || 0, male: +v.male || 0, female: +v.female || 0, children: +v.children || 0,
       locations: rows('tLoc', function (g) { return g('lv') ? { v: g('lv'), gps: g('lg'), date: g('ld'), n: +g('ln') || 0 } : null; }), plan: plan, start: v.start, end: v.end, currency: v.currency, rate: +v.rate || 1, budget: budget, docs: docs, deliver: del,
       signers: [{ n: v.s1n, p: v.s1p, d: v.s1d }].concat(v.s2n ? [{ n: v.s2n, p: v.s2p, d: v.s2d }] : []), received: today() };
-    var chain = S.chains.filter(function (c) { return c.name === 'Partner proposal (PPF)'; })[0].steps.slice(), tot = ppfTotals(p);
+    var chain = S.chains.filter(function (c) { return c.name === 'Project proposal (PPF)'; })[0].steps.slice(), tot = ppfTotals(p);
     p.apr = nextId('APR-', S.approvals);
-    S.approvals.unshift({ id: p.apr, type: 'Proposal', ppf: p.id, title: p.id + ': ' + p.name, project: '-', requester: partner(pid).name, amount: Math.round(tot.local), date: today(), chain: chain, step: !isAdmin() && chain[0] === 'Program Coordinator' ? 1 : 0, status: 'Pending', budgetLine: usd(Math.round(tot.total), p.currency) + ' (partner proposal)', docs: [p.id + '.pdf'], priority: 'Normal', log: !isAdmin() ? [['Program Coordinator', me().name, today()]] : [] });
+    S.approvals.unshift({ id: p.apr, type: 'Proposal', ppf: p.id, title: p.id + ': ' + p.name, project: '-', requester: partner(pid).name, amount: Math.round(tot.local), date: today(), chain: chain, step: !isAdmin() && chain[0] === 'Program Coordinator' ? 1 : 0, status: 'Pending', budgetLine: usd(Math.round(tot.total), p.currency) + ' (project proposal)', docs: [p.id + '.pdf'], priority: 'Normal', log: !isAdmin() ? [['Program Coordinator', me().name, today()]] : [] });
     S.proposals.unshift(p); audit('Submitted proposal', p.id); save(); location.hash = '#/proposal/' + p.id; toast(p.id + ' submitted for review');
   }
 
@@ -1551,7 +1551,7 @@
       ['Official letter', 'TDF-{DEPT}-{YYYYMMDD}-{nnn}', regRef('Official', 'BCO', today()), 'Per department, per year'],
       ['Finance document', 'BD-{DEPT}-{YYYYMMDD}-{nnn}', regRef('Finance', 'WFD', today()), 'Per department, per year'],
       ['Requisition', 'REQ-{YYYY}-{nnnn}', nextId('REQ-' + y + '-', S.requisitions, 'id', 4), 'Per year'],
-      ['Partner proposal', 'PPF-{YYYY}-{nnn}', nextId('PPF-' + y + '-', S.proposals, 'id', 3), 'Per year'],
+      ['Project proposal', 'PPF-{YYYY}-{nnn}', nextId('PPF-' + y + '-', S.proposals, 'id', 3), 'Per year'],
       ['Advance request', 'ADV-{YYYY}-{nnn}', nextId('ADV-' + y + '-', S.advances, 'id', 3), 'Per year'],
       ['Cash receipt (Form 250)', 'F250-{YYYY}-{nnnn}', nextId('F250-' + y + '-', S.receipts, 'id', 4), 'Per year'],
       ['Project', 'PRJ-{YYYY}-{nnn}', nextId('PRJ-' + y + '-', S.projects, 'id', 3), 'Per year']
