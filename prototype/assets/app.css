@@ -496,3 +496,7 @@ select.lvs{min-width:92px}select.lvs.lv-edit{color:var(--ok);font-weight:600}sel
 .pg-h{display:flex;align-items:center;gap:8px;margin-bottom:4px}
 .pg-s{margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pg-more{text-align:center;padding-top:8px}
+
+/* Task purpose */
+.kpur{font-size:12px;color:var(--muted);margin:3px 0 6px;line-height:1.35}
+.kpur::before{content:'Purpose: ';font-weight:600}

@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v25', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v26', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -111,7 +111,6 @@
     { id: 'procurement', label: 'Procurement', icon: 'cart', roles: 'am' },
     { sec: 'Field & Delivery' },
     { id: 'distributions', label: 'Distributions', icon: 'box', roles: 'am' },
-    { id: 'field', label: 'Field & Facilities', icon: 'map', roles: 'am' },
     { id: 'closeout', label: 'Close-out & Feedback', icon: 'check', roles: 'am', count: 'co' },
     { sec: 'People' },
     { id: 'org', label: 'Organisation', icon: 'org', roles: 'am' },
@@ -168,7 +167,7 @@
     closeOverlay();
     if (!role || !S.users[role]) { app.innerHTML = loginPage(); return; }
     var r = route();
-    if (r.page === 'reports') r.page = 'dashboard';
+    if (r.page === 'reports' || r.page === 'field') r.page = 'dashboard';
     var html;
     scanNotifs();
     if (!canSee(r.page)) html = lockPage(r.page);
@@ -298,7 +297,7 @@
     // Tasks beside Project progress (Admin only)
     if (isAdmin()) {
       var open = S.tasks.filter(function (t) { return t.col !== 'Done'; }).sort(function (x, y) { return (x.due || '9') < (y.due || '9') ? -1 : 1; });
-      h += '<div class="card"><div class="card-h"><h3>Tasks</h3><span class="small muted">' + open.length + ' open</span><div class="spacer"></div><a href="#/tasks" class="small">View all</a></div>' + (open.length ? open.slice(0, 6).map(function (t) { return '<div class="list-item" data-act="go" data-href="#/tasks"><div style="flex:1;min-width:0"><div class="t1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(t.title) + '</div><div class="t2">' + esc(ownersOf(t).join(', ')) + (t.due ? ' · due ' + date(t.due) : '') + ' ' + dueTag(t.due, false, true) + '</div></div>' + badge(t.col) + '</div>'; }).join('') : '<div class="empty">No open tasks.</div>') + '</div>';
+      h += '<div class="card"><div class="card-h"><h3>Tasks</h3><span class="small muted">' + open.length + ' open</span><div class="spacer"></div><a href="#/tasks" class="small">View all</a></div>' + (open.length ? open.slice(0, 6).map(function (t) { return '<div class="list-item" data-act="go" data-href="#/tasks"><div style="flex:1;min-width:0"><div class="t1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(t.title) + '</div><div class="t2">' + (t.purpose ? esc(t.purpose) + ' · ' : '') + esc(ownersOf(t).join(', ')) + (t.due ? ' · due ' + date(t.due) : '') + ' ' + dueTag(t.due, false, true) + '</div></div>' + badge(t.col) + '</div>'; }).join('') : '<div class="empty">No open tasks.</div>') + '</div>';
     }
 
     // Approval queue
@@ -330,7 +329,7 @@
         S.programs.map(function (p, i) { return '<div><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + cols[i] + ';margin-right:6px"></i>' + esc(p.name) + '<div class="muted small" style="margin-left:16px">' + short(p.budget) + '</div></div>'; }).join('') + '</div></div></div>';
     } else {
       var mine = S.tasks.filter(function (t) { return t.col !== 'Done'; }).slice(0, 4);
-      h += '<div class="card"><div class="card-h"><h3>Open tasks</h3><div class="spacer"></div><a href="#/tasks" class="small">Board</a></div>' + mine.map(function (t) { return '<div class="list-item" data-act="go" data-href="#/tasks"><div style="flex:1"><div class="t1">' + esc(t.title) + '</div><div class="t2">' + esc(ownersOf(t).join(', ')) + ' · due ' + date(t.due) + '</div></div>' + badge(t.col) + '</div>'; }).join('') + '</div>';
+      h += '<div class="card"><div class="card-h"><h3>Open tasks</h3><div class="spacer"></div><a href="#/tasks" class="small">Board</a></div>' + mine.map(function (t) { return '<div class="list-item" data-act="go" data-href="#/tasks"><div style="flex:1"><div class="t1">' + esc(t.title) + '</div><div class="t2">' + (t.purpose ? esc(t.purpose) + ' · ' : '') + esc(ownersOf(t).join(', ')) + ' · due ' + date(t.due) + '</div></div>' + badge(t.col) + '</div>'; }).join('') + '</div>';
     }
     h += '</div>';
     return h;
@@ -498,7 +497,7 @@
     h += '<div class="kanban">' + colsN.map(function (c) {
       var ts = S.tasks.filter(function (t) { return t.col === c; });
       return '<div class="col"><h4>' + c + '<span>' + ts.length + '</span></h4>' + ts.map(function (t) {
-        return '<div class="kcard" data-act="moveTask" data-id="' + t.id + '">' + (t.type && t.type !== 'General' ? '<span class="tag tt">' + TT_NAME[t.type] + '</span>' : '') + '<b>' + esc(t.title) + '</b><div class="row small muted"><span class="avs">' + ownersOf(t).slice(0, 3).map(function (n) { return '<span class="avatar sm" title="' + esc(n) + '">' + initials(n) + '</span>'; }).join('') + '</span><div class="spacer"></div>' + (t.pri === 'High' ? badge('High') : '') + dueTag(t.due, t.col === 'Done') + '<button class="btn sm ghost kdue" data-act="chgDue" data-k="task" data-id="' + t.id + '" title="Change deadline">' + ic('cal') + '</button></div><div class="small muted" style="margin-top:6px">' + esc(pname(t.project)) + '</div><div class="kassign"><span>' + assignLine(t) + '</span><button class="btn sm ghost" data-act="reassign" data-k="task" data-id="' + t.id + '" title="Reassign">' + ic('swap') + '</button></div>' + (t.files && t.files.length ? '<div class="kfiles">' + t.files.map(function (f) { return '<span>' + ic('file') + esc(f) + '</span>'; }).join('') + '</div>' : '') + '</div>';
+        return '<div class="kcard" data-act="moveTask" data-id="' + t.id + '">' + (t.type && t.type !== 'General' ? '<span class="tag tt">' + TT_NAME[t.type] + '</span>' : '') + '<b>' + esc(t.title) + '</b>' + (t.purpose ? '<div class="kpur">' + esc(t.purpose) + '</div>' : '') + '<div class="row small muted"><span class="avs">' + ownersOf(t).slice(0, 3).map(function (n) { return '<span class="avatar sm" title="' + esc(n) + '">' + initials(n) + '</span>'; }).join('') + '</span><div class="spacer"></div>' + (t.pri === 'High' ? badge('High') : '') + dueTag(t.due, t.col === 'Done') + '<button class="btn sm ghost kdue" data-act="chgDue" data-k="task" data-id="' + t.id + '" title="Change deadline">' + ic('cal') + '</button></div><div class="small muted" style="margin-top:6px">' + esc(pname(t.project)) + '</div><div class="kassign"><span>' + assignLine(t) + '</span><button class="btn sm ghost" data-act="reassign" data-k="task" data-id="' + t.id + '" title="Reassign">' + ic('swap') + '</button></div>' + (t.files && t.files.length ? '<div class="kfiles">' + t.files.map(function (f) { return '<span>' + ic('file') + esc(f) + '</span>'; }).join('') + '</div>' : '') + '</div>';
       }).join('') + '</div>';
     }).join('') + '</div>';
     return h;
@@ -661,26 +660,6 @@
       { t: 'Access', v: function (d) { return esc(d.access); } },
       { t: 'Expiry', v: function (d) { return expBadge(d.expiry); } }
     ], S.documents) + '</div>';
-    return h;
-  };
-
-  PAGES.field = function () {
-    var t = tabs('fld', [['fac', 'Facilities'], ['visits', 'Visit schedule']]);
-    var h = head('Field & Facilities', 'Facility register, visit assignments, security staff and volunteers.', '<button class="btn primary" data-act="newVisit">' + ic('plus') + 'Assign visit</button>');
-    h += t.html;
-    if (t.cur === 'fac') {
-      h += '<div class="grid g3">' + S.facilities.map(function (f) {
-        return '<div class="card"><div class="card-h"><div><h3>' + esc(f.name) + '</h3><div class="small muted">' + f.id + ' · ' + f.camp + '</div></div><div class="spacer"></div>' + badge(f.status) + '</div><div class="card-b"><dl class="kv" style="grid-template-columns:110px 1fr"><dt>Type</dt><dd>' + esc(f.type) + '</dd><dt>Manager</dt><dd>' + esc(f.manager) + '</dd><dt>Security</dt><dd>' + f.security + ' guards</dd><dt>Volunteers</dt><dd>' + f.volunteers + '</dd><dt>Last visit</dt><dd>' + date(f.lastVisit) + '</dd></dl><div class="row" style="margin-top:14px"><button class="btn sm" data-act="toast" data-msg="Camera opens on mobile to capture GPS-tagged photos (demo)">' + ic('camera') + 'Photos</button><button class="btn sm" data-act="newVisit" data-f="' + esc(f.name) + '">Assign visit</button></div></div></div>';
-      }).join('') + '</div>';
-    } else {
-      h += '<div class="card">' + table([
-        { t: 'Date', v: function (v) { return date(v.date); } },
-        { t: 'Facility', v: function (v) { return '<b>' + esc(v.facility) + '</b>'; } },
-        { t: 'Assigned to', v: function (v) { return esc(v.by); } },
-        { t: 'Purpose', v: function (v) { return esc(v.purpose); } },
-        { t: 'Status', v: function (v) { return badge(v.status); } }
-      ], S.visits) + '</div>';
-    }
     return h;
   };
 
@@ -1034,11 +1013,12 @@
         fieldH('Task type', '<select class="select" name="type">' + ['General', 'CiC', 'RRRC'].map(function (k) { return '<option value="' + k + '"' + (k === ty ? ' selected' : '') + '>' + TT_NAME[k] + (k === 'General' ? '' : ' (Recommended)') + '</option>'; }).join('') + '</select>') +
         fieldH('Priority', '<select class="select" name="pri">' + opts(['Normal', 'High', 'Low'], ty === 'General' ? 'Normal' : 'High') + '</select>') +
         fieldH('Title', '<input class="input" name="title" required value="' + (ty !== 'General' && pp ? esc(TT_NAME[ty] + ' - ' + pp.name) : '') + '">', true) +
+        fieldH('Purpose *', '<input class="input" name="purpose" required placeholder="e.g. Monitoring visit, Pre-distribution check, Meeting with CiC" value="' + (ty !== 'General' ? 'Permission letter for the distribution' : '') + '">', true) +
         fieldH('Project', picker('project', projItems(), { value: pre.project || '', req: true, what: 'a project', ph: 'Search project by name or code' }), true) +
         fieldH('Assign to (one or more)', picker('owners', staffItems(), { multi: true, req: true, what: 'who does the task', ph: 'Search staff by name or title', value: pp && ty !== 'General' ? pp.manager : '' }), true) +
         fieldH('Assigned by', '<input class="input" value="' + esc(me().name) + ' · ' + date(today()) + '" readonly>') +
         fieldH('Deadline *', '<input class="input" name="due" type="date" required value="2026-11-20">'), 'Create task',
-        function (v) { var ow = v.owners.split('|'), tk = { id: nextId('T-', S.tasks, 'id', 3), title: v.title, type: v.type, project: v.project, owners: ow, by: me().name, at: today(), due: v.due, col: 'To do', pri: v.pri }; S.tasks.unshift(tk); notify(ow, '“' + v.title + '” was assigned to you by ' + me().name, '#/tasks', null, 'assign'); var tp = project(v.project); if (tp) hist(tp, (v.type === 'General' ? 'Task' : TT_NAME[v.type] + ' task') + ' "' + v.title + '" assigned to ' + ow.join(', ')); audit('Assigned task', tk.id + ' → ' + ow.join(', ')); save(); render(); toast('Task created and assigned to ' + ow.join(', ')); });
+        function (v) { var ow = v.owners.split('|'), tk = { id: nextId('T-', S.tasks, 'id', 3), title: v.title, purpose: v.purpose.trim(), type: v.type, project: v.project, owners: ow, by: me().name, at: today(), due: v.due, col: 'To do', pri: v.pri }; S.tasks.unshift(tk); notify(ow, '“' + v.title + '” was assigned to you by ' + me().name, '#/tasks', null, 'assign'); var tp = project(v.project); if (tp) hist(tp, (v.type === 'General' ? 'Task' : TT_NAME[v.type] + ' task') + ' "' + v.title + '" assigned to ' + ow.join(', ')); audit('Assigned task', tk.id + ' → ' + ow.join(', ')); save(); render(); toast('Task created and assigned to ' + ow.join(', ')); });
     },
     newActivity: function (el) {
       form('New activity', esc(pname(el.dataset.id)),
@@ -1058,14 +1038,7 @@
         fieldH('', '<label class="row chkline"><input type="checkbox" class="chk" name="mk" checked> Create CiC and RRRC permission tasks (Recommended)</label>', true), 'Send for approval',
         function (v) { var r = planDist(v); save(); render(); toast(r); });
     },
-    newVisit: function (el) {
-      form('Assign facility visit', 'The assignee gets an in-app notification and SMS.',
-        fieldH('Facility', '<select class="select" name="facility">' + opts(S.facilities.map(function (f) { return f.name; }), el.dataset.f) + '</select>', true) +
-        fieldH('Assign to', '<select class="select" name="by">' + opts(S.staff.map(function (s) { return s.name; })) + '</select>') +
-        fieldH('Date', '<input class="input" name="date" type="date" value="2026-11-12">') +
-        fieldH('Purpose', '<input class="input" name="purpose" required placeholder="e.g. Monthly monitoring">', true), 'Assign',
-        function (v) { S.visits.unshift({ date: v.date, facility: v.facility, by: v.by, purpose: v.purpose, status: 'Assigned' }); ui.tab.fld = 'visits'; save(); render(); toast('Visit assigned to ' + v.by); });
-    },
+
     newAnnouncement: function () {
       form('New announcement', '',
         fieldH('Title', '<input class="input" name="title" required>', true) +

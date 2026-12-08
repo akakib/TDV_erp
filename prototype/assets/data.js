@@ -129,6 +129,10 @@ window.SEED = {
     { id: 'T-306', title: 'Tube-well water quality test (batch 1)', project: 'PRJ-2026-021', owners: ['Kamal Hossain'], by: 'Rafiqul Islam', at: '2026-11-02', due: '2026-10-28', col: 'Done', pri: 'Normal' },
     { id: 'T-307', title: 'Teacher attendance review', project: 'PRJ-2026-033', owners: ['Nusrat Jahan'], by: 'Afzalur Rahman', at: '2026-11-03', due: '2026-11-10', col: 'To do', pri: 'Low' },
     { id: 'T-309', title: 'CiC permission for DST-0324 (Camp 13)', type: 'CiC', project: 'PRJ-2026-014', owners: ['Sabina Akter'], by: 'Rafiqul Islam', at: '2026-11-05', due: '2026-11-15', col: 'Done', pri: 'High', files: ['CiC-permission-Camp13.pdf'], done: { by: 'Sabina Akter', at: '2026-11-07', note: 'Signed by the Camp-in-Charge' } },
+    { id: 'T-311', title: 'Visit: Distribution Point A (Camp 4)', purpose: 'Pre-distribution check', project: 'PRJ-2026-014', owners: ['Nadia Rahman'], by: 'Rafiqul Islam', at: '2026-11-03', due: '2026-11-08', col: 'To do', pri: 'Normal' },
+    { id: 'T-312', title: 'Visit: Distribution Point A (Camp 4)', purpose: 'Crowd management review', project: 'PRJ-2026-014', owners: ['Rafiqul Islam'], by: 'Afzalur Rahman', at: '2026-11-02', due: '2026-11-06', col: 'Done', pri: 'Normal', done: { by: 'Rafiqul Islam', at: '2026-11-06', note: 'Queue lanes and shade added' } },
+    { id: 'T-313', title: 'Visit: Learning Centre 3 (Camp 8E)', purpose: 'Monthly monitoring', project: 'PRJ-2026-033', owners: ['Nusrat Jahan'], by: 'Rafiqul Islam', at: '2026-11-01', due: '2026-11-04', col: 'Done', pri: 'Normal', done: { by: 'Nusrat Jahan', at: '2026-11-04', note: 'Attendance 92%' } },
+    { id: 'T-314', title: 'Visit: Tube-well cluster 15-B (Camp 15)', purpose: 'Repair verification', project: 'PRJ-2026-021', owners: ['Kamal Hossain'], by: 'Rafiqul Islam', at: '2026-11-05', due: '2026-11-10', col: 'To do', pri: 'Normal' },
     { id: 'T-310', title: 'RRRC permission for DST-0324 (Camp 13)', type: 'RRRC', project: 'PRJ-2026-014', owners: ['Mawlana Abdul Karim'], by: 'Rafiqul Islam', at: '2026-11-05', due: '2026-11-15', col: 'In progress', pri: 'High' },
     { id: 'T-308', title: 'Upload distribution photos (Camp 8E)', project: 'PRJ-2026-014', owners: ['Sabina Akter'], by: 'Rafiqul Islam', at: '2026-11-04', due: '2026-10-30', col: 'Done', pri: 'Low' }
   ],
@@ -255,21 +259,6 @@ window.SEED = {
     { id: 'DOC-522', name: 'Learning centre MoU', type: 'Agreement', project: 'PRJ-2026-033', version: 'v1', owner: 'Nusrat Jahan', expiry: '2027-01-09', access: 'Project team' }
   ],
 
-  facilities: [
-    { id: 'FAC-04-01', name: 'Distribution Point A', camp: 'Camp 4', type: 'Distribution point', manager: 'Rafiqul Islam', security: 2, volunteers: 14, lastVisit: '2026-11-06', status: 'Operational' },
-    { id: 'FAC-08-03', name: 'Learning Centre 3', camp: 'Camp 8E', type: 'Learning centre', manager: 'Nusrat Jahan', security: 1, volunteers: 6, lastVisit: '2026-11-04', status: 'Operational' },
-    { id: 'FAC-13-02', name: 'Camp 13 Store', camp: 'Camp 13', type: 'Store', manager: 'Jahid Hasan', security: 2, volunteers: 3, lastVisit: '2026-10-29', status: 'Operational' },
-    { id: 'FAC-15-01', name: 'Tube-well cluster 15-B', camp: 'Camp 15', type: 'WASH point', manager: 'Kamal Hossain', security: 0, volunteers: 4, lastVisit: '2026-10-21', status: 'Needs repair' },
-    { id: 'FAC-01-04', name: 'Child-Friendly Space', camp: 'Camp 1W', type: 'CFS', manager: 'Nusrat Jahan', security: 1, volunteers: 5, lastVisit: '2026-10-12', status: 'Planned' }
-  ],
-
-  visits: [
-    { date: '2026-11-08', facility: 'Distribution Point A', by: 'Nadia Rahman', purpose: 'Pre-distribution check', status: 'Assigned' },
-    { date: '2026-11-06', facility: 'Distribution Point A', by: 'Rafiqul Islam', purpose: 'Crowd management review', status: 'Completed' },
-    { date: '2026-11-04', facility: 'Learning Centre 3', by: 'Nusrat Jahan', purpose: 'Monthly monitoring', status: 'Completed' },
-    { date: '2026-11-10', facility: 'Tube-well cluster 15-B', by: 'Kamal Hossain', purpose: 'Repair verification', status: 'Assigned' }
-  ],
-
   indicators: [
     { name: 'Households receiving food baskets', project: 'PRJ-2026-014', target: 15000, actual: 12400, unit: 'HH' },
     { name: 'People with access to safe water', project: 'PRJ-2026-021', target: 9000, actual: 6800, unit: 'people' },
@@ -366,8 +355,8 @@ window.SEED = {
   // Starting access per role (None / View / Edit per page). Admin always has Edit everywhere.
   // Staff default (Dashboard + own Tasks) is provisional: the owner may change it later.
   roleAccess: {
-    'Moderator': { dashboard: 'edit', approvals: 'edit', tasks: 'edit', projects: 'edit', advances: 'none', register: 'edit', documents: 'edit', requisitions: 'edit', procurement: 'none', suppliers: 'edit', inventory: 'edit', assets: 'edit', receipts: 'none', finance: 'none', payroll: 'none', distributions: 'edit', field: 'edit', closeout: 'edit', staff: 'edit', attendance: 'edit', communication: 'edit', programs: 'view', org: 'view' },
-    'Finance Manager': { dashboard: 'edit', approvals: 'edit', tasks: 'edit', projects: 'view', programs: 'view', advances: 'edit', register: 'edit', documents: 'view', requisitions: 'view', procurement: 'edit', suppliers: 'edit', inventory: 'view', assets: 'view', receipts: 'edit', finance: 'edit', distributions: 'view', field: 'view', closeout: 'view', org: 'view', staff: 'view', attendance: 'edit', payroll: 'edit', communication: 'edit', users: 'view' },
+    'Moderator': { dashboard: 'edit', approvals: 'edit', tasks: 'edit', projects: 'edit', advances: 'none', register: 'edit', documents: 'edit', requisitions: 'edit', procurement: 'none', suppliers: 'edit', inventory: 'edit', assets: 'edit', receipts: 'none', finance: 'none', payroll: 'none', distributions: 'edit', closeout: 'edit', staff: 'edit', attendance: 'edit', communication: 'edit', programs: 'view', org: 'view' },
+    'Finance Manager': { dashboard: 'edit', approvals: 'edit', tasks: 'edit', projects: 'view', programs: 'view', advances: 'edit', register: 'edit', documents: 'view', requisitions: 'view', procurement: 'edit', suppliers: 'edit', inventory: 'view', assets: 'view', receipts: 'edit', finance: 'edit', distributions: 'view', closeout: 'view', org: 'view', staff: 'view', attendance: 'edit', payroll: 'edit', communication: 'edit', users: 'view' },
     'Staff': { dashboard: 'view', tasks: 'edit' }
   },
 
