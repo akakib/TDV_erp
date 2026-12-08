@@ -466,3 +466,24 @@ select.lvs{min-width:92px}select.lvs.lv-edit{color:var(--ok);font-weight:600}sel
 .rm-t{margin-top:4px;line-height:1.5}
 .rm-reply{margin-top:6px}
 .rm-new{display:flex;gap:10px;padding-bottom:14px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+
+/* Notifications and pop-ups */
+.icon-btn{position:relative}
+.bellc{position:absolute;top:-3px;right:-4px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--bad);color:#fff;font-size:10.5px;font-weight:700;display:grid;place-items:center;line-height:1}
+.icon-btn.ring svg{animation:ring .6s ease 2}
+@keyframes ring{0%,100%{transform:rotate(0)}25%{transform:rotate(14deg)}75%{transform:rotate(-14deg)}}
+.dropdown button.unread{background:var(--brand-50)}
+.dropdown button.unread span{font-weight:600}
+.ndot{width:8px;height:8px;border-radius:50%;flex:none;margin-top:6px;background:transparent}.ndot.on{background:var(--bad)}
+.dropdown .lbl.row{display:flex;align-items:center;gap:6px}
+#pops{position:fixed;right:18px;bottom:18px;z-index:80;display:flex;flex-direction:column;gap:10px;width:340px;max-width:calc(100vw - 36px)}
+.pop{display:flex;gap:12px;background:#fff;border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:12px;padding:12px 14px;box-shadow:0 10px 30px rgba(15,30,60,.18);animation:popin .25s ease}
+.pop.approval,.pop.decision{border-left-color:var(--warn)}.pop.hq{border-left-color:#7c4dcc}.pop.deadline{border-left-color:var(--bad)}.pop.assign{border-left-color:var(--ok)}
+.pop-ic{width:30px;height:30px;border-radius:8px;background:var(--brand-50);display:grid;place-items:center;flex:none}
+.pop-ic svg{width:16px;height:16px}
+.pop-t{font-weight:600;line-height:1.35}
+.pop-more{text-align:right;font-size:12px;color:var(--muted)}
+@keyframes popin{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+/* Deadlines */
+.due{font-size:11.5px;white-space:nowrap}.due.over{color:var(--bad);font-weight:700}.due.soon{color:#b7791f;font-weight:700}
+.kcard .kdue{padding:2px 4px;margin-left:2px}.kcard .kdue svg{width:13px;height:13px}

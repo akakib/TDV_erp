@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v12', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v13', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -167,6 +167,7 @@
     if (!role || !S.users[role]) { app.innerHTML = loginPage(); return; }
     var r = route();
     var html;
+    scanNotifs();
     if (!canSee(r.page)) html = lockPage(r.page);
     else if (r.page === 'project' && r.id) html = projectDetail(r.id);
     else if (r.page === 'user' && r.id) html = userPage(r.id);
@@ -175,7 +176,9 @@
     if (canSee(r.page) && access(r.page) === 'view') html = '<div class="ro"><div class="notice" style="margin-bottom:14px">' + ic('eye') + '<span><b>View only.</b> You can look at ' + esc(navLabel(pageKey(r.page))) + ' but not change it. Management can give you Edit access.</span></div>' + html + '</div>';
     app.innerHTML = shell(r.page === 'project' ? 'projects' : r.page === 'user' ? 'users' : r.page, html);
     if (r.page === 'project' && r.id === 'new') ppfCalc();
+    renderPops();
     window.scrollTo(0, 0);
+    if (ui.openApr) { var oa = ui.openApr; ui.openApr = null; openApproval(oa); }
   }
 
   function shell(active, body) {
@@ -193,7 +196,7 @@
       '<label class="search">' + ic('search') + '<input id="gsearch" placeholder="Search projects, staff, approvals..." value="' + esc(route().q) + '"></label>' +
       '<div class="spacer"></div>' +
       '<span class="role-chip ' + role + '">' + ic(isAdmin() ? 'shield' : 'users') + (isAdmin() ? 'Admin' : 'Moderator') + '</span>' +
-      '<button class="icon-btn" data-act="notif" aria-label="Notifications">' + ic('bell') + '<span class="dot"></span></button>' +
+      '<button class="icon-btn" data-act="notif" aria-label="Notifications">' + ic('bell') + (myUnread() ? '<span class="bellc">' + myUnread() + '</span>' : '') + '</button>' +
       '<button class="me" data-act="usermenu"><span class="avatar">' + u.initials + '</span><span class="who"><b>' + esc(u.name) + '</b><span>' + esc(u.title) + '</span></span></button>' +
       '</header><main class="content">' + body + '</main></div></div>';
   }
@@ -254,7 +257,7 @@
     var okp = S.projects.filter(function (p) { return PRJ_OK.indexOf(p.status) > -1; }), waitp = S.projects.filter(function (p) { return PRJ_WAIT.indexOf(p.status) > -1; });
     var budget = okp.reduce(function (s, p) { return s + p.budget; }, 0), spent = okp.reduce(function (s, p) { return s + p.spent; }, 0);
     var low = S.stock.filter(function (s) { return s.qty < s.min; });
-    var delayed = S.activities.filter(function (a) { return a.status === 'Delayed'; });
+    var delayed = S.activities.filter(function (a) { return actStatus(a) === 'Delayed'; });
     var bens = S.projects.reduce(function (s, p) { return s + p.beneficiaries; }, 0);
     var h = head('Good morning, ' + esc(u.name.split(' ')[0]), isAdmin() ? 'Country-wide overview for all programs, projects and departments.' : 'Your projects in Cox\'s Bazar camps and what needs your attention today.',
       isAdmin() ? '<button class="btn" data-act="toast" data-msg="Dashboard exported to PDF (demo)">' + ic('down') + 'Export</button><button class="btn primary" data-act="newProject">' + ic('plus') + 'New project</button>'
@@ -351,6 +354,7 @@
       { t: 'Spent', v: function (p) { var b = pct(p.spent, p.budget); return '<div class="row" style="min-width:140px">' + barHtml(b, burnCls(b)) + '<span class="small num">' + b + '%</span></div>'; } },
       { t: 'Progress', v: function (p) { return '<div class="row" style="min-width:120px">' + barHtml(p.progress, 'ok') + '<span class="small num">' + p.progress + '%</span></div>'; } },
       { t: 'Manager', v: function (p) { return esc(p.manager); } },
+      { t: 'Deadline', v: function (p) { return date(p.end) + '<div>' + dueTag(p.end, p.status !== 'Ongoing', true) + '</div>'; } },
       { t: 'Status', v: function (p) { var a = prjApproval(p); return badge(p.status) + prjHqBadge(p) + (a && canAct(a) ? ' <span class="badge info">Your turn</span>' : ''); } }
     ], list, { link: function (p) { return '#/project/' + p.id; }, empty: 'No projects here.' }) + '</div>';
     return h;
@@ -389,7 +393,7 @@
         kpi('alert', p.risk === 'High' ? 'bad' : 'warn', 'Risk level', p.risk, 'from monitoring', '#/project/' + id) + '</div>';
       h += '<div class="grid g2"><div class="card"><div class="card-h"><h3>Project details</h3></div><div class="card-b"><dl class="kv">' +
         '<dt>Program</dt><dd>' + esc(prog ? prog.name : '-') + '</dd><dt>Project type</dt><dd>' + esc(ppfOf(p).type) + '</dd><dt>Camps</dt><dd>' + p.camps.map(function (c) { return '<span class="tag">' + esc(c) + '</span>'; }).join(' ') + '</dd>' +
-        '<dt>Duration</dt><dd>' + date(p.start) + ' to ' + date(p.end) + '</dd><dt>Manager</dt><dd>' + esc(p.manager) + '</dd><dt>HQ decision</dt><dd>' + esc(hqText(p)) + '</dd><dt>PPF</dt><dd>' + ppfNo(p) + '</dd></dl></div></div>' +
+        '<dt>Duration</dt><dd>' + date(p.start) + ' to ' + date(p.end) + '</dd><dt>Deadline</dt><dd>' + date(p.end) + ' ' + dueTag(p.end, p.status !== 'Ongoing', true) + (p.status === 'Ongoing' || p.status === 'Draft' ? ' <button class="btn sm ghost" data-act="chgDue" data-k="prj" data-id="' + p.id + '">' + ic('cal') + 'Change</button>' : '') + '</dd><dt>Manager</dt><dd>' + esc(p.manager) + '</dd><dt>HQ decision</dt><dd>' + esc(hqText(p)) + '</dd><dt>PPF</dt><dd>' + ppfNo(p) + '</dd></dl></div></div>' +
         '<div class="card"><div class="card-h"><h3>Monitoring</h3></div><div class="card-b"><div class="section-t" style="margin-top:0">Beneficiary target</div><div class="row">' + barHtml(pct(p.beneficiaries, p.target), 'ok') + '<span class="small num">' + pct(p.beneficiaries, p.target) + '%</span></div>' +
         '<div class="section-t">Budget burn vs time</div><div class="row">' + barHtml(b, burnCls(b)) + '<span class="small num">' + b + '%</span></div>' +
         '<div class="section-t">Latest updates</div><div class="timeline">' + (p.history && p.history.length ? p.history.slice(-3).reverse().map(function (x) { return '<div><b>' + esc(x[1]) + '</b><div class="small muted">' + date(x[0]) + ' · ' + esc(x[2]) + '</div></div>'; }).join('') : '<div><b>Distribution completed</b> in Camp 8E<div class="small muted">26 Oct 2026 · Sabina Akter</div></div><div><b>PR-0457</b> raised for 3,000 baskets<div class="small muted">06 Nov 2026 · Tanvir Ahmed</div></div><div><b>Monthly report</b> drafted<div class="small muted">06 Nov 2026 · Nadia Rahman</div></div>') + '</div></div></div></div>' + rmPeek(p) + recBox(p) + teamCard(p);
@@ -408,9 +412,9 @@
       h += '<div class="card">' + table([
         { t: 'Activity', v: function (x) { return '<b>' + esc(x.name) + '</b>'; } },
         { t: 'Assigned by → to', v: function (x) { return '<span class="small">' + assignLine(x) + '</span>'; } },
-        { t: 'Due', v: function (x) { return date(x.due); } },
-        { t: 'Status', v: function (x) { return badge(x.status); } },
-        { t: '', cls: 'right', v: function (x) { return x.status !== 'Done' ? '<div class="row" style="justify-content:flex-end"><button class="btn sm" data-act="reassign" data-k="act" data-id="' + S.activities.indexOf(x) + '">' + ic('swap') + 'Reassign</button><button class="btn sm" data-act="doneActivity" data-n="' + esc(x.name) + '">Mark done</button></div>' : ''; } }
+        { t: 'Deadline', v: function (x) { return date(x.due) + '<div>' + dueTag(x.due, x.status === 'Done', true) + '</div>'; } },
+        { t: 'Status', v: function (x) { return badge(actStatus(x)); } },
+        { t: '', cls: 'right', v: function (x) { return x.status !== 'Done' ? '<div class="row" style="justify-content:flex-end"><button class="btn sm" data-act="reassign" data-k="act" data-id="' + S.activities.indexOf(x) + '">' + ic('swap') + 'Reassign</button><button class="btn sm" data-act="chgDue" data-k="act" data-id="' + S.activities.indexOf(x) + '">' + ic('cal') + 'Deadline</button><button class="btn sm" data-act="doneActivity" data-n="' + esc(x.name) + '">Mark done</button></div>' : ''; } }
       ], S.activities.filter(function (x) { return x.project === id; }), { empty: 'No activities yet. Add the first one.' }) + '</div>';
     } else if (t.cur === 'dist') {
       var d = S.distributions.filter(function (x) { return x.project === id; });
@@ -477,7 +481,7 @@
     h += '<div class="kanban">' + colsN.map(function (c) {
       var ts = S.tasks.filter(function (t) { return t.col === c; });
       return '<div class="col"><h4>' + c + '<span>' + ts.length + '</span></h4>' + ts.map(function (t) {
-        return '<div class="kcard" data-act="moveTask" data-id="' + t.id + '">' + (t.type && t.type !== 'General' ? '<span class="tag tt">' + TT_NAME[t.type] + '</span>' : '') + '<b>' + esc(t.title) + '</b><div class="row small muted"><span class="avs">' + ownersOf(t).slice(0, 3).map(function (n) { return '<span class="avatar sm" title="' + esc(n) + '">' + initials(n) + '</span>'; }).join('') + '</span><div class="spacer"></div>' + (t.pri === 'High' ? badge('High') : '') + '<span>' + date(t.due).slice(0, 6) + '</span></div><div class="small muted" style="margin-top:6px">' + esc(pname(t.project)) + '</div><div class="kassign"><span>' + assignLine(t) + '</span><button class="btn sm ghost" data-act="reassign" data-k="task" data-id="' + t.id + '" title="Reassign">' + ic('swap') + '</button></div>' + (t.files && t.files.length ? '<div class="kfiles">' + t.files.map(function (f) { return '<span>' + ic('file') + esc(f) + '</span>'; }).join('') + '</div>' : '') + '</div>';
+        return '<div class="kcard" data-act="moveTask" data-id="' + t.id + '">' + (t.type && t.type !== 'General' ? '<span class="tag tt">' + TT_NAME[t.type] + '</span>' : '') + '<b>' + esc(t.title) + '</b><div class="row small muted"><span class="avs">' + ownersOf(t).slice(0, 3).map(function (n) { return '<span class="avatar sm" title="' + esc(n) + '">' + initials(n) + '</span>'; }).join('') + '</span><div class="spacer"></div>' + (t.pri === 'High' ? badge('High') : '') + dueTag(t.due, t.col === 'Done') + '<button class="btn sm ghost kdue" data-act="chgDue" data-k="task" data-id="' + t.id + '" title="Change deadline">' + ic('cal') + '</button></div><div class="small muted" style="margin-top:6px">' + esc(pname(t.project)) + '</div><div class="kassign"><span>' + assignLine(t) + '</span><button class="btn sm ghost" data-act="reassign" data-k="task" data-id="' + t.id + '" title="Reassign">' + ic('swap') + '</button></div>' + (t.files && t.files.length ? '<div class="kfiles">' + t.files.map(function (f) { return '<span>' + ic('file') + esc(f) + '</span>'; }).join('') + '</div>' : '') + '</div>';
       }).join('') + '</div>';
     }).join('') + '</div>';
     return h;
@@ -913,7 +917,7 @@
     pickrole: function (el) { ui.loginRole = el.dataset.r; render(); },
     login: function () { role = ui.loginRole || 'admin'; safeSet(ROLE, role); location.hash = '#/dashboard'; render(); toast('Signed in as ' + me().name); },
     logout: function () { role = null; safeSet(ROLE, null); location.hash = ''; render(); },
-    switchRole: function () { role = isAdmin() ? 'moderator' : 'admin'; ui.loginRole = role; safeSet(ROLE, role); render(); toast('Now viewing as ' + (isAdmin() ? 'Admin' : 'Moderator')); },
+    switchRole: function () { role = isAdmin() ? 'moderator' : 'admin'; ui.loginRole = role; safeSet(ROLE, role); location.hash = '#/dashboard'; render(); toast('Now viewing as ' + (isAdmin() ? 'Admin' : 'Moderator')); },
     reset: function () { S = clone(window.SEED); save(); render(); toast('Demo data reset'); },
     tab: function (el) { ui.tab[el.dataset.k] = el.dataset.v; render(); },
     toast: function (el) { toast(el.dataset.msg); },
@@ -927,7 +931,8 @@
     notif: function () {
       if (document.getElementById('dd')) { closeOverlay(); return; }
       var d = document.createElement('div'); d.id = 'dd'; d.className = 'dropdown'; d.style.minWidth = '320px'; d.style.right = '70px';
-      d.innerHTML = '<div class="lbl">Notifications</div>' + S.notifications.map(function (n) { return '<button data-act="go" data-href="' + n.link + '"><span style="flex:1"><span style="display:block">' + esc(n.text) + '</span><span class="small muted">' + n.time + '</span></span></button>'; }).join('');
+      var mine = myNotifs();
+      d.innerHTML = '<div class="lbl row">Notifications' + (myUnread() ? ' · ' + myUnread() + ' unread<span class="spacer"></span><a href="#" class="small" data-act="notifAllRead">Mark all read</a>' : '') + '</div>' + (mine.length ? mine.slice(0, 12).map(function (n) { var un = !isRead(n); return '<button class="' + (un ? 'unread' : '') + '" data-act="notifOpen" data-id="' + n.id + '"><span class="ndot' + (un ? ' on' : '') + '"></span><span style="flex:1"><span style="display:block">' + esc(n.text) + '</span><span class="small muted">' + esc(nWhen(n)) + '</span></span></button>'; }).join('') : '<div class="empty">No notifications.</div>');
       document.body.appendChild(d);
     },
     openApproval: function (el) { openApproval(el.dataset.id || el.dataset.i); },
@@ -939,6 +944,7 @@
       if (d === 'Approved') { (a.log = a.log || [])[a.step] = [stepName, me().name, today()]; a.step++; if (a.step >= a.chain.length) a.status = 'Approved'; }
       else { a.status = d; a.remark = rm; }
       afterDecide(a, stepName, d, rm);
+      if (a.status !== 'Pending') notify(a.requester, 'Your request was ' + (a.status === 'Approved' ? 'approved' : a.status.toLowerCase()) + ' by ' + me().name + ': ' + a.title + (rm ? ' (“' + rm + '”)' : ''), 'apr:' + a.id, null, 'decision');
       if (a.status === 'Approved' && !a.hq && hqNeeded(a)) hqFlag(a);
       audit(d === 'Approved' ? 'Approved' : d, a.id + ' (' + stepName + ')');
       save(); render();
@@ -1011,16 +1017,16 @@
         fieldH('Project', picker('project', projItems(), { value: pre.project || '', req: true, what: 'a project', ph: 'Search project by name or code' }), true) +
         fieldH('Assign to (one or more)', picker('owners', staffItems(), { multi: true, req: true, what: 'who does the task', ph: 'Search staff by name or title', value: pp && ty !== 'General' ? pp.manager : '' }), true) +
         fieldH('Assigned by', '<input class="input" value="' + esc(me().name) + ' · ' + date(today()) + '" readonly>') +
-        fieldH('Due date', '<input class="input" name="due" type="date" value="2026-11-20">'), 'Create task',
-        function (v) { var ow = v.owners.split('|'), tk = { id: nextId('T-', S.tasks, 'id', 3), title: v.title, type: v.type, project: v.project, owners: ow, by: me().name, at: today(), due: v.due, col: 'To do', pri: v.pri }; S.tasks.unshift(tk); var tp = project(v.project); if (tp) hist(tp, (v.type === 'General' ? 'Task' : TT_NAME[v.type] + ' task') + ' "' + v.title + '" assigned to ' + ow.join(', ')); audit('Assigned task', tk.id + ' → ' + ow.join(', ')); save(); render(); toast('Task created and assigned to ' + ow.join(', ')); });
+        fieldH('Deadline *', '<input class="input" name="due" type="date" required value="2026-11-20">'), 'Create task',
+        function (v) { var ow = v.owners.split('|'), tk = { id: nextId('T-', S.tasks, 'id', 3), title: v.title, type: v.type, project: v.project, owners: ow, by: me().name, at: today(), due: v.due, col: 'To do', pri: v.pri }; S.tasks.unshift(tk); notify(ow, '“' + v.title + '” was assigned to you by ' + me().name, '#/tasks', null, 'assign'); var tp = project(v.project); if (tp) hist(tp, (v.type === 'General' ? 'Task' : TT_NAME[v.type] + ' task') + ' "' + v.title + '" assigned to ' + ow.join(', ')); audit('Assigned task', tk.id + ' → ' + ow.join(', ')); save(); render(); toast('Task created and assigned to ' + ow.join(', ')); });
     },
     newActivity: function (el) {
       form('New activity', esc(pname(el.dataset.id)),
         fieldH('Activity', '<input class="input" name="name" required>', true) +
         fieldH('Assign to (one or more)', picker('owners', staffItems(), { multi: true, req: true, what: 'who does the activity', ph: 'Search staff by name or title' }), true) +
         fieldH('Assigned by', '<input class="input" value="' + esc(me().name) + ' · ' + date(today()) + '" readonly>') +
-        fieldH('Due date', '<input class="input" name="due" type="date" value="2026-11-30">'), 'Add activity',
-        function (v) { var ow = v.owners.split('|'), ap = project(el.dataset.id); S.activities.push({ project: el.dataset.id, name: v.name, due: v.due, status: 'Planned', owners: ow, by: me().name, at: today() }); if (ap) hist(ap, 'Activity "' + v.name + '" assigned to ' + ow.join(', ')); ui.tab.prj = 'activities'; save(); render(); toast('Activity added and assigned to ' + ow.join(', ')); });
+        fieldH('Deadline *', '<input class="input" name="due" type="date" required value="2026-11-30">'), 'Add activity',
+        function (v) { var ow = v.owners.split('|'), ap = project(el.dataset.id); S.activities.push({ project: el.dataset.id, name: v.name, due: v.due, status: 'Planned', owners: ow, by: me().name, at: today() }); notify(ow, 'Activity “' + v.name + '” was assigned to you by ' + me().name, '#/project/' + el.dataset.id, null, 'assign'); if (ap) hist(ap, 'Activity "' + v.name + '" assigned to ' + ow.join(', ')); ui.tab.prj = 'activities'; save(); render(); toast('Activity added and assigned to ' + ow.join(', ')); });
     },
     newDistribution: function (el) {
       form('Plan distribution', 'Goes to Program Coordinator, then Management, for approval before the date.',
@@ -1563,6 +1569,7 @@
       fieldH('Assigned by', '<input class="input" value="' + esc(me().name) + ' · ' + date(today()) + '" readonly>'), 'Save',
       function (v) {
         var ow = v.owners.split('|'); x.owners = ow; delete x.owner; x.by = me().name; x.at = today();
+        notify(ow.filter(function (n) { return before.indexOf(n) < 0; }), (isTask ? '“' : 'Activity “') + label + '” was reassigned to you by ' + me().name, isTask ? '#/tasks' : '#/project/' + x.project, null, 'assign');
         var p = project(x.project); if (p) hist(p, (isTask ? 'Task' : 'Activity') + ' "' + label + '" reassigned from ' + before.join(', ') + ' to ' + ow.join(', '));
         audit('Reassigned', label + ' → ' + ow.join(', ')); save(); render(); toast('Now assigned to ' + ow.join(', '));
       });
@@ -1648,13 +1655,12 @@
     var dd = { id: id, project: v.project, camp: v.camp, date: v.date, item: v.item, qty: +v.hh, households: +v.hh, status: 'Pending approval', apr: aid };
     S.distributions.push(dd);
     S.approvals.unshift({ id: aid, type: 'Distribution', dist: id, title: id + ': ' + v.item + ', ' + v.camp + ' (' + (+v.hh).toLocaleString('en-IN') + ' households)', project: v.project, requester: me().name, amount: 0, date: today(), chain: chain, step: skip ? 1 : 0, status: 'Pending', budgetLine: '-', docs: [], priority: 'Normal', log: skip ? [['Program Coordinator', me().name, today()]] : [] });
-    S.notifications.unshift({ text: aid + ': distribution ' + id + ' is waiting for ' + chain[skip ? 1 : 0], time: 'just now', link: '#/approvals' });
     if (p) { hist(p, 'Distribution ' + id + ' planned for ' + v.camp + ' on ' + date(v.date) + ', sent for approval'); if (skip) hist(p, id + ' approved by Program Coordinator'); }
     var made = [];
     if (v.mk && p) ['CiC', 'RRRC'].forEach(function (ty) {
       if (permTasks(p.id, ty).some(function (t) { return t.col !== 'Done'; })) return;
       var tk = { id: nextId('T-', S.tasks, 'id', 3), title: TT_NAME[ty] + ' for ' + id + ' (' + v.camp + ')', type: ty, project: p.id, owners: [p.manager], by: me().name, at: today(), due: v.date, col: 'To do', pri: 'High' };
-      S.tasks.unshift(tk); made.push(tk.id); hist(p, TT_NAME[ty] + ' task "' + tk.title + '" assigned to ' + p.manager);
+      S.tasks.unshift(tk); made.push(tk.id); notify(p.manager, '“' + tk.title + '” was assigned to you by ' + me().name, '#/tasks', null, 'assign'); hist(p, TT_NAME[ty] + ' task "' + tk.title + '" assigned to ' + p.manager);
     });
     audit('Planned distribution', id + ' → ' + aid);
     return id + ' sent for approval (' + aid + ', waiting for ' + chain[skip ? 1 : 0] + ')' + (made.length ? '. Tasks ' + made.join(', ') + ' created' : '');
@@ -1681,7 +1687,7 @@
   function hqFlag(a, manual) {
     a.hq = { status: 'To send', log: [], manual: !!manual };
     hqLog(a, manual ? 'Management chose to send this to HQ' : 'Approved by Management. Needs to go to HQ');
-    if (!manual) S.notifications.unshift({ text: a.id + ' must be sent to HQ: ' + a.title, time: 'just now', link: '#/approvals' });
+    if (!manual) notify(S.users.admin.name, 'Send to HQ: ' + a.title, 'apr:' + a.id, 'hq:' + a.id, 'hq', true);
     var p = a.type !== 'Project' && a.project && project(a.project); if (p) hist(p, a.id + ' approved, to be sent to HQ');
   }
   function hqRegFor(a) {
@@ -1719,6 +1725,7 @@
     if (a.type === 'Project' && p) { if (dec === 'Query') { p.status = 'HQ query'; hist(p, 'HQ asked a question' + (v.remark ? ': ' + v.remark : '')); } else hqApply(p, dec, d, v.ref); }
     else if (p) hist(p, a.id + ': HQ ' + (dec === 'Query' ? 'asked a question' : dec.toLowerCase()));
     if (a.type === 'Advance' && dec === 'Approved') { var ad = byId(S.advances, a.adv); if (ad) ad.received = advTotal(ad); }
+    notify([S.users.admin.name, a.requester], 'HQ decision recorded: ' + HQ_ST[dec] + ' · ' + a.title, 'apr:' + a.id, null, 'hq');
     audit('HQ decision recorded: ' + dec, a.id);
   }
   function hqPanel(a) {
@@ -1841,8 +1848,8 @@
   function rmSave(pid, text, file, re) {
     var p = project(pid), u = curUser(), id = nextId('RM-', S.remarks = S.remarks || [], 'id', 3);
     S.remarks.push({ id: id, project: pid, re: re || null, by: me().name, title: staffTitle(me().name) || me().title, role: roleLabel(u), at: rmNow(), text: text, file: file || '' });
-    if (re) { var parent = byId(S.remarks, re); hist(p, 'Reply to ' + parent.by + '’s remark'); if (parent.by !== me().name) S.notifications.unshift({ text: me().name + ' replied to your remark on ' + p.name, time: 'just now', link: '#/project/' + pid }); }
-    else { hist(p, 'Remark added'); if (p.manager !== me().name) S.notifications.unshift({ text: me().name + ' added a remark on ' + p.name + ' (for ' + p.manager + ')', time: 'just now', link: '#/project/' + pid }); }
+    if (re) { var parent = byId(S.remarks, re); hist(p, 'Reply to ' + parent.by + '’s remark'); notify(parent.by, me().name + ' replied to your remark on ' + p.name, '#/project/' + pid, null, 'remark'); }
+    else { hist(p, 'Remark added'); notify(p.manager, me().name + ' added a remark on your project ' + p.name, '#/project/' + pid, null, 'remark'); }
     audit(re ? 'Replied to remark' : 'Added remark', pid + ' ' + id);
   }
   ACT.addRemark = function (el) {
@@ -1890,6 +1897,93 @@
       { t: 'Files', v: function (a) { var f = [].concat.apply([], a.hq.log.map(function (x) { return x[3] || []; })); return f.length ? '<div class="kfiles">' + f.map(function (x) { return '<span>' + ic('file') + esc(x) + '</span>'; }).join('') + '</div>' : '-'; } }
     ], list, { rowAct: 'openApproval', rowKey: 'id', empty: 'Nothing from this project has gone to HQ yet.' }) + '</div>';
   }
+
+  // ---------- Notifications: per person, with pop-up cards ----------
+  function nNow() { var d = new Date(); return today() + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function nWhen(n) { return n.time || (n.at ? date(n.at.slice(0, 10)) + (n.at.length > 10 ? ', ' + n.at.slice(11) : '') : ''); }
+  function forMe(n) { return n.to === '*' || n.to === me().name; }
+  function isRead(n) { return (n.read || []).indexOf(me().name) > -1; }
+  function myNotifs() { return S.notifications.filter(forMe); }
+  function myUnread() { return myNotifs().filter(function (n) { return !isRead(n); }).length; }
+  function notify(to, text, link, key, kind, allowSelf) {
+    var made = null;
+    [].concat(to || []).forEach(function (nm) {
+      if (!nm || (!allowSelf && nm === me().name)) return;
+      var k = key ? key + '>' + nm : null; if (k && S.notifications.some(function (n) { return n.key === k; })) return;
+      made = { id: nextId('N-', S.notifications, 'id', 4), to: nm, text: text, link: link, key: k, kind: kind || '', at: nNow(), read: [], popped: [] };
+      S.notifications.unshift(made);
+    });
+    return made;
+  }
+  function stepPerson(a) { return MOD_STEPS.indexOf(curStep(a)) > -1 ? S.users.moderator.name : S.users.admin.name; }
+  function actStatus(x) { if (x.status === 'Done') return 'Done'; if (x.due && daysTo(x.due) < 0) return 'Delayed'; return x.status === 'Delayed' ? 'In progress' : x.status; }
+  function dueTag(d, done, quiet) {
+    if (!d) return ''; var k = daysTo(d);
+    if (done) return quiet ? '' : '<span class="due">' + date(d).slice(0, 6) + '</span>';
+    if (k < 0) return '<span class="due over">Overdue ' + (-k) + (k === -1 ? ' day' : ' days') + '</span>';
+    if (k === 0) return '<span class="due soon">Due today</span>';
+    if (k <= 3) return '<span class="due soon">Due in ' + k + (k === 1 ? ' day' : ' days') + '</span>';
+    return quiet ? '' : '<span class="due">' + date(d).slice(0, 6) + '</span>';
+  }
+  // New items that nobody created by hand: approvals reaching a step, deadlines tomorrow or passed
+  function scanNotifs() {
+    var first = !S.nscan, before = S.notifications.length; S.nscan = true;
+    S.approvals.forEach(function (a) {
+      if (a.status !== 'Pending') return;
+      var n = notify(stepPerson(a), 'Your approval is needed: ' + a.title, 'apr:' + a.id, 'apr:' + a.id + ':' + a.step, 'approval', true);
+      if (n && first) n.popped = [n.to];
+    });
+    [S.users.admin.name, S.users.moderator.name].forEach(function (nm) {
+      function chk(x, label, id, link, done) {
+        if (done || !x.due || ownersOf(x).indexOf(nm) < 0) return; var k = daysTo(x.due);
+        if (k === 1) notify(nm, 'Deadline tomorrow: ' + label, link, 'due1:' + id + ':' + x.due, 'deadline', true);
+        if (k < 0) notify(nm, 'Deadline passed: ' + label + ' (was ' + date(x.due) + ')', link, 'over:' + id + ':' + x.due, 'deadline', true);
+      }
+      S.tasks.forEach(function (t) { chk(t, '“' + t.title + '”', t.id, '#/tasks', t.col === 'Done'); });
+      S.activities.forEach(function (x, i) { chk(x, 'Activity “' + x.name + '”', 'A' + i, '#/project/' + x.project, x.status === 'Done'); });
+    });
+    if (S.notifications.length !== before || first) save();
+  }
+  function renderPops() {
+    var box = document.getElementById('pops'); if (!box) { box = document.createElement('div'); box.id = 'pops'; document.body.appendChild(box); }
+    if (!role) { box.innerHTML = ''; return; }
+    var list = myNotifs().filter(function (n) { return !isRead(n) && (n.popped || []).indexOf(me().name) < 0; });
+    var ICN = { assign: 'kanban', approval: 'check', decision: 'check', hq: 'mega', remark: 'mega', deadline: 'clock' };
+    box.innerHTML = list.slice(0, 4).reverse().map(function (n) {
+      return '<div class="pop ' + (n.kind || '') + '"><div class="pop-ic">' + ic(ICN[n.kind] || 'bell') + '</div><div style="flex:1;min-width:0"><div class="pop-t">' + esc(n.text) + '</div><div class="small muted">' + esc(nWhen(n)) + '</div><div class="row" style="margin-top:8px;gap:6px"><button class="btn sm primary" data-act="popOpen" data-id="' + n.id + '">Open</button><button class="btn sm" data-act="popLater" data-id="' + n.id + '">Later</button></div></div></div>';
+    }).join('') + (list.length > 4 ? '<div class="pop-more">+' + (list.length - 4) + ' more in notifications</div>' : '');
+  }
+  function nGo(n) {
+    if (!n) return; (n.read = n.read || []).indexOf(me().name) < 0 && n.read.push(me().name); (n.popped = n.popped || []).indexOf(me().name) < 0 && n.popped.push(me().name); save();
+    if (n.link && n.link.indexOf('apr:') === 0) { ui.openApr = n.link.slice(4); if (location.hash === '#/approvals') render(); else location.hash = '#/approvals'; }
+    else { location.hash = n.link || '#/dashboard'; render(); }
+  }
+  ACT.popOpen = function (el) { nGo(byId(S.notifications, el.dataset.id)); };
+  ACT.popLater = function (el) { var n = byId(S.notifications, el.dataset.id); (n.popped = n.popped || []).push(me().name); save(); renderPops(); var b = document.querySelector('[data-act=notif]'); if (b) b.classList.add('ring'); };
+  ACT.notifOpen = function (el) { closeOverlay(); nGo(byId(S.notifications, el.dataset.id)); };
+  ACT.notifAllRead = function () { myNotifs().forEach(function (n) { (n.read = n.read || []).indexOf(me().name) < 0 && n.read.push(me().name); (n.popped = n.popped || []).indexOf(me().name) < 0 && n.popped.push(me().name); }); save(); render(); };
+
+  // ---------- Change deadline ----------
+  ACT.chgDue = function (el) {
+    var k = el.dataset.k, x = k === 'task' ? byId(S.tasks, el.dataset.id) : k === 'act' ? S.activities[+el.dataset.id] : project(el.dataset.id); if (!x) return;
+    var label = k === 'task' ? x.title : x.name, cur = k === 'prj' ? x.end : x.due;
+    if (!(isAdmin() || role === 'moderator' || x.by === me().name)) { toast('Only the person who assigned it, Admin or Moderator can change the deadline'); return; }
+    form('Change deadline', esc(label) + ' · now ' + date(cur),
+      fieldH('New deadline *', '<input class="input" type="date" name="d" required value="' + cur + '">') +
+      fieldH('Reason *', '<input class="input" name="why" required placeholder="e.g. Waiting for RRRC permission">', true) +
+      ((x.dueLog || []).length ? '<div class="full small muted">Earlier changes: ' + x.dueLog.map(function (l) { return date(l[1]) + ' → ' + date(l[2]) + ' (' + esc(l[3]) + ')'; }).join('; ') + '</div>' : ''), 'Save deadline',
+      function (v) {
+        if (v.d === cur) { toast('The deadline is the same'); return; }
+        (x.dueLog = x.dueLog || []).push([today(), cur, v.d, v.why, me().name]);
+        var kid = k === 'task' ? x.id : 'A' + S.activities.indexOf(x), all = [S.users.admin.name, S.users.moderator.name];
+        S.notifications.forEach(function (n) { if (n.key && (n.key.indexOf('due1:' + kid + ':') === 0 || n.key.indexOf('over:' + kid + ':') === 0)) { n.read = all.slice(); n.popped = all.slice(); } });
+        if (k === 'prj') x.end = v.d; else x.due = v.d;
+        var p = k === 'prj' ? x : project(x.project);
+        if (p) hist(p, (k === 'prj' ? 'Project deadline' : (k === 'task' ? 'Deadline of task “' : 'Deadline of activity “') + label + '”') + ' changed from ' + date(cur) + ' to ' + date(v.d) + '. ' + v.why);
+        notify(k === 'prj' ? x.manager : ownersOf(x), 'Deadline changed for ' + (k === 'prj' ? 'your project ' : '“') + label + (k === 'prj' ? '' : '”') + ': ' + date(cur) + ' → ' + date(v.d), k === 'task' ? '#/tasks' : '#/project/' + (p ? p.id : ''), null, 'deadline');
+        audit('Changed deadline', label + ': ' + cur + ' → ' + v.d); save(); render(); toast('Deadline is now ' + date(v.d));
+      });
+  };
 
   document.addEventListener('change', function (e) { var c = e.target.dataset && e.target.dataset.chg; if (c && CHG[c]) CHG[c](e.target); if (e.target.closest && e.target.closest('#ppfForm')) ppfCalc(); });
   document.addEventListener('input', function (e) { if (e.target.closest && e.target.closest('#ppfForm')) ppfCalc(); });

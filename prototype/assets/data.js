@@ -124,7 +124,7 @@ window.SEED = {
     { id: 'T-302', title: 'Collect 3 quotations for food baskets', project: 'PRJ-2026-014', owners: ['Tanvir Ahmed'], by: 'Rafiqul Islam', at: '2026-11-03', due: '2026-11-08', col: 'Review', pri: 'High' },
     { id: 'T-303', title: 'Prepare October progress report', project: 'PRJ-2026-014', owners: ['Nadia Rahman'], by: 'Rafiqul Islam', at: '2026-11-04', due: '2026-11-15', col: 'To do', pri: 'Normal' },
     { id: 'T-304', title: 'Inspect blanket samples from supplier', project: 'PRJ-2026-038', owners: ['Emre Kaya'], by: 'Afzalur Rahman', at: '2026-11-05', due: '2026-11-02', col: 'In progress', pri: 'High' },
-    { id: 'T-305', title: 'Book trucks for Camp 26 distribution', project: 'PRJ-2026-038', owners: ['Rafiqul Islam'], by: 'Rafiqul Islam', at: '2026-11-01', due: '2026-11-20', col: 'To do', pri: 'Normal' },
+    { id: 'T-305', title: 'Book trucks for Camp 26 distribution', project: 'PRJ-2026-038', owners: ['Rafiqul Islam'], by: 'Afzalur Rahman', at: '2026-11-01', due: '2026-11-09', col: 'To do', pri: 'Normal' },
     { id: 'T-306', title: 'Tube-well water quality test (batch 1)', project: 'PRJ-2026-021', owners: ['Kamal Hossain'], by: 'Rafiqul Islam', at: '2026-11-02', due: '2026-10-28', col: 'Done', pri: 'Normal' },
     { id: 'T-307', title: 'Teacher attendance review', project: 'PRJ-2026-033', owners: ['Nusrat Jahan'], by: 'Afzalur Rahman', at: '2026-11-03', due: '2026-11-10', col: 'To do', pri: 'Low' },
     { id: 'T-309', title: 'CiC permission for DST-0324 (Camp 13)', type: 'CiC', project: 'PRJ-2026-014', owners: ['Sabina Akter'], by: 'Rafiqul Islam', at: '2026-11-05', due: '2026-11-15', col: 'Done', pri: 'High', files: ['CiC-permission-Camp13.pdf'], done: { by: 'Sabina Akter', at: '2026-11-07', note: 'Signed by the Camp-in-Charge' } },
@@ -304,12 +304,13 @@ window.SEED = {
     { time: '2026-11-06 15:20', user: 'Afzalur Rahman', action: 'Disabled user', target: 'field02@tdv.top5way.com', ip: '103.112.4.20' }
   ],
 
+  // Notifications are per person (to: name, or '*' for everyone). read / popped list who has seen them.
   notifications: [
-    { text: 'APR-1176: distribution DST-0324 is waiting for Management', time: '2 days ago', link: '#/approvals' },
-    { text: 'PR-0457 is waiting for your approval', time: '10 min ago', link: '#/approvals' },
-    { text: 'Stock of Food basket (25 kg) is below minimum', time: '1 h ago', link: '#/inventory' },
-    { text: 'Vehicle fitness CXB-GA-1123 expires in 7 days', time: '3 h ago', link: '#/documents' },
-    { text: 'Cyclone preparedness alert sent to 64 staff', time: 'Yesterday', link: '#/communication' }
+    { id: 'N-0005', to: 'Afzalur Rahman', text: 'Your approval is needed: DST-0324: Food basket (25 kg), Camp 13 (3,000 households)', link: 'apr:APR-1176', key: 'apr:APR-1176:1>Afzalur Rahman', kind: 'approval', at: '2026-11-06 09:20', read: [], popped: [] },
+    { id: 'N-0004', to: 'Rafiqul Islam', text: 'Your approval is needed: PR-0457: 3,000 food baskets (lot 3)', link: 'apr:APR-1182', key: 'apr:APR-1182:0>Rafiqul Islam', kind: 'approval', at: '2026-11-06 14:05', read: [], popped: [] },
+    { id: 'N-0003', to: '*', text: 'Stock of Food basket (25 kg) is below minimum', link: '#/inventory', kind: 'stock', at: '2026-11-08 07:30', read: [], popped: ['Afzalur Rahman', 'Rafiqul Islam'] },
+    { id: 'N-0002', to: '*', text: 'Vehicle fitness CXB-GA-1123 expires in 7 days', link: '#/documents', kind: 'deadline', at: '2026-11-08 06:00', read: [], popped: ['Afzalur Rahman', 'Rafiqul Islam'] },
+    { id: 'N-0001', to: '*', text: 'Cyclone preparedness alert sent to 64 staff', link: '#/communication', kind: '', at: '2026-11-07 16:10', read: ['Afzalur Rahman', 'Rafiqul Islam'], popped: ['Afzalur Rahman', 'Rafiqul Islam'] }
   ],
 
   chains: [
