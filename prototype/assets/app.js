@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v26', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v27', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -111,6 +111,7 @@
     { id: 'procurement', label: 'Procurement', icon: 'cart', roles: 'am' },
     { sec: 'Field & Delivery' },
     { id: 'distributions', label: 'Distributions', icon: 'box', roles: 'am' },
+    { id: 'visits', label: 'Visit schedule', icon: 'map', roles: 'am' },
     { id: 'closeout', label: 'Close-out & Feedback', icon: 'check', roles: 'am', count: 'co' },
     { sec: 'People' },
     { id: 'org', label: 'Organisation', icon: 'org', roles: 'am' },
@@ -167,7 +168,8 @@
     closeOverlay();
     if (!role || !S.users[role]) { app.innerHTML = loginPage(); return; }
     var r = route();
-    if (r.page === 'reports' || r.page === 'field') r.page = 'dashboard';
+    if (r.page === 'reports') r.page = 'dashboard';
+    if (r.page === 'field') r.page = 'visits';
     var html;
     scanNotifs();
     if (!canSee(r.page)) html = lockPage(r.page);
@@ -663,6 +665,22 @@
     return h;
   };
 
+  PAGES.visits = function () {
+    var ed = access('visits') === 'edit', up = S.visits.filter(function (v) { return v.status !== 'Completed'; }).sort(function (x, y) { return x.date < y.date ? -1 : 1; }), done = S.visits.filter(function (v) { return v.status === 'Completed'; }).sort(function (x, y) { return x.date < y.date ? 1 : -1; });
+    var h = head('Visit schedule', 'Who visits which place, when and why. Upcoming visits first.', ed ? '<button class="btn primary" data-act="newVisit">' + ic('plus') + 'Assign visit</button>' : '');
+    var cols = [
+      { t: 'Date', v: function (v) { return '<b>' + date(v.date) + '</b> ' + dueTag(v.date, v.status === 'Completed', true); } },
+      { t: 'Place', v: function (v) { return '<b>' + esc(v.place) + '</b>' + (v.project ? '<div class="small muted">' + esc(pname(v.project)) + '</div>' : ''); } },
+      { t: 'Assigned to', v: function (v) { return esc(v.by) + (v.assigner ? '<div class="small muted">by ' + esc(v.assigner) + '</div>' : ''); } },
+      { t: 'Purpose', v: function (v) { return esc(v.purpose); } },
+      { t: 'Status', v: function (v) { return badge(v.status); } },
+      { t: '', cls: 'right', v: function (v) { return ed && v.status !== 'Completed' ? '<button class="btn sm" data-act="visitDone" data-id="' + v.id + '">' + ic('check') + 'Mark completed</button>' : ''; } }
+    ];
+    h += '<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>Upcoming</h3><span class="small muted">' + up.length + '</span></div>' + table(cols, up, { empty: 'No upcoming visits.' }) + '</div>';
+    h += '<div class="card"><div class="card-h"><h3>Completed</h3><span class="small muted">' + done.length + '</span></div>' + table(cols, done, { empty: 'No completed visits yet.' }) + '</div>';
+    return h;
+  };
+
   PAGES.communication = function () {
     var h = head('Communication', 'Announcements, notices, deadline and emergency alerts by SMS, email and in-app.', '<button class="btn primary" data-act="newAnnouncement">' + ic('mega') + 'New announcement</button>');
     h += '<div class="card">' + S.announcements.map(function (a) {
@@ -1039,6 +1057,21 @@
         function (v) { var r = planDist(v); save(); render(); toast(r); });
     },
 
+    visitDone: function (el) { var v = byId(S.visits, el.dataset.id); v.status = 'Completed'; v.doneAt = today(); audit('Visit completed', v.id + ' ' + v.place); save(); render(); toast('Visit marked completed'); },
+    newVisit: function () {
+      form('Assign visit', 'The person gets a notification and a pop-up.',
+        fieldH('Place', '<input class="input" name="place" required placeholder="e.g. Distribution Point A, Camp 4">', true) +
+        fieldH('Project', '<select class="select" name="project"><option value="">No project</option>' + S.projects.filter(function (p) { return p.status === 'Ongoing'; }).map(function (p) { return '<option value="' + p.id + '">' + esc(p.name) + '</option>'; }).join('') + '</select>', true) +
+        fieldH('Assign to', '<select class="select" name="by">' + opts(S.staff.map(function (s) { return s.name; })) + '</select>') +
+        fieldH('Date', '<input class="input" name="date" type="date" required value="' + addDays(today(), 3) + '">') +
+        fieldH('Purpose', '<input class="input" name="purpose" required placeholder="e.g. Monthly monitoring, Pre-distribution check">', true), 'Assign',
+        function (v) {
+          var id = nextId('VS-', S.visits, 'id', 3);
+          S.visits.unshift({ id: id, date: v.date, place: v.place.trim(), project: v.project, by: v.by, purpose: v.purpose.trim(), status: 'Assigned', at: today(), assigner: me().name });
+          notify(v.by, 'Visit to ' + v.place.trim() + ' on ' + date(v.date) + ' was assigned to you by ' + me().name, '#/visits', null, 'assign');
+          audit('Assigned visit', id); save(); render(); toast('Visit assigned to ' + v.by);
+        });
+    },
     newAnnouncement: function () {
       form('New announcement', '',
         fieldH('Title', '<input class="input" name="title" required>', true) +
