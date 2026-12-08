@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v17', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v18', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -276,7 +276,7 @@
     }
     h += '</div><div class="grid g3">';
 
-    var topView = isAdmin() || curUser().base === 'Finance Manager', progView = isAdmin() || curUser().base === 'Moderator';
+    var progView = isAdmin() || curUser().base === 'Moderator';
     if (progView) h += progCard();
     // Budget vs actual (Finance Manager and others)
     else {
@@ -295,7 +295,7 @@
     h += '</div>';
 
     // Delayed activities + stock alerts
-    if (topView) h += reportsCard();
+    if (progView) h += reportsCard();
     h += '<div class="card"><div class="card-h"><h3>Delayed activities</h3></div>' + delayed.map(function (a) { return '<div class="list-item" data-act="go" data-href="#/project/' + a.project + '"><div style="flex:1"><div class="t1">' + esc(a.name) + '</div><div class="t2">' + esc(pname(a.project)) + ' · due ' + date(a.due) + ' · ' + esc(ownersOf(a).join(', ')) + '</div></div>' + badge('Delayed') + '</div>'; }).join('') + '</div>';
 
     // HQ follow-up: Management sends and records HQ's decision
