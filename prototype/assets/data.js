@@ -294,10 +294,22 @@ window.SEED = {
   ],
 
   vehicles: [
-    { id: 'CXB-GA-1123', type: 'Pickup (4x4)', driver: 'Abdur Rahim', status: 'In field', km: 84210, nextService: '2026-11-20', fitness: '2026-11-15' },
-    { id: 'CXB-GA-1187', type: 'Micro-bus', driver: 'Selim Uddin', status: 'Available', km: 61440, nextService: '2026-12-10', fitness: '2027-04-02' },
-    { id: 'DHA-GHA-2201', type: 'SUV', driver: 'Mizanur Rahman', status: 'Available', km: 38900, nextService: '2027-01-05', fitness: '2027-02-18' },
-    { id: 'CXB-TA-0412', type: 'Truck (5 t)', driver: 'Kalam Mia', status: 'Maintenance', km: 122300, nextService: '2026-11-09', fitness: '2026-12-30' }
+    { id: 'CXB-GA-1123', name: 'Toyota Hilux (white)', owner: { type: 'Own', name: 'TDV Bangladesh Coordination Office', phone: '' }, docs: [{ type: 'Registration', file: 'CXB-GA-1123-registration.pdf', until: '', at: '2026-01-12', by: 'Afzalur Rahman' }, { type: 'Fitness', file: 'CXB-GA-1123-fitness-2025.pdf', until: '2026-11-15', at: '2025-11-16', by: 'Afzalur Rahman' }, { type: 'Tax token', file: 'CXB-GA-1123-tax-token.pdf', until: '2027-06-30', at: '2026-07-02', by: 'Afzalur Rahman' }], type: 'Pickup (4x4)', driver: 'Abdur Rahim', status: 'In field', km: 84210, nextService: '2026-11-20', fitness: '2026-11-15' },
+    { id: 'CXB-GA-1187', name: 'Toyota Hiace (silver)', owner: { type: 'Rented', name: 'Cox\'s Bazar Rent-a-Car', phone: '+880 1819-330572' }, docs: [{ type: 'Rental agreement', file: 'Hiace-rental-agreement-2026.pdf', until: '2027-03-31', at: '2026-04-01', by: 'Afzalur Rahman' }, { type: 'Registration', file: 'CXB-GA-1187-registration.pdf', until: '', at: '2026-04-01', by: 'Afzalur Rahman' }], type: 'Micro-bus', driver: 'Selim Uddin', status: 'Available', km: 61440, nextService: '2026-12-10', fitness: '2027-04-02' },
+    { id: 'DHA-GHA-2201', name: 'Mitsubishi Pajero Sport (black)', owner: { type: 'Own', name: 'TDV Bangladesh Coordination Office', phone: '' }, docs: [{ type: 'Registration', file: 'DHA-GHA-2201-registration.pdf', until: '', at: '2025-02-20', by: 'Afzalur Rahman' }, { type: 'Insurance', file: 'DHA-GHA-2201-insurance.pdf', until: '2027-02-18', at: '2026-02-19', by: 'Afzalur Rahman' }], type: 'SUV', driver: 'Mizanur Rahman', status: 'Available', km: 38900, nextService: '2027-01-05', fitness: '2027-02-18' },
+    { id: 'CXB-TA-0412', name: 'Tata LPT 1109 (blue)', owner: { type: 'Rented', name: 'Ukhiya Truck Owners Group', phone: '+880 1712-845519' }, docs: [], type: 'Truck (5 t)', driver: 'Kalam Mia', status: 'Maintenance', km: 122300, nextService: '2026-11-09', fitness: '2026-12-30' }
+  ],
+
+  // Fuel cost (money: Finance Manager, Admin, or anyone given Accounts & Budgets). Adds to the project's Transport & logistics line.
+  fuel: [
+    { id: 'FL-001', date: '2026-10-04', vehicle: 'CXB-GA-1123', litres: 60, amount: 6600, km: 82450, project: 'PRJ-2026-014', receipt: 'fuel-1004.jpg', by: 'Farhana Yasmin' },
+    { id: 'FL-002', date: '2026-10-11', vehicle: 'CXB-TA-0412', litres: 120, amount: 13200, km: 120900, project: 'PRJ-2026-038', receipt: 'fuel-1011.jpg', by: 'Farhana Yasmin' },
+    { id: 'FL-003', date: '2026-10-18', vehicle: 'CXB-GA-1187', litres: 45, amount: 4950, km: 60120, project: 'PRJ-2026-033', receipt: 'fuel-1018.jpg', by: 'Farhana Yasmin' },
+    { id: 'FL-004', date: '2026-10-25', vehicle: 'CXB-GA-1123', litres: 65, amount: 7150, km: 83300, project: 'PRJ-2026-021', receipt: 'fuel-1025.jpg', by: 'Farhana Yasmin' },
+    { id: 'FL-005', date: '2026-11-01', vehicle: 'CXB-TA-0412', litres: 140, amount: 15400, km: 122100, project: 'PRJ-2026-038', receipt: 'fuel-1101.jpg', by: 'Farhana Yasmin' },
+    { id: 'FL-006', date: '2026-11-03', vehicle: 'CXB-GA-1123', litres: 58, amount: 6380, km: 84010, project: 'PRJ-2026-014', receipt: 'fuel-1103.jpg', by: 'Farhana Yasmin' },
+    { id: 'FL-007', date: '2026-11-05', vehicle: 'DHA-GHA-2201', litres: 40, amount: 4400, km: 38850, project: 'PRJ-2026-047', receipt: 'fuel-1105.jpg', by: 'Farhana Yasmin' },
+    { id: 'FL-008', date: '2026-11-07', vehicle: 'CXB-GA-1187', litres: 48, amount: 5280, km: 61400, project: 'PRJ-2026-033', receipt: 'fuel-1107.jpg', by: 'Farhana Yasmin' }
   ],
 
   assets: [

@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v24', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v25', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -129,7 +129,7 @@
   // Access: None / View / Edit per page. Admin has everything. Others start from a role template,
   // can have per-person changes (custom) and temporary access with an end date.
   var LV = ['none', 'view', 'edit'], LVN = { none: 'None', view: 'View', edit: 'Edit' }, BASES = ['Admin', 'Moderator', 'Finance Manager', 'Staff'];
-  function pageKey(id) { return id === 'project' ? 'projects' : id === 'user' ? 'users' : id === 'supplier' ? 'suppliers' : id; }
+  function pageKey(id) { return id === 'project' ? 'projects' : id === 'user' ? 'users' : id === 'supplier' ? 'suppliers' : id === 'vehicle' ? 'assets' : id; }
   function curUser() { var u = me(); return S.sysUsers.filter(function (x) { return x.email === u.email; })[0] || { base: isAdmin() ? 'Admin' : isFin() ? 'Finance Manager' : 'Moderator', custom: {}, temp: [] }; }
   function tmplLevel(b, id) { if (b === 'Admin') return 'edit'; return (S.roleAccess[b] || {})[id] || 'none'; }
   function tempActive(t) { return t.until >= today(); }
@@ -175,6 +175,7 @@
     else if (r.page === 'project' && r.id) html = projectDetail(r.id);
     else if (r.page === 'user' && r.id) html = userPage(r.id);
     else if (r.page === 'supplier' && r.id) html = supplierPage(r.id);
+    else if (r.page === 'vehicle' && r.id) html = vehiclePage(r.id);
     else if (PAGES[r.page]) html = PAGES[r.page](r);
     else html = PAGES.dashboard(r);
     if (canSee(r.page) && access(r.page) === 'view' && !(r.page === 'user' && isFinV())) html = '<div class="ro"><div class="notice" style="margin-bottom:14px">' + ic('eye') + '<span><b>View only.</b> You can look at ' + esc(navLabel(pageKey(r.page))) + ' but not change it. Management can give you Edit access.</span></div>' + html + '</div>';
@@ -224,6 +225,7 @@
 
   function tabs(key, list, def) {
     var cur = ui.tab[key] || def || list[0][0];
+    if (!list.some(function (t) { return t[0] === cur; })) cur = def && list.some(function (t) { return t[0] === def; }) ? def : list[0][0];
     return { cur: cur, html: '<div class="tabs">' + list.map(function (t) { return '<button data-act="tab" data-k="' + key + '" data-v="' + esc(t[0]) + '" class="' + (cur === t[0] ? 'on' : '') + '">' + esc(t[1] || t[0]) + (t[2] != null ? '<span class="c">' + t[2] + '</span>' : '') + '</button>'; }).join('') + '</div>' };
   }
 
@@ -414,12 +416,13 @@
       h += rmTab(p);
     } else if (t.cur === 'budget') {
       var lines = [['Food items', .62], ['Transport & logistics', .1], ['Staff cost', .14], ['Monitoring & evaluation', .04], ['Admin overhead (7%)', .07], ['Contingency', .03]];
+      var lineAct = function (l, i) { return Math.round(p.spent * l[1] * (i === 1 ? 1.25 : .97)) + (i === 1 ? fuelOf(p.id) : 0); };
       h += '<div class="card">' + table([
         { t: 'Budget line', v: function (l) { return '<b>' + l[0] + '</b>'; } },
         { t: 'Budget', cls: 'right num', v: function (l) { return money(Math.round(p.budget * l[1])); } },
-        { t: 'Actual', cls: 'right num', v: function (l, i) { return money(Math.round(p.spent * l[1] * (i === 1 ? 1.25 : .97))); } },
-        { t: 'Variance', cls: 'right num', v: function (l, i) { var v = Math.round(p.budget * l[1] - p.spent * l[1] * (i === 1 ? 1.25 : .97)); return '<span style="color:' + (v < 0 ? 'var(--bad)' : 'var(--ok)') + '">' + money(v) + '</span>'; } },
-        { t: 'Used', v: function (l, i) { var u = Math.round(p.spent * (i === 1 ? 1.25 : .97) / p.budget * 100); return '<div class="row">' + barHtml(u, burnCls(u)) + '<span class="small">' + u + '%</span></div>'; } },
+        { t: 'Actual', cls: 'right num', v: function (l, i) { return money(lineAct(l, i)) + (i === 1 && fuelOf(p.id) ? '<div class="small muted">incl. fuel ' + money(fuelOf(p.id)) + '</div>' : ''); } },
+        { t: 'Variance', cls: 'right num', v: function (l, i) { var v = Math.round(p.budget * l[1]) - lineAct(l, i); return '<span style="color:' + (v < 0 ? 'var(--bad)' : 'var(--ok)') + '">' + money(v) + '</span>'; } },
+        { t: 'Used', v: function (l, i) { var u = Math.round(lineAct(l, i) / (p.budget * l[1]) * 100); return '<div class="row">' + barHtml(u, burnCls(u)) + '<span class="small">' + u + '%</span></div>'; } },
         { t: 'Status', v: function (l) { var a = lineReq(p.id, l[0]); return a ? '<span data-act="openApproval" data-id="' + a.id + '" style="cursor:pointer">' + badge(lineSt(a)) + '<div class="small muted">' + a.type + ' · ' + a.id + ' · ' + date(a.date) + '</div></span>' : '<span class="muted small">No request</span>'; } }
       ], lines) + '</div><p class="small muted">Status shows the latest request on each budget line (purchase, payment or budget revision). ' + (isAdmin() || isFinV() ? 'Budget changes are made by Finance and Management.' : 'View only. Budget changes go through Finance and Management.') + '</p>';
     } else if (t.cur === 'activities') {
@@ -469,7 +472,7 @@
     if (!e || e === '-') return '<span class="muted small">No expiry</span>';
     var d = daysTo(e);
     if (d < 0) return badge('Expired');
-    if (d <= 30) return '<span class="badge warn">Expires in ' + d + ' days</span>';
+    if (d <= 30) return '<span class="badge warn">' + (d === 0 ? 'Expires today' : 'Expires in ' + d + (d === 1 ? ' day' : ' days')) + '</span>';
     return '<span class="small muted">Expires ' + date(e) + '</span>';
   }
 
@@ -690,29 +693,43 @@
   };
 
   PAGES.assets = function () {
-    var t = tabs('ast', [['veh', 'Vehicles'], ['assets', 'Assets']]);
-    var h = head('Vehicles & Assets', 'Vehicle use, service and fitness dates; asset register with custodians.', isAdmin() ? '<button class="btn primary" data-act="toast" data-msg="New asset form (demo)">' + ic('plus') + 'Add</button>' : '<button class="btn primary" data-act="toast" data-msg="Vehicle requisition sent to Logistics (demo)">' + ic('car') + 'Request vehicle</button>');
-    h += t.html + '<div class="card">';
+    var fm = canMoney(), t = tabs('ast', [['veh', 'Vehicles', S.vehicles.length], ['assets', 'Assets']].concat(fm ? [['fuel', 'Fuel cost']] : []));
+    var ed = access('assets') === 'edit', btn = t.cur === 'fuel' ? (access('finance') === 'edit' ? '<button class="btn primary" data-act="newFuel">' + ic('plus') + 'Add fuel entry</button>' : '')
+      : t.cur === 'veh' ? (ed ? '<button class="btn primary" data-act="newVehicle">' + ic('plus') + 'Add vehicle</button>' : '') + (isAdmin() ? '' : '<button class="btn" data-act="toast" data-msg="Vehicle requisition sent to Logistics (demo)">' + ic('car') + 'Request vehicle</button>')
+      : (isAdmin() ? '<button class="btn primary" data-act="toast" data-msg="New asset form (demo)">' + ic('plus') + 'Add</button>' : '');
+    var h = head('Vehicles & Assets', 'Vehicle owners, documents, service and fitness dates' + (fm ? ', fuel cost' : '') + '; asset register with custodians.', btn);
+    h += t.html;
     if (t.cur === 'veh') {
-      h += table([
-        { t: 'Vehicle', v: function (v) { return '<b>' + v.id + '</b><div class="small muted">' + v.type + '</div>'; } },
+      h += '<div class="card">' + table([
+        { t: 'Owner / vendor', v: function (v) { var o = v.owner || {}; return '<b>' + esc(o.name || '-') + '</b><div class="small">' + (o.type === 'Rented' ? '<span class="badge warn">Rented</span>' : '<span class="badge ok">Own</span>') + (o.phone ? ' <span class="muted">' + esc(o.phone) + '</span>' : '') + '</div>'; } },
+        { t: 'Vehicle', v: function (v) { return '<b>' + esc(v.name || v.id) + '</b><div class="small muted">' + v.id + ' · ' + esc(v.type) + '</div>'; } },
         { t: 'Driver', v: function (v) { return esc(v.driver); } },
         { t: 'Odometer', cls: 'right num', v: function (v) { return v.km.toLocaleString('en-IN') + ' km'; } },
         { t: 'Next service', v: function (v) { return expBadge(v.nextService); } },
         { t: 'Fitness', v: function (v) { return expBadge(v.fitness); } },
-        { t: 'Status', v: function (v) { return badge(v.status); } }
-      ], S.vehicles);
+        { t: 'Status', v: function (v) { return badge(v.status); } },
+        { t: 'Documents', v: function (v) { var n = (v.docs || []).length; return '<div class="row" style="flex-wrap:nowrap"><span class="small ' + (n ? '' : 'muted') + '">' + n + ' PDF</span>' + (ed ? '<button class="btn sm" data-act="vUpload" data-id="' + v.id + '">' + ic('up') + 'Upload</button>' : '') + '</div>'; } }
+      ], S.vehicles, { rowAct: 'openVehicle', rowKey: 'id' }) + '</div>';
+    } else if (t.cur === 'fuel') {
+      var mon = today().slice(0, 7), mf = S.fuel.filter(function (f) { return f.date.slice(0, 7) === mon; }), sum = function (l, k) { return l.reduce(function (x, f) { return x + f[k]; }, 0); };
+      h += '<div class="grid g4" style="margin-bottom:16px">' + kpi('coins', 'warn', 'Fuel cost this month', money(sum(mf, 'amount')), mf.length + ' fill-ups', '#/assets') + kpi('car', '', 'Litres this month', sum(mf, 'litres').toLocaleString('en-IN') + ' L', 'all vehicles', '#/assets') +
+        kpi('coins', '', 'Last month', money(sum(S.fuel.filter(function (f) { return f.date.slice(0, 7) === addDays(mon + '-01', -1).slice(0, 7); }), 'amount')), 'for comparison', '#/assets') + kpi('cal', 'ok', 'All entries', S.fuel.length, 'since ' + (S.fuel.length ? date(S.fuel.map(function (f) { return f.date; }).sort()[0]) : '-'), '#/assets') + '</div>';
+      h += '<div class="grid g3"><div class="card"><div class="card-h"><h3>This month by vehicle</h3></div>' + table([
+        { t: 'Vehicle', v: function (v) { return '<b>' + esc(v.name) + '</b><div class="small muted">' + v.id + '</div>'; } },
+        { t: 'Cost', cls: 'right num', v: function (v) { return money(sum(mf.filter(function (f) { return f.vehicle === v.id; }), 'amount')); } }
+      ], S.vehicles, { rowAct: 'openVehicle', rowKey: 'id' }) + '</div><div class="card span2"><div class="card-h"><h3>Fuel entries</h3><div class="spacer"></div><span class="small muted">Each entry is charged to the project’s Transport & logistics line</span></div>' + fuelTable(S.fuel, true) + '</div></div>';
     } else {
-      h += table([
+      h += '<div class="card">' + table([
         { t: 'Asset', v: function (a) { return '<b>' + esc(a.name) + '</b><div class="small muted">' + a.tag + '</div>'; } },
         { t: 'Location', v: function (a) { return esc(a.location); } },
         { t: 'Custodian', v: function (a) { return esc(a.custodian); } },
         { t: 'Value', cls: 'right num', v: function (a) { return money(a.value); } },
         { t: 'Status', v: function (a) { return badge(a.status); } }
-      ], S.assets);
+      ], S.assets) + '</div>';
     }
-    return h + '</div>';
+    return h;
   };
+
 
   PAGES.users = function () {
     var t = tabs('usr', [['users', 'Users', S.sysUsers.length], ['roles', 'Roles & permissions']]);
@@ -1820,6 +1837,84 @@
         var id = nextId('SUP-', S.suppliers, 'id', 3);
         S.suppliers.push({ id: id, name: v.name.trim(), category: v.category.trim(), city: v.city.trim(), rating: 0, contact: { person: v.person.trim(), phone: v.phone.trim(), email: v.email.trim() }, status: 'Under review' });
         audit('Added supplier', id + ' ' + v.name.trim()); save(); location.hash = '#/supplier/' + id; render(); toast(v.name.trim() + ' added');
+      });
+  };
+  // ---------- Vehicles: owner, documents, fuel ----------
+  var VDOC = ['Registration', 'Fitness', 'Tax token', 'Insurance', 'Route permit', 'Rental agreement', 'Other'];
+  function fuelTable(list, withVeh) {
+    return table([
+      { t: 'Date', v: function (f) { return date(f.date); } }
+    ].concat(withVeh ? [{ t: 'Vehicle', v: function (f) { var v = byId(S.vehicles, f.vehicle); return esc(v ? v.name : f.vehicle) + '<div class="small muted">' + f.vehicle + '</div>'; } }] : []).concat([
+      { t: 'Litres', cls: 'right num', v: function (f) { return f.litres + ' L'; } },
+      { t: 'Amount', cls: 'right num', v: function (f) { return money(f.amount); } },
+      { t: 'Odometer', cls: 'right num', v: function (f) { return f.km.toLocaleString('en-IN') + ' km'; } },
+      { t: 'Project', v: function (f) { return esc(pname(f.project)); } },
+      { t: 'Receipt', v: function (f) { return f.receipt ? '<span class="small">' + ic('file') + esc(f.receipt) + '</span>' : '<span class="muted small">-</span>'; } }
+    ]), list.slice().sort(function (x, y) { return x.date < y.date ? 1 : -1; }), { empty: 'No fuel entries yet.' });
+  }
+  function fuelOf(pid) { return (S.fuel || []).filter(function (f) { return f.project === pid; }).reduce(function (x, f) { return x + f.amount; }, 0); }
+  function vehiclePage(id) {
+    var v = byId(S.vehicles, id); if (!v) return head('Vehicle not found', '', '<a class="btn" href="#/assets">Back</a>');
+    var o = v.owner || {}, ed = access('assets') === 'edit', fm = canMoney(), fl = (S.fuel || []).filter(function (f) { return f.vehicle === id; }), mon = today().slice(0, 7);
+    var h = head(esc(v.name || v.id) + ' ' + badge(v.status), v.id + ' · ' + esc(v.type), ed ? '<button class="btn" data-act="vUpload" data-id="' + id + '">' + ic('up') + 'Upload PDF</button>' : '', '<a href="#/assets">Vehicles & Assets</a> / ' + esc(v.name || v.id));
+    h += '<div class="grid g4" style="margin-bottom:16px">' + kpi('car', '', 'Odometer', v.km.toLocaleString('en-IN') + ' km', 'driver ' + esc(v.driver), '#/vehicle/' + id) + kpi('cog', 'warn', 'Next service', date(v.nextService), '', '#/vehicle/' + id) + kpi('shield', 'warn', 'Fitness', date(v.fitness), '', '#/vehicle/' + id) +
+      (fm ? kpi('coins', 'ok', 'Fuel this month', money(fl.filter(function (f) { return f.date.slice(0, 7) === mon; }).reduce(function (x, f) { return x + f.amount; }, 0)), fl.length + ' entries in all', '#/vehicle/' + id) : kpi('file', 'ok', 'Documents', (v.docs || []).length, 'PDF files', '#/vehicle/' + id)) + '</div>';
+    h += '<div class="grid g3"><div class="card"><div class="card-h"><h3>Owner and vehicle</h3></div><div class="card-b"><dl class="kv"><dt>Ownership</dt><dd>' + (o.type === 'Rented' ? '<span class="badge warn">Rented</span>' : '<span class="badge ok">Own (TDV)</span>') + '</dd><dt>Owner / vendor</dt><dd>' + esc(o.name || '-') + '</dd><dt>Phone</dt><dd>' + esc(o.phone || '-') + '</dd><dt>Vehicle</dt><dd>' + esc(v.name || '-') + '</dd><dt>Number</dt><dd>' + v.id + '</dd><dt>Type</dt><dd>' + esc(v.type) + '</dd><dt>Driver</dt><dd>' + esc(v.driver) + '</dd><dt>Status</dt><dd>' + badge(v.status) + '</dd></dl></div></div>';
+    h += '<div class="card span2"><div class="card-h"><h3>Documents</h3><div class="spacer"></div>' + (ed ? '<button class="btn sm" data-act="vUpload" data-id="' + id + '">' + ic('up') + 'Upload PDF</button>' : '') + '</div>' + table([
+      { t: 'Document', v: function (x) { return '<b>' + esc(x.type) + '</b><div class="small muted">' + ic('file') + esc(x.file) + '</div>'; } },
+      { t: 'Valid until', v: function (x) { return x.until ? date(x.until) + ' ' + expBadge(x.until) : '<span class="muted small">No expiry</span>'; } },
+      { t: 'Uploaded', v: function (x) { return date(x.at) + '<div class="small muted">' + esc(x.by) + '</div>'; } }
+    ], (v.docs || []).slice().reverse(), { empty: 'No documents yet. Upload the registration, fitness, tax token, insurance or rental agreement.' }) + '</div></div>';
+    if (fm) h += '<div class="card" style="margin-top:16px"><div class="card-h"><h3>Fuel cost</h3><div class="spacer"></div>' + (access('finance') === 'edit' ? '<button class="btn sm" data-act="newFuel" data-id="' + id + '">' + ic('plus') + 'Add fuel entry</button>' : '') + '</div>' + fuelTable(fl, false) + '</div>';
+    return h;
+  }
+  ACT.openVehicle = function (el) { location.hash = '#/vehicle/' + (el.dataset.id || el.dataset.i); };
+  ACT.vUpload = function (el) {
+    var v = byId(S.vehicles, el.dataset.id);
+    form('Upload PDF', esc(v.name) + ' · ' + v.id,
+      fieldH('Document', '<select class="select" name="type">' + VDOC.map(function (x) { return '<option>' + x + '</option>'; }).join('') + '</select>') +
+      fieldH('Valid until (if it expires)', '<input class="input" type="date" name="until">') +
+      fieldH('PDF file', '<input class="input" type="file" name="file" accept=".pdf,application/pdf" required>', true), 'Upload',
+      function (val) {
+        (v.docs = v.docs || []).push({ type: val.type, file: val.file, until: val.until, at: today(), by: me().name });
+        if (val.type === 'Fitness' && val.until) v.fitness = val.until;
+        audit('Uploaded vehicle document', v.id + ' ' + val.type); save(); render(); toast(val.type + ' uploaded for ' + v.name);
+      });
+  };
+  ACT.newVehicle = function () {
+    form('Add vehicle', 'Owner first: our own vehicle, or rented from a vendor.',
+      fieldH('Ownership', '<select class="select" name="otype"><option value="Own">Own (TDV)</option><option value="Rented">Rented</option></select>') +
+      fieldH('Owner / vendor name', '<input class="input" name="oname" required value="TDV Bangladesh Coordination Office">') +
+      fieldH('Owner phone', '<input class="input" name="ophone" placeholder="+880 1…">') +
+      fieldH('Vehicle name (model and colour)', '<input class="input" name="name" required placeholder="Toyota Hilux (white)">') +
+      fieldH('Number plate', '<input class="input" name="id" required placeholder="CXB-GA-1234">') +
+      fieldH('Type', '<input class="input" name="type" required placeholder="Pickup (4x4)">') +
+      fieldH('Driver', '<input class="input" name="driver" required>') +
+      fieldH('Odometer (km)', '<input class="input" type="number" min="0" name="km" value="0">') +
+      fieldH('Next service', '<input class="input" type="date" name="svc" required>') +
+      fieldH('Fitness valid until', '<input class="input" type="date" name="fit" required>'), 'Add vehicle',
+      function (val) {
+        var id = val.id.trim().toUpperCase();
+        if (byId(S.vehicles, id)) { toast(id + ' is already in the list'); return; }
+        S.vehicles.push({ id: id, name: val.name.trim(), owner: { type: val.otype, name: val.oname.trim(), phone: val.ophone.trim() }, docs: [], type: val.type.trim(), driver: val.driver.trim(), status: 'Available', km: +val.km || 0, nextService: val.svc, fitness: val.fit });
+        audit('Added vehicle', id); save(); location.hash = '#/vehicle/' + id; render(); toast(val.name.trim() + ' added');
+      });
+  };
+  ACT.newFuel = function (el) {
+    var pre = el.dataset.id || '';
+    form('Add fuel entry', 'The cost is added to the project’s Transport & logistics line.',
+      fieldH('Date', '<input class="input" type="date" name="date" required value="' + today() + '">') +
+      fieldH('Vehicle', '<select class="select" name="vehicle">' + S.vehicles.map(function (v) { return '<option value="' + v.id + '"' + (v.id === pre ? ' selected' : '') + '>' + esc(v.name) + ' · ' + v.id + '</option>'; }).join('') + '</select>') +
+      fieldH('Litres', '<input class="input" type="number" min="1" step="0.1" name="litres" required>') +
+      fieldH('Amount (BDT)', '<input class="input" type="number" min="1" name="amount" required>') +
+      fieldH('Odometer (km)', '<input class="input" type="number" min="0" name="km" required>') +
+      fieldH('Project', '<select class="select" name="project">' + S.projects.filter(function (p) { return p.status === 'Ongoing'; }).map(function (p) { return '<option value="' + p.id + '">' + esc(p.name) + '</option>'; }).join('') + '</select>') +
+      fieldH('Receipt', '<input class="input" type="file" name="receipt">', true), 'Save',
+      function (val) {
+        var v = byId(S.vehicles, val.vehicle), id = nextId('FL-', S.fuel, 'id', 3);
+        S.fuel.push({ id: id, date: val.date, vehicle: val.vehicle, litres: +val.litres, amount: +val.amount, km: +val.km, project: val.project, receipt: val.receipt, by: me().name });
+        if (+val.km > v.km) v.km = +val.km;
+        audit('Added fuel entry', id + ' ' + val.vehicle + ' → ' + val.project); save(); render(); toast('Fuel entry saved: ' + money(+val.amount) + ' to ' + pname(val.project));
       });
   };
   function canManage(t) { var v = curUser(); if (v.base === 'Admin') return true; if (access('users') !== 'edit') return false; return t.base === 'Staff' && t.email !== v.email; }
