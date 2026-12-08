@@ -1,7 +1,7 @@
 /* Demo data for the TDV ERP clickable prototype. All names and figures are sample values. */
 window.SEED = {
   users: {
-    admin: { id: 'U-001', name: 'Afzalur Rahman', initials: 'AR', title: 'Country Director, Bangladesh Coordination Office', role: 'admin', email: 'admin@tdv.top5way.com', office: 'Bangladesh Coordination Office' },
+    admin: { id: 'U-001', name: 'Afzalur Rahman', initials: 'AR', title: 'Management, Bangladesh Coordination Office', role: 'admin', email: 'admin@tdv.top5way.com', office: 'Bangladesh Coordination Office' },
     moderator: { id: 'U-014', name: 'Rafiqul Islam', initials: 'RI', title: 'Program Coordinator, Cox\'s Bazar', role: 'moderator', email: 'coordinator@tdv.top5way.com', office: 'Cox\'s Bazar Field Office' }
   },
 
@@ -48,29 +48,29 @@ window.SEED = {
   ],
 
   approvals: [
-    { id: 'APR-1194', type: 'Advance', adv: 'ADV-2026-012', title: 'ADV-2026-012: RAD monthly expenses, December 2026', project: '-', requester: 'Mawlana Abdul Karim', amount: 320000, date: '2026-11-07', chain: ['Finance Manager', 'Country Director', 'HQ Approval'], step: 0, status: 'Pending', budgetLine: 'Religious Affairs running costs', docs: [], priority: 'Normal' },
-    { id: 'APR-1191', type: 'Advance', adv: 'ADV-2026-011', title: 'ADV-2026-011: WFD monthly expenses, December 2026', project: '-', requester: 'Shahadat Hossain', amount: 1920000, date: '2026-11-05', chain: ['Finance Manager', 'Country Director', 'HQ Approval'], step: 2, status: 'Pending', budgetLine: 'Welfare running costs', docs: ['BD-WFD-20261105-002.pdf'], priority: 'Normal', log: [['Finance Manager', 'Farhana Yasmin', '2026-11-05'], ['Country Director', 'Afzalur Rahman', '2026-11-06']] },
-    { id: 'APR-1158', type: 'Advance', adv: 'ADV-2026-009', title: 'ADV-2026-009: WFD monthly expenses, November 2026', project: '-', requester: 'Shahadat Hossain', amount: 1850000, date: '2026-10-23', chain: ['Finance Manager', 'Country Director', 'HQ Approval'], step: 3, status: 'Approved', budgetLine: 'Welfare running costs', docs: ['BD-WFD-20261023-001.pdf'], priority: 'Normal', log: [['Finance Manager', 'Farhana Yasmin', '2026-10-23'], ['Country Director', 'Afzalur Rahman', '2026-10-24'], ['HQ Approval', 'TDV Headquarter', '2026-10-30']] },
-    { id: 'APR-1154', type: 'Advance', adv: 'ADV-2026-008', title: 'ADV-2026-008: EDU monthly expenses, November 2026', project: '-', requester: 'Nusrat Jahan', amount: 2415000, date: '2026-10-12', chain: ['Finance Manager', 'Country Director', 'HQ Approval'], step: 2, status: 'Rejected', budgetLine: 'Education running costs', docs: ['BD-EDU-20261012-001.pdf'], priority: 'Normal', remark: 'HQ: scholarship payments move to the 2027 budget. Send regular costs only.', log: [['Finance Manager', 'Farhana Yasmin', '2026-10-12'], ['Country Director', 'Afzalur Rahman', '2026-10-13']] },
-    { id: 'APR-1190', type: 'Requisition', req: 'REQ-2026-0041', title: 'REQ-2026-0041: Teaching materials for Learning Centre 3', project: 'PRJ-2026-033', requester: 'Abdul Hamid', amount: 0, date: '2026-11-06', chain: ['Coordinator / Asst. Coordinator', 'Program Coordinator', 'Country Director'], step: 1, status: 'Pending', budgetLine: 'Education materials', docs: [], priority: 'Normal', log: [['Coordinator / Asst. Coordinator', 'Nusrat Jahan', '2026-11-07']] },
-    { id: 'APR-1189', type: 'Requisition', req: 'REQ-2026-0040', title: 'REQ-2026-0040: Repair materials for Camp 15 mosque roof', project: 'PRJ-2026-047', requester: 'Engr. Tariqul Alam', amount: 0, date: '2026-11-04', chain: ['Operation Coordinator', 'Country Director'], step: 1, status: 'Pending', budgetLine: 'Building materials', docs: ['RRRC-permission.pdf'], priority: 'High', log: [['Operation Coordinator', 'Hasan Mahmud', '2026-11-05']] },
-    { id: 'APR-1188', type: 'Proposal', ppf: 'PPF-2026-019', title: 'PPF-2026-019: Winter Support for Host Community Elders', project: '-', requester: 'Cox\'s Bazar Islamic Welfare Society', amount: 3346960, date: '2026-11-03', chain: ['Program Coordinator', 'Country Director', 'HQ Approval'], step: 0, status: 'Pending', budgetLine: 'USD 27,322 (partner proposal)', docs: ['PPF-2026-019.pdf', 'Quotation-1.pdf', 'Quotation-2.pdf', 'Quotation-3.pdf'], priority: 'High' },
-    { id: 'APR-1186', type: 'Requisition', req: 'REQ-2026-0038', title: 'REQ-2026-0038: Holy Qur\'an and prayer mats for 12 mosques', project: 'PRJ-2026-047', requester: 'Mawlana Abdul Karim', amount: 0, date: '2026-10-28', chain: ['Program Coordinator', 'Country Director'], step: 2, status: 'Approved', budgetLine: 'Religious materials', docs: [], priority: 'Normal', log: [['Program Coordinator', 'Rafiqul Islam', '2026-10-29'], ['Country Director', 'Afzalur Rahman', '2026-10-30']] },
-    { id: 'APR-1185', type: 'Requisition', req: 'REQ-2026-0036', title: 'REQ-2026-0036: Blankets for widows and elders', project: 'PRJ-2026-038', requester: 'Shahadat Hossain', amount: 0, date: '2026-10-25', chain: ['Operation Coordinator', 'Country Director'], step: 0, status: 'Pending', budgetLine: 'NFI', docs: ['UP-list.xlsx'], priority: 'Normal' },
-    { id: 'APR-1184', type: 'Requisition', req: 'REQ-2026-0033', title: 'REQ-2026-0033: Raw materials for Soap Training Center', project: 'PRJ-2026-049', requester: 'Jesmin Ara', amount: 0, date: '2026-10-20', chain: ['Multipurpose Center Coordinator', 'Program Coordinator', 'Country Director'], step: 1, status: 'Returned', budgetLine: 'Training materials', docs: [], priority: 'Normal', remark: 'Please split coconut oil by supplier and add the trainee list.' },
-    { id: 'APR-1172', type: 'Proposal', ppf: 'PPF-2026-017', title: 'PPF-2026-017: Mosque & Madrasah Repair, Camp 15 and Teknaf', project: 'PRJ-2026-047', requester: 'Teknaf Rural Development Organisation', amount: 6260000, date: '2026-07-22', chain: ['Program Coordinator', 'Country Director', 'HQ Approval'], step: 3, status: 'Approved', budgetLine: 'USD 50,600', docs: ['PPF-2026-017.pdf', 'BOQ.xlsx', 'Architect-design.pdf'], priority: 'Normal' },
-    { id: 'APR-1166', type: 'Proposal', ppf: 'PPF-2026-015', title: 'PPF-2026-015: Scholarship for CBIU / IIUC students', project: '-', requester: 'Ukhiya Education Trust', amount: 2660000, date: '2026-10-12', chain: ['Program Coordinator', 'Country Director', 'HQ Approval'], step: 2, status: 'Deferred', budgetLine: 'USD 21,720', docs: ['PPF-2026-015.pdf'], priority: 'Normal', remark: 'Defer to the 2027 budget cycle. Re-submit in January with the trustee list.' },
-    { id: 'APR-1182', type: 'Purchase', title: 'PR-0457: 3,000 food baskets (lot 3)', project: 'PRJ-2026-014', requester: 'Tanvir Ahmed', amount: 4650000, date: '2026-11-06', chain: ['Program Coordinator', 'Finance Manager', 'Country Director', 'HQ Approval'], step: 0, status: 'Pending', budgetLine: 'Food items - 4,850,000 available', docs: ['PR-0457.pdf', 'Quotation-comparison.xlsx'], priority: 'High' },
+    { id: 'APR-1194', type: 'Advance', adv: 'ADV-2026-012', title: 'ADV-2026-012: RAD monthly expenses, December 2026', project: '-', requester: 'Mawlana Abdul Karim', amount: 320000, date: '2026-11-07', chain: ['Finance Manager', 'Management', 'HQ Approval'], step: 0, status: 'Pending', budgetLine: 'Religious Affairs running costs', docs: [], priority: 'Normal' },
+    { id: 'APR-1191', type: 'Advance', adv: 'ADV-2026-011', title: 'ADV-2026-011: WFD monthly expenses, December 2026', project: '-', requester: 'Shahadat Hossain', amount: 1920000, date: '2026-11-05', chain: ['Finance Manager', 'Management', 'HQ Approval'], step: 2, status: 'Pending', budgetLine: 'Welfare running costs', docs: ['BD-WFD-20261105-002.pdf'], priority: 'Normal', log: [['Finance Manager', 'Farhana Yasmin', '2026-11-05'], ['Management', 'Afzalur Rahman', '2026-11-06']] },
+    { id: 'APR-1158', type: 'Advance', adv: 'ADV-2026-009', title: 'ADV-2026-009: WFD monthly expenses, November 2026', project: '-', requester: 'Shahadat Hossain', amount: 1850000, date: '2026-10-23', chain: ['Finance Manager', 'Management', 'HQ Approval'], step: 3, status: 'Approved', budgetLine: 'Welfare running costs', docs: ['BD-WFD-20261023-001.pdf'], priority: 'Normal', log: [['Finance Manager', 'Farhana Yasmin', '2026-10-23'], ['Management', 'Afzalur Rahman', '2026-10-24'], ['HQ Approval', 'TDV Headquarter', '2026-10-30']] },
+    { id: 'APR-1154', type: 'Advance', adv: 'ADV-2026-008', title: 'ADV-2026-008: EDU monthly expenses, November 2026', project: '-', requester: 'Nusrat Jahan', amount: 2415000, date: '2026-10-12', chain: ['Finance Manager', 'Management', 'HQ Approval'], step: 2, status: 'Rejected', budgetLine: 'Education running costs', docs: ['BD-EDU-20261012-001.pdf'], priority: 'Normal', remark: 'HQ: scholarship payments move to the 2027 budget. Send regular costs only.', log: [['Finance Manager', 'Farhana Yasmin', '2026-10-12'], ['Management', 'Afzalur Rahman', '2026-10-13']] },
+    { id: 'APR-1190', type: 'Requisition', req: 'REQ-2026-0041', title: 'REQ-2026-0041: Teaching materials for Learning Centre 3', project: 'PRJ-2026-033', requester: 'Abdul Hamid', amount: 0, date: '2026-11-06', chain: ['Coordinator / Asst. Coordinator', 'Program Coordinator', 'Management'], step: 1, status: 'Pending', budgetLine: 'Education materials', docs: [], priority: 'Normal', log: [['Coordinator / Asst. Coordinator', 'Nusrat Jahan', '2026-11-07']] },
+    { id: 'APR-1189', type: 'Requisition', req: 'REQ-2026-0040', title: 'REQ-2026-0040: Repair materials for Camp 15 mosque roof', project: 'PRJ-2026-047', requester: 'Engr. Tariqul Alam', amount: 0, date: '2026-11-04', chain: ['Operation Coordinator', 'Management'], step: 1, status: 'Pending', budgetLine: 'Building materials', docs: ['RRRC-permission.pdf'], priority: 'High', log: [['Operation Coordinator', 'Hasan Mahmud', '2026-11-05']] },
+    { id: 'APR-1188', type: 'Proposal', ppf: 'PPF-2026-019', title: 'PPF-2026-019: Winter Support for Host Community Elders', project: '-', requester: 'Cox\'s Bazar Islamic Welfare Society', amount: 3346960, date: '2026-11-03', chain: ['Program Coordinator', 'Management', 'HQ Approval'], step: 0, status: 'Pending', budgetLine: 'USD 27,322 (partner proposal)', docs: ['PPF-2026-019.pdf', 'Quotation-1.pdf', 'Quotation-2.pdf', 'Quotation-3.pdf'], priority: 'High' },
+    { id: 'APR-1186', type: 'Requisition', req: 'REQ-2026-0038', title: 'REQ-2026-0038: Holy Qur\'an and prayer mats for 12 mosques', project: 'PRJ-2026-047', requester: 'Mawlana Abdul Karim', amount: 0, date: '2026-10-28', chain: ['Program Coordinator', 'Management'], step: 2, status: 'Approved', budgetLine: 'Religious materials', docs: [], priority: 'Normal', log: [['Program Coordinator', 'Rafiqul Islam', '2026-10-29'], ['Management', 'Afzalur Rahman', '2026-10-30']] },
+    { id: 'APR-1185', type: 'Requisition', req: 'REQ-2026-0036', title: 'REQ-2026-0036: Blankets for widows and elders', project: 'PRJ-2026-038', requester: 'Shahadat Hossain', amount: 0, date: '2026-10-25', chain: ['Operation Coordinator', 'Management'], step: 0, status: 'Pending', budgetLine: 'NFI', docs: ['UP-list.xlsx'], priority: 'Normal' },
+    { id: 'APR-1184', type: 'Requisition', req: 'REQ-2026-0033', title: 'REQ-2026-0033: Raw materials for Soap Training Center', project: 'PRJ-2026-049', requester: 'Jesmin Ara', amount: 0, date: '2026-10-20', chain: ['Multipurpose Center Coordinator', 'Program Coordinator', 'Management'], step: 1, status: 'Returned', budgetLine: 'Training materials', docs: [], priority: 'Normal', remark: 'Please split coconut oil by supplier and add the trainee list.' },
+    { id: 'APR-1172', type: 'Proposal', ppf: 'PPF-2026-017', title: 'PPF-2026-017: Mosque & Madrasah Repair, Camp 15 and Teknaf', project: 'PRJ-2026-047', requester: 'Teknaf Rural Development Organisation', amount: 6260000, date: '2026-07-22', chain: ['Program Coordinator', 'Management', 'HQ Approval'], step: 3, status: 'Approved', budgetLine: 'USD 50,600', docs: ['PPF-2026-017.pdf', 'BOQ.xlsx', 'Architect-design.pdf'], priority: 'Normal' },
+    { id: 'APR-1166', type: 'Proposal', ppf: 'PPF-2026-015', title: 'PPF-2026-015: Scholarship for CBIU / IIUC students', project: '-', requester: 'Ukhiya Education Trust', amount: 2660000, date: '2026-10-12', chain: ['Program Coordinator', 'Management', 'HQ Approval'], step: 2, status: 'Deferred', budgetLine: 'USD 21,720', docs: ['PPF-2026-015.pdf'], priority: 'Normal', remark: 'Defer to the 2027 budget cycle. Re-submit in January with the trustee list.' },
+    { id: 'APR-1182', type: 'Purchase', title: 'PR-0457: 3,000 food baskets (lot 3)', project: 'PRJ-2026-014', requester: 'Tanvir Ahmed', amount: 4650000, date: '2026-11-06', chain: ['Program Coordinator', 'Finance Manager', 'Management', 'HQ Approval'], step: 0, status: 'Pending', budgetLine: 'Food items - 4,850,000 available', docs: ['PR-0457.pdf', 'Quotation-comparison.xlsx'], priority: 'High' },
     { id: 'APR-1179', type: 'Leave', title: 'Annual leave, 5 days (12-16 Nov)', project: '-', requester: 'Sabina Akter', amount: 0, date: '2026-11-05', chain: ['Program Coordinator', 'HR Manager'], step: 0, status: 'Pending', budgetLine: 'Leave balance: 11 days', docs: [], priority: 'Normal' },
     { id: 'APR-1176', type: 'Activity', title: 'Distribution round 3 plan - Camp 13', project: 'PRJ-2026-014', requester: 'Nadia Rahman', amount: 0, date: '2026-11-05', chain: ['Program Coordinator', 'RRRC / CiC'], step: 0, status: 'Pending', budgetLine: '-', docs: ['Distribution-plan-R3.pdf', 'Beneficiary-list-C13.xlsx'], priority: 'High' },
-    { id: 'APR-1171', type: 'Payment', title: 'Payment to Karnaphuli Traders (INV-2231)', project: 'PRJ-2026-038', requester: 'Farhana Yasmin', amount: 2180000, date: '2026-11-04', chain: ['Program Coordinator', 'Finance Manager', 'Country Director'], step: 1, status: 'Pending', budgetLine: 'NFI - 2,600,000 available', docs: ['INV-2231.pdf', 'GRN-0912.pdf'], priority: 'Normal' },
-    { id: 'APR-1168', type: 'Project', title: 'New project: Child-Friendly Space Expansion', project: 'PRJ-2026-041', requester: 'Nusrat Jahan', amount: 5000000, date: '2026-11-02', chain: ['Program Manager', 'Country Director', 'HQ Approval', 'RRRC / CiC'], step: 2, status: 'Pending', budgetLine: 'Program PRG-03 envelope', docs: ['Concept-note.pdf', 'Budget-CFS.xlsx', 'Logframe.pdf'], priority: 'Normal' },
-    { id: 'APR-1163', type: 'Budget', title: 'Budget revision: Water Network Extension', project: 'PRJ-2026-019', requester: 'Kamal Hossain', amount: 850000, date: '2026-10-30', chain: ['Finance Manager', 'Country Director', 'HQ Approval'], step: 1, status: 'Pending', budgetLine: 'Reallocation from Construction to Materials', docs: ['Budget-revision-v2.xlsx'], priority: 'Normal' },
-    { id: 'APR-1159', type: 'Recruitment', title: 'Hire 2 Field Facilitators (CFS)', project: 'PRJ-2026-041', requester: 'Nusrat Jahan', amount: 720000, date: '2026-10-28', chain: ['HR Manager', 'Country Director'], step: 1, status: 'Pending', budgetLine: 'Staff cost - 12 months', docs: ['JD-Field-Facilitator.pdf'], priority: 'Normal' },
-    { id: 'APR-1150', type: 'Purchase', title: 'PR-0449: Hygiene kits 1,500 pcs', project: 'PRJ-2026-021', requester: 'Kamal Hossain', amount: 1950000, date: '2026-10-22', chain: ['Program Coordinator', 'Finance Manager', 'Country Director'], step: 3, status: 'Approved', budgetLine: 'Hygiene items', docs: ['PR-0449.pdf'], priority: 'Normal' },
+    { id: 'APR-1171', type: 'Payment', title: 'Payment to Karnaphuli Traders (INV-2231)', project: 'PRJ-2026-038', requester: 'Farhana Yasmin', amount: 2180000, date: '2026-11-04', chain: ['Program Coordinator', 'Finance Manager', 'Management'], step: 1, status: 'Pending', budgetLine: 'NFI - 2,600,000 available', docs: ['INV-2231.pdf', 'GRN-0912.pdf'], priority: 'Normal' },
+    { id: 'APR-1168', type: 'Project', title: 'New project: Child-Friendly Space Expansion', project: 'PRJ-2026-041', requester: 'Nusrat Jahan', amount: 5000000, date: '2026-11-02', chain: ['Program Manager', 'Management', 'HQ Approval', 'RRRC / CiC'], step: 2, status: 'Pending', budgetLine: 'Program PRG-03 envelope', docs: ['Concept-note.pdf', 'Budget-CFS.xlsx', 'Logframe.pdf'], priority: 'Normal' },
+    { id: 'APR-1163', type: 'Budget', title: 'Budget revision: Water Network Extension', project: 'PRJ-2026-019', requester: 'Kamal Hossain', amount: 850000, date: '2026-10-30', chain: ['Finance Manager', 'Management', 'HQ Approval'], step: 1, status: 'Pending', budgetLine: 'Reallocation from Construction to Materials', docs: ['Budget-revision-v2.xlsx'], priority: 'Normal' },
+    { id: 'APR-1159', type: 'Recruitment', title: 'Hire 2 Field Facilitators (CFS)', project: 'PRJ-2026-041', requester: 'Nusrat Jahan', amount: 720000, date: '2026-10-28', chain: ['HR Manager', 'Management'], step: 1, status: 'Pending', budgetLine: 'Staff cost - 12 months', docs: ['JD-Field-Facilitator.pdf'], priority: 'Normal' },
+    { id: 'APR-1150', type: 'Purchase', title: 'PR-0449: Hygiene kits 1,500 pcs', project: 'PRJ-2026-021', requester: 'Kamal Hossain', amount: 1950000, date: '2026-10-22', chain: ['Program Coordinator', 'Finance Manager', 'Management'], step: 3, status: 'Approved', budgetLine: 'Hygiene items', docs: ['PR-0449.pdf'], priority: 'Normal' },
     { id: 'APR-1144', type: 'Leave', title: 'Sick leave, 2 days', project: '-', requester: 'Tanvir Ahmed', amount: 0, date: '2026-10-19', chain: ['Program Coordinator', 'HR Manager'], step: 2, status: 'Approved', budgetLine: '-', docs: [], priority: 'Normal' },
     { id: 'APR-1139', type: 'Payment', title: 'Advance for Camp 26 logistics', project: 'PRJ-2026-038', requester: 'Emre Kaya', amount: 350000, date: '2026-10-15', chain: ['Program Coordinator', 'Finance Manager'], step: 1, status: 'Returned', budgetLine: 'Logistics', docs: [], priority: 'Normal', remark: 'Please attach the vehicle requisition.' },
-    { id: 'APR-1131', type: 'Purchase', title: 'PR-0438: Office furniture', project: '-', requester: 'Farhana Yasmin', amount: 640000, date: '2026-10-08', chain: ['Finance Manager', 'Country Director'], step: 1, status: 'Rejected', budgetLine: 'Admin overhead', docs: [], priority: 'Normal', remark: 'Not in this year\'s plan.' }
+    { id: 'APR-1131', type: 'Purchase', title: 'PR-0438: Office furniture', project: '-', requester: 'Farhana Yasmin', amount: 640000, date: '2026-10-08', chain: ['Finance Manager', 'Management'], step: 1, status: 'Rejected', budgetLine: 'Admin overhead', docs: [], priority: 'Normal', remark: 'Not in this year\'s plan.' }
   ],
 
   tasks: [
@@ -85,7 +85,7 @@ window.SEED = {
   ],
 
   staff: [
-    { id: 'EMP-001', name: 'Afzalur Rahman', dept: 'BCO', title: 'Country Director', location: 'Cox\'s Bazar', type: 'National', status: 'Active', joined: '2023-03-01', salary: 0 },
+    { id: 'EMP-001', name: 'Afzalur Rahman', dept: 'BCO', title: 'Management', location: 'Cox\'s Bazar', type: 'National', status: 'Active', joined: '2023-03-01', salary: 0 },
     { id: 'EMP-007', name: 'Ayşe Demir', dept: 'Programs', title: 'Program Manager', location: 'Dhaka', type: 'Expat', status: 'Active', joined: '2024-01-15', salary: 0 },
     { id: 'EMP-012', name: 'Rafiqul Islam', dept: 'BCO', title: 'Program Coordinator', location: 'Cox\'s Bazar', type: 'National', status: 'Active', joined: '2022-07-01', salary: 145000 },
     { id: 'EMP-015', name: 'Kamal Hossain', dept: 'CND', title: 'Site Engineer', location: 'Cox\'s Bazar', type: 'National', status: 'Active', joined: '2023-02-10', salary: 120000 },
@@ -263,27 +263,27 @@ window.SEED = {
   ],
 
   chains: [
-    { name: 'Requisition - Construction', steps: ['Operation Coordinator', 'Country Director'], form: 'Requested by Civil Engineer' },
-    { name: 'Requisition - Welfare', steps: ['Operation Coordinator', 'Country Director'], form: 'Requested by Welfare Coordinator' },
-    { name: 'Requisition - Religious', steps: ['Program Coordinator', 'Country Director'], form: 'Requested by Religious Affairs Coordinator' },
-    { name: 'Requisition - Education', steps: ['Coordinator / Asst. Coordinator', 'Program Coordinator', 'Country Director'], form: 'Requested by Headteacher' },
-    { name: 'Requisition - Multipurpose', steps: ['Multipurpose Center Coordinator', 'Program Coordinator', 'Country Director'], form: 'Requested by Supervisor' },
-    { name: 'Purchase request (up to 1,000,000 BDT)', steps: ['Program Coordinator', 'Finance Manager', 'Country Director'] },
-    { name: 'Purchase request (above 1,000,000 BDT)', steps: ['Program Coordinator', 'Finance Manager', 'Country Director', 'HQ Approval'] },
-    { name: 'Partner proposal (PPF)', steps: ['Program Coordinator', 'Country Director', 'HQ Approval'] },
-    { name: 'New project', steps: ['Program Coordinator', 'Country Director', 'HQ Approval', 'RRRC / CiC'] },
-    { name: 'Advance request (monthly expenses)', steps: ['Finance Manager', 'Country Director', 'HQ Approval'] },
+    { name: 'Requisition - Construction', steps: ['Operation Coordinator', 'Management'], form: 'Requested by Civil Engineer' },
+    { name: 'Requisition - Welfare', steps: ['Operation Coordinator', 'Management'], form: 'Requested by Welfare Coordinator' },
+    { name: 'Requisition - Religious', steps: ['Program Coordinator', 'Management'], form: 'Requested by Religious Affairs Coordinator' },
+    { name: 'Requisition - Education', steps: ['Coordinator / Asst. Coordinator', 'Program Coordinator', 'Management'], form: 'Requested by Headteacher' },
+    { name: 'Requisition - Multipurpose', steps: ['Multipurpose Center Coordinator', 'Program Coordinator', 'Management'], form: 'Requested by Supervisor' },
+    { name: 'Purchase request (up to 1,000,000 BDT)', steps: ['Program Coordinator', 'Finance Manager', 'Management'] },
+    { name: 'Purchase request (above 1,000,000 BDT)', steps: ['Program Coordinator', 'Finance Manager', 'Management', 'HQ Approval'] },
+    { name: 'Partner proposal (PPF)', steps: ['Program Coordinator', 'Management', 'HQ Approval'] },
+    { name: 'New project', steps: ['Program Coordinator', 'Management', 'HQ Approval', 'RRRC / CiC'] },
+    { name: 'Advance request (monthly expenses)', steps: ['Finance Manager', 'Management', 'HQ Approval'] },
     { name: 'Leave', steps: ['Program Coordinator', 'HR Manager'] },
-    { name: 'Payment request', steps: ['Program Coordinator', 'Finance Manager', 'Country Director'] },
+    { name: 'Payment request', steps: ['Program Coordinator', 'Finance Manager', 'Management'] },
     { name: 'Distribution / activity plan', steps: ['Program Coordinator', 'RRRC / CiC'] },
-    { name: 'Budget revision', steps: ['Finance Manager', 'Country Director', 'HQ Approval'] },
-    { name: 'Recruitment', steps: ['HR Manager', 'Country Director'] }
+    { name: 'Budget revision', steps: ['Finance Manager', 'Management', 'HQ Approval'] },
+    { name: 'Recruitment', steps: ['HR Manager', 'Management'] }
   ],
 
-  roles: ['Admin (Country Director)', 'Moderator (Coordinator)', 'Finance Manager', 'Department Coordinator', 'Civil Engineer', 'Headteacher / Supervisor', 'Store Keeper', 'M&E Officer'],
+  roles: ['Admin (Management)', 'Moderator (Coordinator)', 'Finance Manager', 'Department Coordinator', 'Civil Engineer', 'Headteacher / Supervisor', 'Store Keeper', 'M&E Officer'],
   permModules: ['Projects', 'Partner proposals', 'Approvals', 'Requisitions', 'Tasks', 'HR & Staff', 'Payroll', 'Procurement', 'Inventory', 'Payment receipts (Form 250)', 'Finance', 'Document register', 'Documents', 'Field', 'Reports', 'Users & Roles', 'Settings'],
   perms: {
-    'Admin (Country Director)': [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+    'Admin (Management)': [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
     'Moderator (Coordinator)':  [1,1,1,1,1,1,0,1,1,1,0,1,1,1,1,0,0],
     'Finance Manager':          [1,0,1,0,1,0,1,1,0,1,1,1,1,0,1,0,0],
     'Department Coordinator':   [1,0,1,1,1,0,0,0,1,1,0,1,1,1,1,0,0],
@@ -294,7 +294,7 @@ window.SEED = {
   },
 
   departments: [
-    { code: 'BCO', name: 'Bangladesh Coordination Office', head: 'Afzalur Rahman', title: 'Country Director', line: '-' },
+    { code: 'BCO', name: 'Bangladesh Coordination Office', head: 'Afzalur Rahman', title: 'Management', line: '-' },
     { code: 'CND', name: 'Construction Department', head: 'Engr. Tariqul Alam', title: 'Civil Engineer', line: 'Operation Coordinator' },
     { code: 'WFD', name: 'Welfare Department', head: 'Shahadat Hossain', title: 'Welfare Coordinator', line: 'Operation Coordinator' },
     { code: 'EDU', name: 'Education Department', head: 'Nusrat Jahan', title: 'Education Coordinator', line: 'Program Coordinator' },
@@ -304,13 +304,13 @@ window.SEED = {
 
   // Who holds each approval role (printed on forms and shown in the org chart)
   people: {
-    'Country Director': 'Afzalur Rahman', 'Operation Coordinator': 'Hasan Mahmud', 'Program Coordinator': 'Rafiqul Islam',
+    'Management': 'Afzalur Rahman', 'Operation Coordinator': 'Hasan Mahmud', 'Program Coordinator': 'Rafiqul Islam',
     'Information Management Coordinator': 'Sharmin Akter', 'Coordinator / Asst. Coordinator': 'Nusrat Jahan', 'Multipurpose Center Coordinator': 'Rokeya Begum',
     'Finance Manager': 'Farhana Yasmin', 'HR Manager': 'Farhana Yasmin', 'HQ Approval': 'TDV Headquarter, Ankara', 'RRRC / CiC': 'RRRC / Camp-in-Charge office'
   },
 
   org: {
-    top: 'Country Director',
+    top: 'Management',
     middle: 'Information Management Coordinator',
     branches: [
       { title: 'Operation Coordinator', units: ['Welfare Coordinator', 'Civil Engineer', 'Purchase & Procurement', 'Ramadan & Qurban', 'Human Resource', 'Emergency (flood, cyclone)', 'Office administrative work'] },
@@ -320,11 +320,11 @@ window.SEED = {
 
   // Requisition forms: one template per department, chains copied from the client's Word forms
   reqTemplates: {
-    Construction: { dept: 'CND', requester: 'Civil Engineer', steps: [['Controlled by', 'Operation Coordinator'], ['Approved by', 'Country Director']] },
-    Welfare: { dept: 'WFD', requester: 'Welfare Coordinator', steps: [['Controlled by', 'Operation Coordinator'], ['Approved by', 'Country Director']] },
-    Religious: { dept: 'RAD', requester: 'Religious Affairs Coordinator', steps: [['Controlled by', 'Program Coordinator'], ['Approved by', 'Country Director']] },
-    Education: { dept: 'EDU', requester: 'Headteacher', steps: [['Checked by', 'Coordinator / Asst. Coordinator'], ['Controlled by', 'Program Coordinator'], ['Approved by', 'Country Director']] },
-    Multipurpose: { dept: 'MPC', requester: 'Supervisor', steps: [['Checked by', 'Multipurpose Center Coordinator'], ['Controlled by', 'Program Coordinator'], ['Approved by', 'Country Director']] }
+    Construction: { dept: 'CND', requester: 'Civil Engineer', steps: [['Controlled by', 'Operation Coordinator'], ['Approved by', 'Management']] },
+    Welfare: { dept: 'WFD', requester: 'Welfare Coordinator', steps: [['Controlled by', 'Operation Coordinator'], ['Approved by', 'Management']] },
+    Religious: { dept: 'RAD', requester: 'Religious Affairs Coordinator', steps: [['Controlled by', 'Program Coordinator'], ['Approved by', 'Management']] },
+    Education: { dept: 'EDU', requester: 'Headteacher', steps: [['Checked by', 'Coordinator / Asst. Coordinator'], ['Controlled by', 'Program Coordinator'], ['Approved by', 'Management']] },
+    Multipurpose: { dept: 'MPC', requester: 'Supervisor', steps: [['Checked by', 'Multipurpose Center Coordinator'], ['Controlled by', 'Program Coordinator'], ['Approved by', 'Management']] }
   },
 
   requisitions: [

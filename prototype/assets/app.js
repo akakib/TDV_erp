@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v3', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v4', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -219,7 +219,7 @@
       '<div class="small" style="opacity:.8">Clickable prototype prepared by Top5Way · sample data only</div></section>' +
       '<section class="login-form"><div class="login-card"><img class="login-logo" src="assets/logo-full.png" alt="Türkiye Diyanet Vakfı"><h2>Sign in to TDV ERP</h2><p class="muted" style="margin:0">Choose a role to explore the prototype.</p>' +
       '<div class="role-pick">' +
-      opt('admin', 'shield', 'Admin (Country Director)', 'Full access: final approval of requisitions and proposals, finance, payroll, document register, users, workflows and audit log.') +
+      opt('admin', 'shield', 'Admin (Management)', 'Full access: final approval of requisitions and proposals, finance, payroll, document register, users, workflows and audit log.') +
       opt('moderator', 'users', 'Moderator (Coordinator)', 'Coordinator level: checks and controls department requisitions, reviews partner proposals, writes Form 250 receipts and keeps the document register.') +
       '</div><div class="field" style="margin-bottom:12px"><label>Email</label><input class="input" value="' + esc(S.users[sel].email) + '" readonly></div>' +
       '<div class="field" style="margin-bottom:18px"><label>Password</label><input class="input" type="password" value="demo-password" readonly></div>' +
@@ -305,7 +305,7 @@
     var list = (t.cur === 'mine' ? myQueue() : all.filter(function (a) { return a.status === t.cur; })).filter(function (a) { return !type || a.type === type; });
     var types = ['Requisition', 'Proposal', 'Advance', 'Purchase', 'Payment', 'Leave', 'Project', 'Budget', 'Activity', 'Recruitment'];
     var h = head('Approvals', 'One approval engine for department requisitions, partner proposals, purchases, payments, leave and projects.', '', '');
-    h += '<div class="notice" style="margin-bottom:14px">' + ic('shield') + '<span>' + (isAdmin() ? 'As <b>Admin (Country Director)</b> you give the final “Approved by” signature and act for Finance, HQ and RRRC steps. “Checked by” and “Controlled by” steps belong to coordinators.' : 'As <b>Moderator (Coordinator)</b> you sign the “Checked by” and “Controlled by” steps of the department forms. After you, the request goes to the Country Director.') + '</span></div>';
+    h += '<div class="notice" style="margin-bottom:14px">' + ic('shield') + '<span>' + (isAdmin() ? 'As <b>Admin (Management)</b> you give the final “Approved by” signature and act for Finance, HQ and RRRC steps. “Checked by” and “Controlled by” steps belong to coordinators.' : 'As <b>Moderator (Coordinator)</b> you sign the “Checked by” and “Controlled by” steps of the department forms. After you, the request goes to Management.') + '</span></div>';
     h += t.html + '<div class="card"><div class="toolbar"><select class="select" data-act="filter" data-k="aprType"><option value="">All types</option>' + types.map(function (x) { return '<option ' + (x === type ? 'selected' : '') + '>' + x + '</option>'; }).join('') + '</select><span class="muted small">' + list.length + ' requests</span></div>';
     h += table([
       { t: 'Request', v: function (a) { return '<b>' + esc(a.title) + '</b><div class="small muted">' + a.id + ' · ' + date(a.date) + '</div>'; } },
@@ -420,7 +420,7 @@
     h += '<div class="grid g2">' + S.programs.map(function (g) {
       var ps = S.projects.filter(function (p) { return p.program === g.id; }), b = pct(g.spent, g.budget);
       var dp = S.departments.filter(function (d) { return d.code === g.dept; })[0];
-      return '<div class="card"><div class="card-h"><div><h3>' + esc(g.name) + '</h3><div class="small muted">' + (dp ? esc(dp.name) + ' · reports to ' + esc(dp.line === '-' ? 'Country Director' : dp.line) : '') + '</div></div><div class="spacer"></div><span class="tag">' + (g.dept || '') + '</span></div><div class="card-b"><div class="row" style="margin-bottom:6px"><span class="muted small">Lead: ' + esc(g.lead) + '</span><div class="spacer"></div><span class="small num">' + short(g.spent) + ' / ' + short(g.budget) + '</span></div>' + barHtml(b, burnCls(b)) +
+      return '<div class="card"><div class="card-h"><div><h3>' + esc(g.name) + '</h3><div class="small muted">' + (dp ? esc(dp.name) + ' · reports to ' + esc(dp.line === '-' ? 'Management' : dp.line) : '') + '</div></div><div class="spacer"></div><span class="tag">' + (g.dept || '') + '</span></div><div class="card-b"><div class="row" style="margin-bottom:6px"><span class="muted small">Lead: ' + esc(g.lead) + '</span><div class="spacer"></div><span class="small num">' + short(g.spent) + ' / ' + short(g.budget) + '</span></div>' + barHtml(b, burnCls(b)) +
         '<div class="section-t">Projects</div>' + ps.map(function (p) { return '<div class="list-item" style="padding:9px 0" data-act="go" data-href="#/project/' + p.id + '"><div style="flex:1"><div class="t1">' + esc(p.name) + '</div><div class="t2">' + p.id + '</div></div>' + badge(p.status) + '</div>'; }).join('') + '</div></div>';
     }).join('') + '</div>';
     return h;
@@ -705,7 +705,7 @@
 
   PAGES.workflow = function () {
     var sel = ui.filter.chain || 0, c = S.chains[sel];
-    var roles = ['Coordinator / Asst. Coordinator', 'Multipurpose Center Coordinator', 'Operation Coordinator', 'Program Coordinator', 'HR Manager', 'Finance Manager', 'Country Director', 'HQ Approval', 'RRRC / CiC'];
+    var roles = ['Coordinator / Asst. Coordinator', 'Multipurpose Center Coordinator', 'Operation Coordinator', 'Program Coordinator', 'HR Manager', 'Finance Manager', 'Management', 'HQ Approval', 'RRRC / CiC'];
     var h = head('Approval Workflows', 'Change any approval chain here, without calling a developer.', '');
     h += '<div class="grid g3"><div class="card">' + S.chains.map(function (x, i) { return '<div class="list-item" data-act="pickChain" data-i="' + i + '" style="' + (i == sel ? 'background:var(--brand-50)' : '') + '"><div style="flex:1"><div class="t1">' + esc(x.name) + '</div><div class="t2">' + x.steps.length + ' steps</div></div></div>'; }).join('') + '</div>';
     h += '<div class="card span2"><div class="card-h"><div><h3>' + esc(c.name) + '</h3>' + (c.form ? '<div class="small muted">' + esc(c.form) + ', then:</div>' : '') + '</div></div><div class="card-b"><div class="chain" style="margin-bottom:18px">' + c.steps.map(function (s, i) { return '<div class="step done"><div class="dotc">' + (i + 1) + '</div>' + esc(s) + '</div>'; }).join('') + '</div><div class="chain-edit">' +
@@ -1082,7 +1082,7 @@
     var t = tabs('ppf', [['list', 'Proposals', S.proposals.length], ['partners', 'Partner organisations', S.partners.length]]);
     var h = head('Partner Proposals (PPF)', 'Project Proposal Form V3 for humanitarian, emergency, relief and development projects. Partners apply here; the proposal goes through review and becomes a project when approved.', '<a class="btn primary" href="#/proposal/new">' + ic('plus') + 'New proposal (PPF)</a>');
     var all = S.proposals, req = all.reduce(function (s, p) { return s + ppfTotals(p).total; }, 0);
-    h += '<div class="grid g4" style="margin-bottom:16px">' + kpi('clock', 'warn', 'Under review', all.filter(function (p) { return ppfStatus(p) === 'Under review'; }).length, 'with coordinator, CD or HQ', '#/proposals') + kpi('check', 'ok', 'Approved / converted', all.filter(function (p) { return /Approved|Converted/.test(ppfStatus(p)); }).length, 'became projects', '#/proposals') + kpi('refresh', 'bad', 'Deferred', all.filter(function (p) { return ppfStatus(p) === 'Deferred'; }).length, 'next budget cycle', '#/proposals') + kpi('coins', '', 'Requested', usd(Math.round(req)), 'all proposals', '#/proposals') + '</div>';
+    h += '<div class="grid g4" style="margin-bottom:16px">' + kpi('clock', 'warn', 'Under review', all.filter(function (p) { return ppfStatus(p) === 'Under review'; }).length, 'with coordinator, Management or HQ', '#/proposals') + kpi('check', 'ok', 'Approved / converted', all.filter(function (p) { return /Approved|Converted/.test(ppfStatus(p)); }).length, 'became projects', '#/proposals') + kpi('refresh', 'bad', 'Deferred', all.filter(function (p) { return ppfStatus(p) === 'Deferred'; }).length, 'next budget cycle', '#/proposals') + kpi('coins', '', 'Requested', usd(Math.round(req)), 'all proposals', '#/proposals') + '</div>';
     h += t.html;
     if (t.cur === 'list') {
       h += '<div class="card">' + table([
@@ -1470,13 +1470,13 @@
   PAGES.advances = function () {
     var all = S.advances;
     var h = head('Advance Requests', 'Monthly advance requests for regular expenses, sent from each department to TDV Headquarter. Approval creates the BD- finance register entry automatically, and spending is matched against the advance.', '<button class="btn primary" data-act="newAdv">' + ic('plus') + 'New advance request</button>');
-    h += '<div class="grid g4" style="margin-bottom:16px">' + kpi('clock', 'warn', 'In approval', all.filter(function (a) { return advStatus(a) === 'In approval'; }).length, 'Finance and Country Director', '#/advances') + kpi('mega', '', 'At Headquarter', all.filter(function (a) { return advStatus(a) === 'At HQ'; }).length, short(all.filter(function (a) { return advStatus(a) === 'At HQ'; }).reduce(function (s, a) { return s + advTotal(a); }, 0)) + ' requested', '#/advances') + kpi('coins', 'ok', 'Received', short(all.reduce(function (s, a) { return s + (a.received || 0); }, 0)), 'from HQ', '#/advances') + kpi('wallet', '', 'Spent from advances', short(all.filter(function (a) { return a.received; }).reduce(function (s, a) { return s + advUsed(a); }, 0)), 'payments and Form 250', '#/advances') + '</div>';
+    h += '<div class="grid g4" style="margin-bottom:16px">' + kpi('clock', 'warn', 'In approval', all.filter(function (a) { return advStatus(a) === 'In approval'; }).length, 'Finance and Management', '#/advances') + kpi('mega', '', 'At Headquarter', all.filter(function (a) { return advStatus(a) === 'At HQ'; }).length, short(all.filter(function (a) { return advStatus(a) === 'At HQ'; }).reduce(function (s, a) { return s + advTotal(a); }, 0)) + ' requested', '#/advances') + kpi('coins', 'ok', 'Received', short(all.reduce(function (s, a) { return s + (a.received || 0); }, 0)), 'from HQ', '#/advances') + kpi('wallet', '', 'Spent from advances', short(all.filter(function (a) { return a.received; }).reduce(function (s, a) { return s + advUsed(a); }, 0)), 'payments and Form 250', '#/advances') + '</div>';
     h += '<div class="card">' + table([
       { t: 'Request', v: function (a) { return '<b>' + a.id + '</b><div class="small muted">' + date(a.date) + '</div>'; } },
       { t: 'For month', v: function (a) { return monthName(a.month); } },
       { t: 'Dept', v: function (a) { return '<span class="tag">' + a.dept + '</span>'; } },
       { t: 'Amount', cls: 'right num', v: function (a) { return money(advTotal(a)); } },
-      { t: 'Register ref.', cls: 'num', v: function (a) { return a.reg ? esc(a.reg) : '<span class="muted small">after CD approval</span>'; } },
+      { t: 'Register ref.', cls: 'num', v: function (a) { return a.reg ? esc(a.reg) : '<span class="muted small">after Management approval</span>'; } },
       { t: 'Used', v: function (a) { if (!a.received) return '-'; var u = pct(advUsed(a), a.received); return '<div class="row" style="min-width:120px">' + barHtml(u, burnCls(u)) + '<span class="small">' + u + '%</span></div>'; } },
       { t: 'Status', v: function (a) { var x = apr(a.apr); return badge(advStatus(a)) + (x && canAct(x) ? ' <span class="badge info">Your turn</span>' : ''); } }
     ], all, { rowAct: 'openAdv', rowKey: 'id' }) + '</div>';
@@ -1491,7 +1491,7 @@
       (a && a.remark ? '<div class="notice warn" style="margin-top:12px">' + ic('alert') + '<span><b>' + esc(a.status) + ':</b> ' + esc(a.remark) + '</span></div>' : '') +
       '<div class="section-t">Lines</div>' + table([{ t: 'Expense', v: function (l) { return esc(l[0]); } }, { t: 'Amount', cls: 'right num', v: function (l) { return money(l[1]); } }], ad.lines) +
       '<div class="row" style="margin:10px 2px"><span class="muted">Total requested</span><div class="spacer"></div><b>' + money(tot) + '</b></div>' +
-      '<div class="section-t">Register</div><dl class="kv"><dt>BD office ref.</dt><dd>' + (ad.reg ? '<button class="btn sm" data-act="openReg" data-id="' + esc(ad.reg) + '">' + esc(ad.reg) + '</button>' : '<span class="muted">Created when the Country Director approves</span>') + '</dd><dt>Received from HQ</dt><dd>' + (ad.received ? money(ad.received) : '-') + '</dd></dl>' +
+      '<div class="section-t">Register</div><dl class="kv"><dt>BD office ref.</dt><dd>' + (ad.reg ? '<button class="btn sm" data-act="openReg" data-id="' + esc(ad.reg) + '">' + esc(ad.reg) + '</button>' : '<span class="muted">Created when Management approves</span>') + '</dd><dt>Received from HQ</dt><dd>' + (ad.received ? money(ad.received) : '-') + '</dd></dl>' +
       (ad.received ? '<div class="section-t">Settlement</div><dl class="kv"><dt>Salaries and bank payments</dt><dd>' + money(ad.other || 0) + '</dd>' + rc.map(function (r) { return '<dt>' + r.id + '</dt><dd>' + money(rcTotal(r)) + ' <span class="small muted">' + esc(r.items[0].d) + '</span></dd>'; }).join('') + '<dt>Used</dt><dd><b>' + money(advUsed(ad)) + '</b> of ' + money(ad.received) + '</dd><dt>Balance</dt><dd><b>' + money(ad.received - advUsed(ad)) + '</b> to carry forward or return</dd></dl>' : '') +
       '</div><div class="df">' + acts + '</div></div>');
   }
@@ -1500,7 +1500,7 @@
     function sg(label, role, i) { var lg = a && a.log && a.log[i]; return '<div class="sg"><div class="sl">' + (lg ? '<span class="dsig">✓ Signed in ERP · ' + date(lg[2]) + '</span>' : '') + '</div><div class="sk">' + label + '</div><b>' + esc(lg ? lg[1] : (S.people[role] || role)) + '</b><span>' + esc(role) + '</span></div>'; }
     return letterhead(ad.reg || ad.id, ad.date, ad.dept) + '<p>To<br>Türkiye Diyanet Vakfı<br>Headquarter, Ankara</p><p class="subj">Subject: Advance Request for Monthly Regular Expenses, ' + monthName(ad.month) + '</p><p>Dear Sir,</p><p>We kindly request an advance for the regular expenses of the ' + esc(d.name || ad.dept) + ' for ' + monthName(ad.month) + ', as detailed below.</p>' +
       '<table class="pt"><thead><tr><th style="width:46px">Sl.</th><th>Expense</th><th style="width:160px">Amount (BDT)</th></tr></thead><tbody>' + ad.lines.map(function (l, i) { return '<tr><td>' + (i + 1) + '</td><td>' + esc(l[0]) + '</td><td class="r">' + Number(l[1]).toLocaleString('en-IN') + '</td></tr>'; }).join('') + '<tr class="tot"><td colspan="2" class="r">Total</td><td class="r">' + tot.toLocaleString('en-IN') + '</td></tr></tbody></table>' +
-      '<p><b>In words:</b> ' + words(tot) + ' taka only.</p><div class="signs" style="grid-template-columns:1fr 1fr">' + sg('Checked by', 'Finance Manager', 0) + sg('Approved by', 'Country Director', 1) + '</div><div class="pfoot">Printed from TDV ERP · ' + ad.id + (a ? ' · approval ' + a.id : '') + '</div>';
+      '<p><b>In words:</b> ' + words(tot) + ' taka only.</p><div class="signs" style="grid-template-columns:1fr 1fr">' + sg('Checked by', 'Finance Manager', 0) + sg('Approved by', 'Management', 1) + '</div><div class="pfoot">Printed from TDV ERP · ' + ad.id + (a ? ' · approval ' + a.id : '') + '</div>';
   }
   function afterDecide(a) {
     if (a.type !== 'Advance') return;
@@ -1565,7 +1565,7 @@
     ], [
       ['Requisition letter', 'Letterhead, item table, 3 or 4 signature boxes by form type', '<button class="btn sm" data-act="printReq" data-id="REQ-2026-0041">' + ic('eye') + 'Preview</button>'],
       ['Form 250 Gider (Ödeme) Makbuzu', 'Turkish / English, Turkish number format, amount in words', '<button class="btn sm" data-act="printReceipt" data-id="F250-2026-0112">' + ic('eye') + 'Preview</button>'],
-      ['Advance request letter', 'To HQ Ankara, expense lines, Finance and Country Director signatures', '<button class="btn sm" data-act="printAdv" data-id="ADV-2026-011">' + ic('eye') + 'Preview</button>'],
+      ['Advance request letter', 'To HQ Ankara, expense lines, Finance and Management signatures', '<button class="btn sm" data-act="printAdv" data-id="ADV-2026-011">' + ic('eye') + 'Preview</button>'],
       ['Project Proposal Form V3', 'Exported as PDF in the 8-page PPF layout', '<button class="btn sm" data-act="toast" data-msg="PPF V3 PDF export is part of phase 4 (demo)">' + ic('eye') + 'Preview</button>']
     ]) + '</div>';
     return h;
@@ -1577,7 +1577,7 @@
   ACT.newAdv = function () {
     var nm = new Date(today() + 'T00:00:00'); nm.setMonth(nm.getMonth() + 1); var mv = nm.toISOString().slice(0, 7);
     var defs = ['Staff salaries', 'Honorarium (imam / teachers)', 'Office rent and utilities', 'Field transport', 'Programme running costs', 'Other'];
-    form('New advance request', 'Monthly regular expenses for one department. Goes to Finance, the Country Director and then HQ.',
+    form('New advance request', 'Monthly regular expenses for one department. Goes to Finance, Management and then HQ.',
       fieldH('Department', '<select class="select" name="dept">' + opts(S.departments.map(function (d) { return [d.code, d.code + ' - ' + d.name]; }), 'WFD') + '</select>') +
       fieldH('For month', '<input class="input" type="month" name="month" value="' + mv + '">') +
       '<div class="full">' + itemRows(6, [{ t: 'Expense', f: function (i) { return '<input class="input sm" name="l' + i + '" value="' + defs[i] + '">'; } }, { t: 'Amount (BDT)', w: '160px', f: function (i) { return '<input class="input sm" type="number" min="0" name="a' + i + '">'; } }]) + '</div>', 'Submit for approval',
