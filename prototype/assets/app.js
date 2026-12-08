@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v27', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v28', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -109,6 +109,7 @@
     { id: 'receipts', label: 'Cash Receipts (Form 250)', icon: 'wallet', roles: 'am' },
     { id: 'finance', label: 'Accounts & Budgets', icon: 'coins', roles: 'a' },
     { id: 'procurement', label: 'Procurement', icon: 'cart', roles: 'am' },
+    { id: 'payroll', label: 'Payroll', icon: 'wallet', roles: 'a' },
     { sec: 'Field & Delivery' },
     { id: 'distributions', label: 'Distributions', icon: 'box', roles: 'am' },
     { id: 'visits', label: 'Visit schedule', icon: 'map', roles: 'am' },
@@ -117,7 +118,6 @@
     { id: 'org', label: 'Organisation', icon: 'org', roles: 'am' },
     { id: 'staff', label: 'Staff', icon: 'users', roles: 'am' },
     { id: 'attendance', label: 'Attendance & Leave', icon: 'clock', roles: 'am' },
-    { id: 'payroll', label: 'Payroll', icon: 'wallet', roles: 'a' },
     { id: 'communication', label: 'Communication', icon: 'mega', roles: 'am' },
     { sec: 'Administration', roles: 'a' },
     { id: 'users', label: 'Users & Roles', icon: 'key', roles: 'a' },
