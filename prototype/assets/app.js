@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v11', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v12', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -340,8 +340,8 @@
 
   PAGES.projects = function () {
     var q = (ui.filter.prjQ || '').toLowerCase();
-    var groups = { all: S.projects, await: S.projects.filter(function (p) { return PRJ_WAIT.indexOf(p.status) > -1; }), Ongoing: S.projects.filter(function (p) { return p.status === 'Ongoing'; }), Completed: S.projects.filter(function (p) { return p.status === 'Completed'; }) };
-    var t = tabs('prjl', [['all', 'All', groups.all.length], ['await', 'Awaiting approval', groups.await.length], ['Ongoing', 'Ongoing', groups.Ongoing.length], ['Completed', 'Completed', groups.Completed.length]], 'all');
+    var groups = { all: S.projects, await: S.projects.filter(function (p) { return PRJ_WAIT.indexOf(p.status) > -1; }), Ongoing: S.projects.filter(function (p) { return p.status === 'Ongoing'; }), Completed: S.projects.filter(function (p) { return p.status === 'Completed'; }), hq: S.projects.filter(function (p) { return prjHqOpen(p).length; }) };
+    var t = tabs('prjl', [['all', 'All', groups.all.length], ['await', 'Awaiting approval', groups.await.length], ['Ongoing', 'Ongoing', groups.Ongoing.length], ['hq', 'With HQ', groups.hq.length], ['Completed', 'Completed', groups.Completed.length]], 'all');
     var list = groups[t.cur].filter(function (p) { return !q || (p.name + p.id + p.camps.join(' ')).toLowerCase().indexOf(q) > -1; });
     var h = head('Projects', 'Every transaction links back to a project and camp. New projects are approved inside the office, then Management sends them to HQ.', '<button class="btn" data-act="toast" data-msg="Project list exported to Excel (demo)">' + ic('down') + 'Excel</button><button class="btn primary" data-act="newProject">' + ic('plus') + 'New project</button>');
     h += t.html + '<div class="card"><div class="toolbar"><input class="input" placeholder="Search by name, code or camp" data-act="filterInput" data-k="prjQ" value="' + esc(ui.filter.prjQ || '') + '" style="width:260px"><span class="muted small">' + list.length + ' projects</span></div>';
@@ -351,7 +351,7 @@
       { t: 'Spent', v: function (p) { var b = pct(p.spent, p.budget); return '<div class="row" style="min-width:140px">' + barHtml(b, burnCls(b)) + '<span class="small num">' + b + '%</span></div>'; } },
       { t: 'Progress', v: function (p) { return '<div class="row" style="min-width:120px">' + barHtml(p.progress, 'ok') + '<span class="small num">' + p.progress + '%</span></div>'; } },
       { t: 'Manager', v: function (p) { return esc(p.manager); } },
-      { t: 'Status', v: function (p) { var a = prjApproval(p); return badge(p.status) + (a && canAct(a) ? ' <span class="badge info">Your turn</span>' : ''); } }
+      { t: 'Status', v: function (p) { var a = prjApproval(p); return badge(p.status) + prjHqBadge(p) + (a && canAct(a) ? ' <span class="badge info">Your turn</span>' : ''); } }
     ], list, { link: function (p) { return '#/project/' + p.id; }, empty: 'No projects here.' }) + '</div>';
     return h;
   };
@@ -361,7 +361,7 @@
     var p = project(id);
     if (!p) return head('Project not found', '', '<a class="btn" href="#/projects">Back</a>');
     var prog = S.programs.filter(function (x) { return x.id === p.program; })[0], a = prjApproval(p);
-    var t = tabs('prj', [['overview', 'Overview'], ['remarks', 'Remarks', rmOf(id).length], ['budget', 'Budget'], ['activities', 'Activities', S.activities.filter(function (x) { return x.project === id; }).length], ['dist', 'Beneficiaries & distribution'], ['docs', 'Documents'], ['ppf', 'Project Proposal (PPF)'], ['history', 'Approval history']]);
+    var t = tabs('prj', [['overview', 'Overview'], ['remarks', 'Remarks', rmOf(id).length], ['budget', 'Budget'], ['activities', 'Activities', S.activities.filter(function (x) { return x.project === id; }).length], ['dist', 'Beneficiaries & distribution'], ['docs', 'Documents'], ['ppf', 'Project Proposal (PPF)'], ['history', 'Approvals & HQ', prjHqAll(p.id).length || null]]);
     var actions = '';
     if (p.status === 'Draft') actions += '<button class="btn primary" data-act="submitProject" data-id="' + p.id + '">' + ic('check') + 'Submit for approval</button>';
     if (p.status === 'Pending approval' && a) actions += '<button class="btn" data-act="openApproval" data-id="' + a.id + '">' + ic('check') + 'Open approval</button>';
@@ -369,7 +369,7 @@
     if (p.status === 'Sent to HQ' && isAdmin()) actions += a && a.hq ? '<button class="btn primary" data-act="hqRecord" data-id="' + a.id + '">' + ic('mega') + 'Record HQ decision</button>' : '<button class="btn primary" data-act="hqDecision" data-id="' + p.id + '">' + ic('mega') + 'Record HQ decision</button>';
     if (p.status === 'Ongoing') { actions += '<button class="btn" data-act="newActivity" data-id="' + p.id + '">' + ic('plus') + 'Activity</button>'; if (isAdmin()) actions += '<button class="btn ok" data-act="completeProject" data-id="' + p.id + '">' + ic('ok') + 'Mark as completed</button>'; }
     if (p.status === 'Completed') actions += '<button class="btn primary" data-act="toast" data-msg="' + ppfNo(p) + '.pdf downloaded in the PPF V3 layout (demo)">' + ic('down') + 'PPF (PDF)</button>';
-    var h = head(esc(p.name) + ' ' + badge(p.status), p.id + ' · ' + esc(prog ? prog.name : '') + ' · ' + esc(ppfOf(p).type), actions, '<a href="#/projects">Projects</a> / ' + p.id);
+    var h = head(esc(p.name) + ' ' + badge(p.status) + prjHqBadge(p), p.id + ' · ' + esc(prog ? prog.name : '') + ' · ' + esc(ppfOf(p).type), actions, '<a href="#/projects">Projects</a> / ' + p.id);
     var note = '';
     if (p.status === 'Draft') note = ['info', 'Draft. Submit it for approval when the details are ready.'];
     if (p.status === 'Pending approval' && a) note = ['warn', 'Waiting for <b>' + esc(curStep(a)) + '</b> (' + (a.step + 1) + ' of ' + a.chain.length + '). After Management approves, Management sends it to HQ.'];
@@ -381,6 +381,7 @@
     h += t.html;
     var b = pct(p.spent, p.budget);
     if (t.cur === 'overview') {
+      h += prjHqNotice(p);
       h += '<div class="grid g4" style="margin-bottom:16px">' +
         kpi('coins', 'warn', 'Budget used', b + '%', short(p.spent) + ' of ' + short(p.budget), '#/project/' + id) +
         kpi('chart', 'ok', 'Progress', p.progress + '%', 'activities completed', '#/project/' + id) +
@@ -421,6 +422,7 @@
     } else if (t.cur === 'ppf') {
       h += ppfTab(p);
     } else {
+      h += prjHqTable(p);
       if (p.history && p.history.length) h += '<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>Project history</h3><div class="spacer"></div><span class="small muted">Created, approvals, HQ and completion</span></div><div class="card-b"><div class="timeline">' + p.history.map(function (x) { return '<div><b>' + esc(x[1]) + '</b><div class="small muted">' + date(x[0]) + ' · ' + esc(x[2]) + '</div></div>'; }).join('') + '</div></div></div>';
       var ap = S.approvals.filter(function (x) { return x.project === id; });
       h += '<div class="card">' + table([
@@ -1857,6 +1859,37 @@
       function (v) { rmSave(r.project, v.text.trim(), v.file, r.id); save(); ui.tab.prj = 'remarks'; render(); toast('Reply added'); });
   };
   ACT.prjTab = function (el) { ui.tab.prj = el.dataset.tab; render(); };
+
+  // ---------- What of a project is with HQ ----------
+  function prjHqAll(pid) { return S.approvals.filter(function (a) { return a.project === pid && a.hq; }); }
+  function prjHqOpen(p) {
+    var own = ['To send to HQ', 'Sent to HQ', 'HQ query'].indexOf(p.status) > -1;
+    return prjHqAll(p.id).filter(function (a) { return hqOpen(a) && !(own && a.type === 'Project'); });
+  }
+  function prjHqBadge(p) {
+    var o = prjHqOpen(p); if (!o.length) return '';
+    var k = o.some(function (a) { return a.hq.status === 'To send'; }) ? 'To send' : o.some(function (a) { return a.hq.status === 'Query'; }) ? 'Query' : 'Sent';
+    return ' <span class="badge ' + (k === 'Query' ? 'warn' : 'violet') + '" title="' + esc(o.map(function (a) { return a.title + ': ' + HQ_ST[a.hq.status]; }).join('\n')) + '">· ' + HQ_ST[k] + (o.length > 1 ? ' (' + o.length + ')' : '') + '</span>';
+  }
+  function prjHqNotice(p) {
+    var o = prjHqOpen(p); if (!o.length) return '';
+    var c = function (st) { return o.filter(function (a) { return a.hq.status === st; }).length; }, parts = [];
+    if (c('Sent')) parts.push(c('Sent') + (c('Sent') > 1 ? ' items are' : ' item is') + ' with HQ, waiting for the decision');
+    if (c('Query')) parts.push(c('Query') + ' HQ ' + (c('Query') > 1 ? 'queries need' : 'query needs') + ' a reply');
+    if (c('To send')) parts.push(c('To send') + ' to be sent to HQ by Management');
+    return '<div class="notice" style="margin-bottom:14px">' + ic('mega') + '<span style="flex:1">' + parts.join(' · ') + ': ' + o.map(function (a) { return '<b>' + esc(a.title.split(':')[0]) + '</b>'; }).join(', ') + '</span><button class="btn sm" data-act="prjTab" data-tab="history">See details</button></div>';
+  }
+  function prjHqTable(p) {
+    var list = prjHqAll(p.id);
+    return '<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>Sent to HQ</h3><div class="spacer"></div><span class="small muted">Everything from this project that Management sent or must send to HQ</span></div>' + table([
+      { t: 'What', v: function (a) { return '<b>' + esc(a.title) + '</b><div class="small muted">' + a.id + ' · ' + a.type + (a.amount ? ' · ' + short(a.amount) : '') + '</div>'; } },
+      { t: 'Register ref.', cls: 'num', v: function (a) { return a.hq.reg ? esc(a.hq.reg) : '<span class="muted small">not sent yet</span>'; } },
+      { t: 'Sent', v: function (a) { var s = a.hq.log.filter(function (x) { return /^Sent to HQ/.test(x[1]); })[0]; return s ? date(s[0]) + '<div class="small muted">by ' + esc(s[2]) + '</div>' : '-'; } },
+      { t: 'Status', v: function (a) { return hqBadge(a.hq.status) + (a.hq.status === 'Sent' && a.hq.sent ? '<div class="small muted">' + daysSince(a.hq.sent) + ' days at HQ</div>' : ''); } },
+      { t: 'HQ decision', v: function (a) { var d = a.hq.decided, last = a.hq.log[a.hq.log.length - 1]; return d && ['Approved', 'Rejected', 'Query'].indexOf(a.hq.status) > -1 ? date(d.date) + (d.ref ? '<div class="small muted">' + esc(d.ref) + '</div>' : '') + (last && last[4] ? '<div class="small">' + esc(last[4]) + '</div>' : '') : '-'; } },
+      { t: 'Files', v: function (a) { var f = [].concat.apply([], a.hq.log.map(function (x) { return x[3] || []; })); return f.length ? '<div class="kfiles">' + f.map(function (x) { return '<span>' + ic('file') + esc(x) + '</span>'; }).join('') + '</div>' : '-'; } }
+    ], list, { rowAct: 'openApproval', rowKey: 'id', empty: 'Nothing from this project has gone to HQ yet.' }) + '</div>';
+  }
 
   document.addEventListener('change', function (e) { var c = e.target.dataset && e.target.dataset.chg; if (c && CHG[c]) CHG[c](e.target); if (e.target.closest && e.target.closest('#ppfForm')) ppfCalc(); });
   document.addEventListener('input', function (e) { if (e.target.closest && e.target.closest('#ppfForm')) ppfCalc(); });
