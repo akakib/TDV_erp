@@ -15,17 +15,52 @@ window.SEED = {
   ],
 
   projects: [
-    { id: 'PRJ-2026-014', name: 'Ramadan Food Basket Distribution', program: 'PRG-01', donor: 'Ramadan Appeal 2026', camps: ['Camp 4', 'Camp 8E', 'Camp 13'], budget: 18500000, spent: 15900000, status: 'Ongoing', progress: 82, start: '2026-02-15', end: '2026-12-31', manager: 'Rafiqul Islam', beneficiaries: 12400, target: 15000, risk: 'Low' },
-    { id: 'PRJ-2026-021', name: 'Tube-well & Latrine Rehabilitation', program: 'PRG-02', donor: 'TDV HQ Türkiye', camps: ['Camp 15', 'Camp 26'], budget: 11200000, spent: 5200000, status: 'Ongoing', progress: 46, start: '2026-04-01', end: '2027-03-31', manager: 'Kamal Hossain', beneficiaries: 6800, target: 9000, risk: 'Medium' },
-    { id: 'PRJ-2026-027', name: 'Qurbani Meat Distribution', program: 'PRG-01', donor: 'Qurbani Fund 2026', camps: ['Camp 1W', 'Camp 4', 'Camp 15'], budget: 14000000, spent: 11900000, status: 'Completed', progress: 100, start: '2026-05-20', end: '2026-07-15', manager: 'Rafiqul Islam', beneficiaries: 21000, target: 20000, risk: 'Low' },
-    { id: 'PRJ-2026-033', name: 'Learning Centre Support', program: 'PRG-03', donor: 'Education Endowment', camps: ['Camp 8E'], budget: 7400000, spent: 4900000, status: 'Ongoing', progress: 64, start: '2026-01-10', end: '2026-12-20', manager: 'Nusrat Jahan', beneficiaries: 1850, target: 2000, risk: 'Low' },
-    { id: 'PRJ-2026-038', name: 'Winter Blanket & Kit Distribution', program: 'PRG-04', donor: 'Winter Appeal 2026', camps: ['Camp 13', 'Camp 26'], budget: 9800000, spent: 8900000, status: 'Ongoing', progress: 71, start: '2026-10-01', end: '2027-01-31', manager: 'Emre Kaya', beneficiaries: 5300, target: 8000, risk: 'High' },
-    { id: 'PRJ-2026-041', name: 'Child-Friendly Space Expansion', program: 'PRG-03', donor: 'TDV HQ Türkiye', camps: ['Camp 1W'], budget: 5000000, spent: 2750000, status: 'Pending approval', progress: 0, start: '2026-12-01', end: '2027-11-30', manager: 'Nusrat Jahan', beneficiaries: 0, target: 1200, risk: 'Low' },
-    { id: 'PRJ-2026-044', name: 'Nutrition Screening for Under-5', program: 'PRG-04', donor: 'Zakat Fund 2026', camps: ['Camp 4', 'Camp 15'], budget: 10000000, spent: 0, status: 'Draft', progress: 0, start: '2027-01-01', end: '2027-12-31', manager: 'Rafiqul Islam', beneficiaries: 0, target: 4500, risk: 'Medium' },
-    { id: 'PRJ-2026-019', name: 'Water Network Extension', program: 'PRG-02', donor: 'TDV HQ Türkiye', camps: ['Camp 13'], budget: 7400000, spent: 3900000, status: 'On hold', progress: 38, start: '2026-03-01', end: '2026-12-31', manager: 'Kamal Hossain', beneficiaries: 2100, target: 6000, risk: 'High' },
-    { id: 'PRJ-2026-047', name: 'Mosque & Madrasah Repair (Camp 15, Teknaf)', program: 'PRG-05', donor: 'TDV HQ Türkiye', camps: ['Camp 15', 'Teknaf'], budget: 6200000, spent: 2100000, status: 'Ongoing', progress: 35, start: '2026-09-01', end: '2027-02-28', manager: 'Mawlana Abdul Karim', beneficiaries: 3400, target: 9000, risk: 'Medium', partner: 'PTN-014' },
-    { id: 'PRJ-2026-052', name: 'Imam & Muezzin Honorarium 2026', program: 'PRG-05', donor: 'Diyanet Fund 2026', camps: ['All camps'], budget: 2880000, spent: 2200000, status: 'Ongoing', progress: 83, start: '2026-01-01', end: '2026-12-31', manager: 'Mawlana Abdul Karim', beneficiaries: 12, target: 12, risk: 'Low' },
-    { id: 'PRJ-2026-049', name: 'Soap Training Center', program: 'PRG-06', donor: 'TDV HQ Türkiye', camps: ['Ukhiya'], budget: 3600000, spent: 1450000, status: 'Ongoing', progress: 40, start: '2026-07-01', end: '2027-06-30', manager: 'Rokeya Begum', beneficiaries: 64, target: 120, risk: 'Low' }
+    { id: 'PRJ-2026-053', name: 'Winter Support for Host Community Elders', program: 'PRG-04', camps: ['Palong Khali', 'Whykong', 'Jaliapalong'], budget: 3258500, spent: 0, status: 'Pending approval', progress: 0, start: '2026-11-20', end: '2026-12-14', manager: 'Shahadat Hossain', beneficiaries: 0, target: 2000, risk: 'Low',
+      ppf: { country: 'Bangladesh', region: 'Cox\'s Bazar', type: 'Emergency / Relief',
+      need: 'Night temperature in Ukhiya and Teknaf drops to 9°C in January. Elderly people and widows in host communities next to the camps have no warm bedding.',
+      pressing: 'Blankets and warm clothes for people over 60, widows and people with disabilities.', aid: '2,000 double blankets and 2,000 shawls, one each per household, distributed with Union Parishad lists.', improve: 'Fewer cold-related illnesses among the elderly during the coldest 8 weeks.',
+      cats: ['Local Community', 'Disabled'], bens: [{ t: 'Elders', pct: 60, q: 1200 }, { t: 'Widows', pct: 25, q: 500 }, { t: 'Disabled', pct: 15, q: 300 }], families: 2000, male: 900, female: 1100, children: 0,
+      locations: [{ v: 'Palong Khali, Ukhiya', gps: '21.2105, 92.1450', date: '2026-12-10', n: 800 }, { v: 'Whykong, Teknaf', gps: '21.0601, 92.1680', date: '2026-12-12', n: 700 }, { v: 'Jaliapalong, Ukhiya', gps: '21.2950, 92.0610', date: '2026-12-14', n: 500 }],
+      plan: [{ s: 'Beneficiary selection with the Union Parishad', from: '2026-11-20', to: '2026-11-30', e: 'Lists signed by the UP chairman' }, { s: 'Procurement (3 quotations)', from: '2026-11-25', to: '2026-12-05', e: '' }, { s: 'Distribution in 3 unions', from: '2026-12-10', to: '2026-12-14', e: 'Token system, fingerprint on list' }, { s: 'Feedback report and PCR', from: '2026-12-15', to: '2026-12-28', e: '' }],
+      currency: 'USD', rate: 122.5,
+      budget: [{ i: 'Blanket (double)', c: 'Direct', u: 9.5, q: 2000 }, { i: 'Shawl', c: 'Direct', u: 3.2, q: 2000 }, { i: 'Truck rent (3 unions)', c: 'Logistic', u: 120, q: 6 }, { i: 'Volunteers and printing', c: 'Admin', u: 480, q: 1 }],
+      docs: { quotes: true, photos: true, design: false, boq: false, reg: false, accounts: false, trustees: false, bank: false },
+      prepared: { n: 'Shahadat Hossain', p: 'Welfare Coordinator', d: '2026-11-02' } },
+      history: [['2026-11-02', 'Project created', 'Shahadat Hossain'], ['2026-11-03', 'Submitted for approval', 'Shahadat Hossain']] },
+    { id: 'PRJ-2026-054', name: 'Scholarship for CBIU / IIUC Students', program: 'PRG-03', camps: ['CBIU, Cox\'s Bazar', 'IIUC, Chattogram'], budget: 2660700, spent: 0, status: 'Deferred', progress: 0, start: '2027-01-01', end: '2027-12-31', manager: 'Nusrat Jahan', beneficiaries: 0, target: 40, risk: 'Low',
+      ppf: { country: 'Bangladesh', region: 'Cox\'s Bazar', type: 'Education',
+      need: 'Students from poor families in Ukhiya drop out of university because of fees.', pressing: 'Semester fees and books.', aid: 'Monthly scholarship for 40 students for 12 months.', improve: 'Students finish their degree.',
+      cats: ['Students'], bens: [{ t: 'Students', pct: 100, q: 40 }], families: 40, male: 22, female: 18, children: 0,
+      locations: [{ v: 'CBIU, Cox\'s Bazar', gps: '21.4272, 92.0058', date: '2027-01-15', n: 25 }, { v: 'IIUC, Chattogram', gps: '22.4950, 91.7190', date: '2027-01-15', n: 15 }],
+      plan: [{ s: 'Interview and selection', from: '2026-12-01', to: '2026-12-20', e: '' }, { s: 'Monthly payment', from: '2027-01-15', to: '2027-12-15', e: '' }],
+      currency: 'USD', rate: 122.5,
+      budget: [{ i: 'Scholarship (40 x 12 months)', c: 'Direct', u: 45, q: 480 }, { i: 'Bank charges', c: 'Admin', u: 120, q: 1 }],
+      docs: { quotes: false, photos: false, design: false, boq: false, reg: true, accounts: true, trustees: false, bank: true },
+      prepared: { n: 'Nusrat Jahan', p: 'Education Coordinator', d: '2026-10-10' } },
+      history: [['2026-10-10', 'Project created', 'Nusrat Jahan'], ['2026-10-12', 'Submitted for approval', 'Nusrat Jahan'], ['2026-10-14', 'Approved by Program Coordinator', 'Rafiqul Islam'], ['2026-10-16', 'Deferred by Management: defer to the 2027 budget cycle', 'Afzalur Rahman']] },
+    { id: 'PRJ-2026-014', name: 'Ramadan Food Basket Distribution', program: 'PRG-01', camps: ['Camp 4', 'Camp 8E', 'Camp 13'], budget: 18500000, spent: 15900000, status: 'Ongoing', progress: 82, start: '2026-02-15', end: '2026-12-31', manager: 'Rafiqul Islam', beneficiaries: 12400, target: 15000, risk: 'Low' },
+    { id: 'PRJ-2026-021', name: 'Tube-well & Latrine Rehabilitation', program: 'PRG-02', camps: ['Camp 15', 'Camp 26'], budget: 11200000, spent: 5200000, status: 'Ongoing', progress: 46, start: '2026-04-01', end: '2027-03-31', manager: 'Kamal Hossain', beneficiaries: 6800, target: 9000, risk: 'Medium' },
+    { id: 'PRJ-2026-027', name: 'Qurbani Meat Distribution', program: 'PRG-01', camps: ['Camp 1W', 'Camp 4', 'Camp 15'], budget: 14000000, spent: 11900000, status: 'Completed', progress: 100, start: '2026-05-20', end: '2026-07-15', manager: 'Rafiqul Islam', beneficiaries: 21000, target: 20000, risk: 'Low' },
+    { id: 'PRJ-2026-033', name: 'Learning Centre Support', program: 'PRG-03', camps: ['Camp 8E'], budget: 7400000, spent: 4900000, status: 'Ongoing', progress: 64, start: '2026-01-10', end: '2026-12-20', manager: 'Nusrat Jahan', beneficiaries: 1850, target: 2000, risk: 'Low' },
+    { id: 'PRJ-2026-038', name: 'Winter Blanket & Kit Distribution', program: 'PRG-04', camps: ['Camp 13', 'Camp 26'], budget: 9800000, spent: 8900000, status: 'Ongoing', progress: 71, start: '2026-10-01', end: '2027-01-31', manager: 'Emre Kaya', beneficiaries: 5300, target: 8000, risk: 'High' },
+    { id: 'PRJ-2026-041', name: 'Child-Friendly Space Expansion', program: 'PRG-03', camps: ['Camp 1W'], budget: 5000000, spent: 0, status: 'Pending approval', progress: 0, start: '2026-12-01', end: '2027-11-30', manager: 'Nusrat Jahan', beneficiaries: 0, target: 1200, risk: 'Low',
+      history: [['2026-11-01', 'Project created', 'Nusrat Jahan'], ['2026-11-02', 'Submitted for approval', 'Nusrat Jahan'], ['2026-11-03', 'Approved by Program Coordinator', 'Rafiqul Islam']] },
+    { id: 'PRJ-2026-044', name: 'Nutrition Screening for Under-5', program: 'PRG-04', camps: ['Camp 4', 'Camp 15'], budget: 10000000, spent: 0, status: 'Draft', progress: 0, start: '2027-01-01', end: '2027-12-31', manager: 'Rafiqul Islam', beneficiaries: 0, target: 4500, risk: 'Medium' },
+    { id: 'PRJ-2026-019', name: 'Water Network Extension', program: 'PRG-02', camps: ['Camp 13'], budget: 7400000, spent: 3900000, status: 'On hold', progress: 38, start: '2026-03-01', end: '2026-12-31', manager: 'Kamal Hossain', beneficiaries: 2100, target: 6000, risk: 'High' },
+    { id: 'PRJ-2026-047', name: 'Mosque & Madrasah Repair (Camp 15, Teknaf)', program: 'PRG-05', camps: ['Camp 15', 'Teknaf'], budget: 6198500, spent: 2100000, status: 'Ongoing', progress: 35, start: '2026-09-01', end: '2027-02-28', manager: 'Mawlana Abdul Karim', beneficiaries: 3400, target: 9000, risk: 'Medium',
+      ppf: { country: 'Bangladesh', region: 'Cox\'s Bazar', type: 'Construction',
+      need: 'Eight mosques and two madrasahs were damaged by landslides and the October storm.', pressing: 'Roof and wall repair before the monsoon.', aid: 'Repair of 10 buildings with CI sheet, cement and rod.', improve: 'Safe prayer and learning space for around 9,000 people.',
+      cats: ['Refugees', 'Local Community', 'Students'], bens: [{ t: 'Students', pct: 20, q: 1800 }, { t: 'Imams', pct: 1, q: 10 }, { t: 'Others', pct: 79, q: 7190 }], families: 1900, male: 4300, female: 3100, children: 1600,
+      locations: [{ v: 'Camp 15 (blocks C, D, F)', gps: '21.1690, 92.1530', date: '2026-09-15', n: 5200 }, { v: 'Teknaf Sadar', gps: '20.8640, 92.2980', date: '2026-10-20', n: 3800 }],
+      plan: [{ s: 'Camp permission (task)', from: '2026-08-01', to: '2026-08-31', e: 'TDF-RAD-20241124-001' }, { s: 'Repair works', from: '2026-09-01', to: '2027-02-15', e: '' }],
+      currency: 'USD', rate: 122.5,
+      budget: [{ i: 'Building materials', c: 'Direct', u: 38000, q: 1 }, { i: 'Labour', c: 'Direct', u: 9500, q: 1 }, { i: 'Transport', c: 'Logistic', u: 2100, q: 1 }, { i: 'Supervision', c: 'Admin', u: 1000, q: 1 }],
+      docs: { quotes: true, photos: true, design: true, boq: true, reg: false, accounts: false, trustees: false, bank: false },
+      prepared: { n: 'Mawlana Abdul Karim', p: 'Religious Affairs Coordinator', d: '2026-07-20' } },
+      hq: { status: 'Approved', date: '2026-08-20', ref: 'TDV-HQ-2026-3318' },
+      history: [['2026-07-20', 'Project created', 'Mawlana Abdul Karim'], ['2026-07-22', 'Submitted for approval', 'Mawlana Abdul Karim'], ['2026-07-23', 'Approved by Program Coordinator', 'Rafiqul Islam'], ['2026-07-25', 'Approved by Management', 'Afzalur Rahman'], ['2026-07-25', 'Sent to HQ (TDF-RAD-20260725-001)', 'Afzalur Rahman'], ['2026-08-20', 'HQ approved (TDV-HQ-2026-3318). Project is Ongoing', 'Afzalur Rahman']] },
+    { id: 'PRJ-2026-052', name: 'Imam & Muezzin Honorarium 2026', program: 'PRG-05', camps: ['All camps'], budget: 2880000, spent: 2200000, status: 'Ongoing', progress: 83, start: '2026-01-01', end: '2026-12-31', manager: 'Mawlana Abdul Karim', beneficiaries: 12, target: 12, risk: 'Low' },
+    { id: 'PRJ-2026-049', name: 'Soap Training Center', program: 'PRG-06', camps: ['Ukhiya'], budget: 3600000, spent: 1450000, status: 'Ongoing', progress: 40, start: '2026-07-01', end: '2027-06-30', manager: 'Rokeya Begum', beneficiaries: 64, target: 120, risk: 'Low' }
   ],
 
   activities: [
@@ -54,17 +89,17 @@ window.SEED = {
     { id: 'APR-1154', type: 'Advance', adv: 'ADV-2026-008', title: 'ADV-2026-008: EDU monthly expenses, November 2026', project: '-', requester: 'Nusrat Jahan', amount: 2415000, date: '2026-10-12', chain: ['Finance Manager', 'Management', 'HQ Approval'], step: 2, status: 'Rejected', budgetLine: 'Education running costs', docs: ['BD-EDU-20261012-001.pdf'], priority: 'Normal', remark: 'HQ: scholarship payments move to the 2027 budget. Send regular costs only.', log: [['Finance Manager', 'Farhana Yasmin', '2026-10-12'], ['Management', 'Afzalur Rahman', '2026-10-13']] },
     { id: 'APR-1190', type: 'Requisition', req: 'REQ-2026-0041', title: 'REQ-2026-0041: Teaching materials for Learning Centre 3', project: 'PRJ-2026-033', requester: 'Abdul Hamid', amount: 0, date: '2026-11-06', chain: ['Coordinator / Asst. Coordinator', 'Program Coordinator', 'Management'], step: 1, status: 'Pending', budgetLine: 'Education materials', docs: [], priority: 'Normal', log: [['Coordinator / Asst. Coordinator', 'Nusrat Jahan', '2026-11-07']] },
     { id: 'APR-1189', type: 'Requisition', req: 'REQ-2026-0040', title: 'REQ-2026-0040: Repair materials for Camp 15 mosque roof', project: 'PRJ-2026-047', requester: 'Engr. Tariqul Alam', amount: 0, date: '2026-11-04', chain: ['Operation Coordinator', 'Management'], step: 1, status: 'Pending', budgetLine: 'Building materials', docs: ['RRRC-permission.pdf'], priority: 'High', log: [['Operation Coordinator', 'Hasan Mahmud', '2026-11-05']] },
-    { id: 'APR-1188', type: 'Proposal', ppf: 'PPF-2026-019', title: 'PPF-2026-019: Winter Support for Host Community Elders', project: '-', requester: 'Cox\'s Bazar Islamic Welfare Society', amount: 3346960, date: '2026-11-03', chain: ['Program Coordinator', 'Management', 'HQ Approval'], step: 0, status: 'Pending', budgetLine: 'USD 27,322 (project proposal)', docs: ['PPF-2026-019.pdf', 'Quotation-1.pdf', 'Quotation-2.pdf', 'Quotation-3.pdf'], priority: 'High' },
+    { id: 'APR-1188', type: 'Project', title: 'New project: Winter Support for Host Community Elders', project: 'PRJ-2026-053', requester: 'Shahadat Hossain', amount: 3258500, date: '2026-11-03', chain: ['Program Coordinator', 'Management'], step: 0, status: 'Pending', budgetLine: 'USD 26,600 (project budget)', docs: ['PRJ-2026-053-PPF.pdf', 'Quotation-1.pdf', 'Quotation-2.pdf', 'Quotation-3.pdf'], priority: 'High' },
     { id: 'APR-1186', type: 'Requisition', req: 'REQ-2026-0038', title: 'REQ-2026-0038: Holy Qur\'an and prayer mats for 12 mosques', project: 'PRJ-2026-047', requester: 'Mawlana Abdul Karim', amount: 0, date: '2026-10-28', chain: ['Program Coordinator', 'Management'], step: 2, status: 'Approved', budgetLine: 'Religious materials', docs: [], priority: 'Normal', log: [['Program Coordinator', 'Rafiqul Islam', '2026-10-29'], ['Management', 'Afzalur Rahman', '2026-10-30']] },
     { id: 'APR-1185', type: 'Requisition', req: 'REQ-2026-0036', title: 'REQ-2026-0036: Blankets for widows and elders', project: 'PRJ-2026-038', requester: 'Shahadat Hossain', amount: 0, date: '2026-10-25', chain: ['Operation Coordinator', 'Management'], step: 0, status: 'Pending', budgetLine: 'NFI', docs: ['UP-list.xlsx'], priority: 'Normal' },
     { id: 'APR-1184', type: 'Requisition', req: 'REQ-2026-0033', title: 'REQ-2026-0033: Raw materials for Soap Training Center', project: 'PRJ-2026-049', requester: 'Jesmin Ara', amount: 0, date: '2026-10-20', chain: ['Multipurpose Center Coordinator', 'Program Coordinator', 'Management'], step: 1, status: 'Returned', budgetLine: 'Training materials', docs: [], priority: 'Normal', remark: 'Please split coconut oil by supplier and add the trainee list.' },
-    { id: 'APR-1172', type: 'Proposal', ppf: 'PPF-2026-017', title: 'PPF-2026-017: Mosque & Madrasah Repair, Camp 15 and Teknaf', project: 'PRJ-2026-047', requester: 'Teknaf Rural Development Organisation', amount: 6260000, date: '2026-07-22', chain: ['Program Coordinator', 'Management', 'HQ Approval'], step: 3, status: 'Approved', budgetLine: 'USD 50,600', docs: ['PPF-2026-017.pdf', 'BOQ.xlsx', 'Architect-design.pdf'], priority: 'Normal' },
-    { id: 'APR-1166', type: 'Proposal', ppf: 'PPF-2026-015', title: 'PPF-2026-015: Scholarship for CBIU / IIUC students', project: '-', requester: 'Ukhiya Education Trust', amount: 2660000, date: '2026-10-12', chain: ['Program Coordinator', 'Management', 'HQ Approval'], step: 2, status: 'Deferred', budgetLine: 'USD 21,720', docs: ['PPF-2026-015.pdf'], priority: 'Normal', remark: 'Defer to the 2027 budget cycle. Re-submit in January with the trustee list.' },
+    { id: 'APR-1172', type: 'Project', title: 'New project: Mosque & Madrasah Repair (Camp 15, Teknaf)', project: 'PRJ-2026-047', requester: 'Mawlana Abdul Karim', amount: 6198500, date: '2026-07-22', chain: ['Program Coordinator', 'Management'], step: 2, status: 'Approved', budgetLine: 'USD 50,600 (project budget)', docs: ['PRJ-2026-047-PPF.pdf', 'BOQ.xlsx', 'Architect-design.pdf'], priority: 'Normal', log: [['Program Coordinator', 'Rafiqul Islam', '2026-07-23'], ['Management', 'Afzalur Rahman', '2026-07-25']] },
+    { id: 'APR-1166', type: 'Project', title: 'New project: Scholarship for CBIU / IIUC Students', project: 'PRJ-2026-054', requester: 'Nusrat Jahan', amount: 2660700, date: '2026-10-12', chain: ['Program Coordinator', 'Management'], step: 1, status: 'Deferred', budgetLine: 'USD 21,720 (project budget)', docs: ['PRJ-2026-054-PPF.pdf'], priority: 'Normal', remark: 'Defer to the 2027 budget cycle. Re-submit in January with the updated student list.', log: [['Program Coordinator', 'Rafiqul Islam', '2026-10-14']] },
     { id: 'APR-1182', type: 'Purchase', title: 'PR-0457: 3,000 food baskets (lot 3)', project: 'PRJ-2026-014', requester: 'Tanvir Ahmed', amount: 4650000, date: '2026-11-06', chain: ['Program Coordinator', 'Finance Manager', 'Management', 'HQ Approval'], step: 0, status: 'Pending', budgetLine: 'Food items - 4,850,000 available', docs: ['PR-0457.pdf', 'Quotation-comparison.xlsx'], priority: 'High' },
     { id: 'APR-1179', type: 'Leave', title: 'Annual leave, 5 days (12-16 Nov)', project: '-', requester: 'Sabina Akter', amount: 0, date: '2026-11-05', chain: ['Program Coordinator', 'HR Manager'], step: 0, status: 'Pending', budgetLine: 'Leave balance: 11 days', docs: [], priority: 'Normal' },
     { id: 'APR-1176', type: 'Activity', title: 'Distribution round 3 plan - Camp 13', project: 'PRJ-2026-014', requester: 'Nadia Rahman', amount: 0, date: '2026-11-05', chain: ['Program Coordinator', 'RRRC / CiC'], step: 0, status: 'Pending', budgetLine: '-', docs: ['Distribution-plan-R3.pdf', 'Beneficiary-list-C13.xlsx'], priority: 'High' },
     { id: 'APR-1171', type: 'Payment', title: 'Payment to Karnaphuli Traders (INV-2231)', project: 'PRJ-2026-038', requester: 'Farhana Yasmin', amount: 2180000, date: '2026-11-04', chain: ['Program Coordinator', 'Finance Manager', 'Management'], step: 1, status: 'Pending', budgetLine: 'NFI - 2,600,000 available', docs: ['INV-2231.pdf', 'GRN-0912.pdf'], priority: 'Normal' },
-    { id: 'APR-1168', type: 'Project', title: 'New project: Child-Friendly Space Expansion', project: 'PRJ-2026-041', requester: 'Nusrat Jahan', amount: 5000000, date: '2026-11-02', chain: ['Program Manager', 'Management', 'HQ Approval', 'RRRC / CiC'], step: 2, status: 'Pending', budgetLine: 'Program PRG-03 envelope', docs: ['Concept-note.pdf', 'Budget-CFS.xlsx', 'Logframe.pdf'], priority: 'Normal' },
+    { id: 'APR-1168', type: 'Project', title: 'New project: Child-Friendly Space Expansion', project: 'PRJ-2026-041', requester: 'Nusrat Jahan', amount: 5000000, date: '2026-11-02', chain: ['Program Coordinator', 'Management'], step: 1, status: 'Pending', budgetLine: 'Program PRG-03 envelope', docs: ['PRJ-2026-041-PPF.pdf', 'Budget-CFS.xlsx', 'Logframe.pdf'], priority: 'Normal', log: [['Program Coordinator', 'Rafiqul Islam', '2026-11-03']] },
     { id: 'APR-1163', type: 'Budget', title: 'Budget revision: Water Network Extension', project: 'PRJ-2026-019', requester: 'Kamal Hossain', amount: 850000, date: '2026-10-30', chain: ['Finance Manager', 'Management', 'HQ Approval'], step: 1, status: 'Pending', budgetLine: 'Reallocation from Construction to Materials', docs: ['Budget-revision-v2.xlsx'], priority: 'Normal' },
     { id: 'APR-1159', type: 'Recruitment', title: 'Hire 2 Field Facilitators (CFS)', project: 'PRJ-2026-041', requester: 'Nusrat Jahan', amount: 720000, date: '2026-10-28', chain: ['HR Manager', 'Management'], step: 1, status: 'Pending', budgetLine: 'Staff cost - 12 months', docs: ['JD-Field-Facilitator.pdf'], priority: 'Normal' },
     { id: 'APR-1150', type: 'Purchase', title: 'PR-0449: Hygiene kits 1,500 pcs', project: 'PRJ-2026-021', requester: 'Kamal Hossain', amount: 1950000, date: '2026-10-22', chain: ['Program Coordinator', 'Finance Manager', 'Management'], step: 3, status: 'Approved', budgetLine: 'Hygiene items', docs: ['PR-0449.pdf'], priority: 'Normal' },
@@ -76,7 +111,7 @@ window.SEED = {
   tasks: [
     { id: 'T-301', title: 'Finalize Camp 13 beneficiary list', project: 'PRJ-2026-014', owner: 'Sabina Akter', due: '2026-11-12', col: 'In progress', pri: 'High' },
     { id: 'T-302', title: 'Collect 3 quotations for food baskets', project: 'PRJ-2026-014', owner: 'Tanvir Ahmed', due: '2026-11-08', col: 'Review', pri: 'High' },
-    { id: 'T-303', title: 'Prepare October donor report', project: 'PRJ-2026-014', owner: 'Nadia Rahman', due: '2026-11-15', col: 'To do', pri: 'Normal' },
+    { id: 'T-303', title: 'Prepare October progress report', project: 'PRJ-2026-014', owner: 'Nadia Rahman', due: '2026-11-15', col: 'To do', pri: 'Normal' },
     { id: 'T-304', title: 'Inspect blanket samples from supplier', project: 'PRJ-2026-038', owner: 'Emre Kaya', due: '2026-11-02', col: 'In progress', pri: 'High' },
     { id: 'T-305', title: 'Book trucks for Camp 26 distribution', project: 'PRJ-2026-038', owner: 'Rafiqul Islam', due: '2026-11-20', col: 'To do', pri: 'Normal' },
     { id: 'T-306', title: 'Tube-well water quality test (batch 1)', project: 'PRJ-2026-021', owner: 'Kamal Hossain', due: '2026-10-28', col: 'Done', pri: 'Normal' },
@@ -160,12 +195,12 @@ window.SEED = {
   ],
 
   vouchers: [
-    { id: 'PV-2026-1184', date: '2026-11-05', desc: 'Bay Agro Foods - INV-2198', project: 'PRJ-2026-014', donor: 'Ramadan Appeal 2026', account: '5110 Food items', debit: 3255000, credit: 0 },
-    { id: 'RV-2026-0211', date: '2026-11-03', desc: 'Fund transfer from TDV HQ', project: '-', donor: 'TDV HQ Türkiye', account: '1120 Bank - EBL', debit: 0, credit: 15000000 },
-    { id: 'PV-2026-1179', date: '2026-11-02', desc: 'October salaries (CXB)', project: 'Multiple', donor: 'Multiple', account: '6100 Staff cost', debit: 2860000, credit: 0 },
-    { id: 'PV-2026-1172', date: '2026-10-30', desc: 'Teknaf Hardware - pipes', project: 'PRJ-2026-021', donor: 'TDV HQ Türkiye', account: '5310 WASH materials', debit: 870000, credit: 0 },
-    { id: 'JV-2026-0098', date: '2026-10-29', desc: 'Budget reallocation - Water network', project: 'PRJ-2026-019', donor: 'TDV HQ Türkiye', account: '5320 Construction', debit: 0, credit: 450000 },
-    { id: 'PV-2026-1166', date: '2026-10-27', desc: 'Truck rent - Camp 8E distribution', project: 'PRJ-2026-014', donor: 'Ramadan Appeal 2026', account: '5510 Transport', debit: 148000, credit: 0 }
+    { id: 'PV-2026-1184', date: '2026-11-05', desc: 'Bay Agro Foods - INV-2198', project: 'PRJ-2026-014', account: '5110 Food items', debit: 3255000, credit: 0 },
+    { id: 'RV-2026-0211', date: '2026-11-03', desc: 'Fund transfer from TDV HQ', project: '-', account: '1120 Bank - EBL', debit: 0, credit: 15000000 },
+    { id: 'PV-2026-1179', date: '2026-11-02', desc: 'October salaries (CXB)', project: 'Multiple', account: '6100 Staff cost', debit: 2860000, credit: 0 },
+    { id: 'PV-2026-1172', date: '2026-10-30', desc: 'Teknaf Hardware - pipes', project: 'PRJ-2026-021', account: '5310 WASH materials', debit: 870000, credit: 0 },
+    { id: 'JV-2026-0098', date: '2026-10-29', desc: 'Budget reallocation - Water network', project: 'PRJ-2026-019', account: '5320 Construction', debit: 0, credit: 450000 },
+    { id: 'PV-2026-1166', date: '2026-10-27', desc: 'Truck rent - Camp 8E distribution', project: 'PRJ-2026-014', account: '5510 Transport', debit: 148000, credit: 0 }
   ],
 
   accounts: [
@@ -217,7 +252,7 @@ window.SEED = {
 
   announcements: [
     { title: 'Cyclone preparedness: signal 3 expected on Monday', type: 'Emergency', audience: 'All field staff', date: '2026-11-07', channel: 'SMS + In-app' },
-    { title: 'October donor reports due 15 November', type: 'Deadline', audience: 'Project coordinators', date: '2026-11-05', channel: 'Email + In-app' },
+    { title: 'October progress reports due 15 November', type: 'Deadline', audience: 'Project coordinators', date: '2026-11-05', channel: 'Email + In-app' },
     { title: 'New leave policy effective 1 December', type: 'Notice', audience: 'All staff', date: '2026-11-01', channel: 'In-app' },
     { title: 'Camp 13 distribution moved to 18 Nov', type: 'Announcement', audience: 'Camp 13 team', date: '2026-10-31', channel: 'SMS' }
   ],
@@ -270,8 +305,7 @@ window.SEED = {
     { name: 'Requisition - Multipurpose', steps: ['Multipurpose Center Coordinator', 'Program Coordinator', 'Management'], form: 'Requested by Supervisor' },
     { name: 'Purchase request (up to 1,000,000 BDT)', steps: ['Program Coordinator', 'Finance Manager', 'Management'] },
     { name: 'Purchase request (above 1,000,000 BDT)', steps: ['Program Coordinator', 'Finance Manager', 'Management', 'HQ Approval'] },
-    { name: 'Project proposal (PPF)', steps: ['Program Coordinator', 'Management', 'HQ Approval'] },
-    { name: 'New project', steps: ['Program Coordinator', 'Management', 'HQ Approval', 'RRRC / CiC'] },
+    { name: 'New project', steps: ['Program Coordinator', 'Management'] },
     { name: 'Advance request (monthly expenses)', steps: ['Finance Manager', 'Management', 'HQ Approval'] },
     { name: 'Leave', steps: ['Program Coordinator', 'HR Manager'] },
     { name: 'Payment request', steps: ['Program Coordinator', 'Finance Manager', 'Management'] },
@@ -281,16 +315,16 @@ window.SEED = {
   ],
 
   roles: ['Admin (Management)', 'Moderator (Coordinator)', 'Finance Manager', 'Department Coordinator', 'Civil Engineer', 'Headteacher / Supervisor', 'Store Keeper', 'M&E Officer'],
-  permModules: ['Projects', 'Project proposals', 'Approvals', 'Requisitions', 'Tasks', 'HR & Staff', 'Payroll', 'Procurement', 'Inventory', 'Payment receipts (Form 250)', 'Finance', 'Document register', 'Documents', 'Field', 'Reports', 'Users & Roles', 'Settings'],
+  permModules: ['Projects', 'Approvals', 'Requisitions', 'Tasks', 'HR & Staff', 'Payroll', 'Procurement', 'Inventory', 'Payment receipts (Form 250)', 'Finance', 'Document register', 'Documents', 'Field', 'Reports', 'Users & Roles', 'Settings'],
   perms: {
-    'Admin (Management)': [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
-    'Moderator (Coordinator)':  [1,1,1,1,1,1,0,1,1,1,0,1,1,1,1,0,0],
-    'Finance Manager':          [1,0,1,0,1,0,1,1,0,1,1,1,1,0,1,0,0],
-    'Department Coordinator':   [1,0,1,1,1,0,0,0,1,1,0,1,1,1,1,0,0],
-    'Civil Engineer':           [1,0,0,1,1,0,0,0,0,0,0,0,1,1,0,0,0],
-    'Headteacher / Supervisor': [0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    'Store Keeper':             [0,0,0,1,1,0,0,1,1,0,0,0,1,0,0,0,0],
-    'M&E Officer':              [1,0,0,0,1,0,0,0,0,0,0,0,1,1,1,0,0]
+    'Admin (Management)': [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+    'Moderator (Coordinator)':  [1,1,1,1,1,0,1,1,1,0,1,1,1,1,0,0],
+    'Finance Manager':          [1,1,0,1,0,1,1,0,1,1,1,1,0,1,0,0],
+    'Department Coordinator':   [1,1,1,1,0,0,0,1,1,0,1,1,1,1,0,0],
+    'Civil Engineer':           [1,0,1,1,0,0,0,0,0,0,0,1,1,0,0,0],
+    'Headteacher / Supervisor': [0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    'Store Keeper':             [0,0,1,1,0,0,1,1,0,0,0,1,0,0,0,0],
+    'M&E Officer':              [1,0,0,1,0,0,0,0,0,0,0,1,1,1,0,0]
   },
 
   departments: [
@@ -335,46 +369,6 @@ window.SEED = {
     { id: 'REQ-2026-0033', cat: 'Multipurpose', date: '2026-10-20', subject: 'Raw materials for Soap Training Center batch 4', reason: 'Batch 4 has 24 trainees from 6 November.', requester: 'Jesmin Ara', reqTitle: 'Supervisor, Soap Training Center', project: 'PRJ-2026-049', apr: 'APR-1184', items: [{ p: 'Caustic soda', q: '50 kg', r: '' }, { p: 'Coconut oil', q: '120 litre', r: '' }, { p: 'Soap moulds', q: '24 pcs', r: 'One per trainee' }] }
   ],
 
-  partners: [
-    { id: 'PTN-007', name: 'Cox\'s Bazar Islamic Welfare Society', legal: 'NGO registered with NGO Affairs Bureau', reg: 'NGOAB-2871', contact: 'Md. Harun', phone: '+880 1700-000111', email: 'info@cbiws.example', address: 'Jhautala, Cox\'s Bazar', first: false },
-    { id: 'PTN-011', name: 'Ukhiya Education Trust', legal: 'Trust registered with the Sub-Registrar', reg: 'TR-UKH-0442', contact: 'Rashida Begum', phone: '+880 1800-000222', email: 'contact@uet.example', address: 'Kutupalong, Ukhiya', first: true },
-    { id: 'PTN-014', name: 'Teknaf Rural Development Organisation', legal: 'NGO registered with the Department of Social Services', reg: 'DSS-CXB-1190', contact: 'Abu Taher', phone: '+880 1900-000333', email: 'trdo@trdo.example', address: 'Teknaf Sadar', first: false }
-  ],
-
-  proposals: [
-    { id: 'PPF-2026-019', partner: 'PTN-007', country: 'Bangladesh', region: 'Cox\'s Bazar', name: 'Winter Support for Host Community Elders', type: 'Emergency / Relief', apr: 'APR-1188',
-      need: 'Night temperature in Ukhiya and Teknaf drops to 9°C in January. Elderly people and widows in host communities next to the camps have no warm bedding.',
-      pressing: 'Blankets and warm clothes for people over 60, widows and people with disabilities.', aid: '2,000 double blankets and 2,000 shawls, one each per household, distributed with Union Parishad lists.', improve: 'Fewer cold-related illnesses among the elderly during the coldest 8 weeks.',
-      cats: ['Local Community', 'Disabled'], bens: [{ t: 'Elders', pct: 60, q: 1200 }, { t: 'Widows', pct: 25, q: 500 }, { t: 'Disabled', pct: 15, q: 300 }], families: 2000, male: 900, female: 1100, children: 0,
-      locations: [{ v: 'Palong Khali, Ukhiya', gps: '21.2105, 92.1450', date: '2026-12-10', n: 800 }, { v: 'Whykong, Teknaf', gps: '21.0601, 92.1680', date: '2026-12-12', n: 700 }, { v: 'Jaliapalong, Ukhiya', gps: '21.2950, 92.0610', date: '2026-12-14', n: 500 }],
-      plan: [{ s: 'Beneficiary selection with the Union Parishad', from: '2026-11-20', to: '2026-11-30', e: 'Lists signed by the UP chairman' }, { s: 'Procurement (3 quotations)', from: '2026-11-25', to: '2026-12-05', e: '' }, { s: 'Distribution in 3 unions', from: '2026-12-10', to: '2026-12-14', e: 'Token system, fingerprint on list' }, { s: 'Feedback report and PCR', from: '2026-12-15', to: '2026-12-28', e: '' }],
-      start: '2026-11-20', end: '2026-12-14', currency: 'USD', rate: 122.5,
-      budget: [{ i: 'Blanket (double)', c: 'Direct', u: 9.5, q: 2000 }, { i: 'Shawl', c: 'Direct', u: 3.2, q: 2000 }, { i: 'Truck rent (3 unions)', c: 'Logistic', u: 120, q: 6 }, { i: 'Volunteers and printing', c: 'Admin', u: 480, q: 1 }],
-      docs: { quotes: true, photos: true, design: false, boq: false, reg: false, accounts: false, trustees: false, bank: false },
-      deliver: { ack: true, pcr: true, fin: true, inv: true, media: true, benlist: true },
-      signers: [{ n: 'Md. Harun', p: 'Executive Director', d: '2026-11-02' }], received: '2026-11-03' },
-    { id: 'PPF-2026-017', partner: 'PTN-014', country: 'Bangladesh', region: 'Cox\'s Bazar', name: 'Mosque & Madrasah Repair, Camp 15 and Teknaf', type: 'Construction', apr: 'APR-1172', project: 'PRJ-2026-047',
-      need: 'Eight mosques and two madrasahs were damaged by landslides and the October storm.', pressing: 'Roof and wall repair before the monsoon.', aid: 'Repair of 10 buildings with CI sheet, cement and rod.', improve: 'Safe prayer and learning space for around 9,000 people.',
-      cats: ['Refugees', 'Local Community', 'Students'], bens: [{ t: 'Students', pct: 20, q: 1800 }, { t: 'Imams', pct: 1, q: 10 }, { t: 'Others', pct: 79, q: 7190 }], families: 1900, male: 4300, female: 3100, children: 1600,
-      locations: [{ v: 'Camp 15 (blocks C, D, F)', gps: '21.1690, 92.1530', date: '2026-09-15', n: 5200 }, { v: 'Teknaf Sadar', gps: '20.8640, 92.2980', date: '2026-10-20', n: 3800 }],
-      plan: [{ s: 'RRRC permission', from: '2026-08-01', to: '2026-08-31', e: 'TDF-RAD-20241124-001' }, { s: 'Repair works', from: '2026-09-01', to: '2027-02-15', e: '' }],
-      start: '2026-09-01', end: '2027-02-28', currency: 'USD', rate: 122.5,
-      budget: [{ i: 'Building materials', c: 'Direct', u: 38000, q: 1 }, { i: 'Labour', c: 'Direct', u: 9500, q: 1 }, { i: 'Transport', c: 'Logistic', u: 2100, q: 1 }, { i: 'Supervision', c: 'Admin', u: 1000, q: 1 }],
-      docs: { quotes: true, photos: true, design: true, boq: true, reg: false, accounts: false, trustees: false, bank: false },
-      deliver: { ack: true, pcr: true, fin: true, inv: true, media: true, benlist: false },
-      signers: [{ n: 'Abu Taher', p: 'Chairman', d: '2026-07-20' }], received: '2026-07-22' },
-    { id: 'PPF-2026-015', partner: 'PTN-011', country: 'Bangladesh', region: 'Cox\'s Bazar', name: 'Scholarship for CBIU / IIUC students', type: 'Education', apr: 'APR-1166',
-      need: 'Students from poor families in Ukhiya drop out of university because of fees.', pressing: 'Semester fees and books.', aid: 'Monthly scholarship for 40 students for 12 months.', improve: 'Students finish their degree.',
-      cats: ['Students'], bens: [{ t: 'Students', pct: 100, q: 40 }], families: 40, male: 22, female: 18, children: 0,
-      locations: [{ v: 'CBIU, Cox\'s Bazar', gps: '21.4272, 92.0058', date: '2027-01-15', n: 25 }, { v: 'IIUC, Chattogram', gps: '22.4950, 91.7190', date: '2027-01-15', n: 15 }],
-      plan: [{ s: 'Interview and selection', from: '2026-12-01', to: '2026-12-20', e: '' }, { s: 'Monthly payment', from: '2027-01-15', to: '2027-12-15', e: '' }],
-      start: '2027-01-01', end: '2027-12-31', currency: 'USD', rate: 122.5,
-      budget: [{ i: 'Scholarship (40 x 12 months)', c: 'Direct', u: 45, q: 480 }, { i: 'Bank charges', c: 'Admin', u: 120, q: 1 }],
-      docs: { quotes: false, photos: false, design: false, boq: false, reg: true, accounts: true, trustees: false, bank: true },
-      deliver: { ack: true, pcr: true, fin: true, inv: false, media: true, benlist: true },
-      signers: [{ n: 'Rashida Begum', p: 'Secretary', d: '2026-10-10' }], received: '2026-10-12' }
-  ],
-
   receipts: [
     { id: 'F250-2026-0112', date: '2026-11-08', project: 'PRJ-2026-052', items: [{ d: 'RRRC İmam Maaşı - Ekim 2026 (Imam honorarium, October 2026)', q: 1, u: 'Pc', p: 20000 }], org: 'RRRC Office', name: 'Abdul Kader', phone: '+880 1811-000000', addr: 'Motel Road, Cox\'s Bazar', staff1: 'Mawlana Abdul Karim', staff2: 'Afzalur Rahman', recurring: true, status: 'Signed' },
     { id: 'F250-2026-0109', date: '2026-11-05', project: 'PRJ-2026-014', items: [{ d: 'Day labour, loading 3,000 food baskets', q: 12, u: 'Pc', p: 900 }, { d: 'Drinking water for volunteers', q: 60, u: 'Lt', p: 25 }], org: '-', name: 'Nur Mohammad', phone: '+880 1555-000000', addr: 'Balukhali, Ukhiya', staff1: 'Tanvir Ahmed', staff2: 'Rafiqul Islam', recurring: false, status: 'Posted' },
@@ -402,11 +396,11 @@ window.SEED = {
     { id: 'ADV-2026-008', dept: 'EDU', month: '2026-11', date: '2026-10-12', lines: [['Scholarship payments (40 students)', 2400000], ['Bank charges', 15000]], apr: 'APR-1154', reg: 'BD-EDU-20261012-001', received: 0, other: 0 }
   ],
 
-  // Close-out packs (PPF Section 4 feedback list)
+  // Close-out packs (feedback list of the project PPF)
   closeouts: [
     { project: 'PRJ-2026-038', stage: 'Distribution Camp 13', delivered: '2026-11-04', paid: '2026-10-20', items: { ack: false, pcr: false, fin: false, inv: true, media: true, benlist: true } },
     { project: 'PRJ-2026-014', stage: 'Distribution round 2 (Camp 8E)', delivered: '2026-10-26', paid: '2026-10-01', items: { ack: true, pcr: false, fin: false, inv: true, media: true, benlist: true } },
-    { project: 'PRJ-2026-047', stage: 'Repair works (partner TRDO)', delivered: '2027-02-28', paid: '2026-09-05', items: { ack: true, pcr: false, fin: false, inv: false, media: false, benlist: false } },
+    { project: 'PRJ-2026-047', stage: 'Repair works', delivered: '2027-02-28', paid: '2026-09-05', items: { ack: true, pcr: false, fin: false, inv: false, media: false, benlist: false } },
     { project: 'PRJ-2026-027', stage: 'Whole project', delivered: '2026-07-15', paid: '2026-05-25', items: { ack: true, pcr: true, fin: true, inv: true, media: true, benlist: true }, submitted: '2026-07-28', reg: 'TDF-WFD-20260728-002' }
   ]
 };
