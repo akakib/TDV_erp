@@ -77,7 +77,7 @@ window.SEED = {
   distributions: [
     { id: 'DST-0311', project: 'PRJ-2026-014', camp: 'Camp 4', date: '2026-10-12', item: 'Food basket (25 kg)', qty: 2400, households: 2400, status: 'Completed' },
     { id: 'DST-0318', project: 'PRJ-2026-014', camp: 'Camp 8E', date: '2026-10-26', item: 'Food basket (25 kg)', qty: 2100, households: 2100, status: 'Completed' },
-    { id: 'DST-0324', project: 'PRJ-2026-014', camp: 'Camp 13', date: '2026-11-18', item: 'Food basket (25 kg)', qty: 3000, households: 3000, status: 'Scheduled' },
+    { id: 'DST-0324', project: 'PRJ-2026-014', camp: 'Camp 13', date: '2026-11-18', item: 'Food basket (25 kg)', qty: 3000, households: 3000, status: 'Pending approval', apr: 'APR-1176' },
     { id: 'DST-0326', project: 'PRJ-2026-038', camp: 'Camp 13', date: '2026-11-04', item: 'Winter kit + 2 blankets', qty: 1800, households: 1800, status: 'Completed' },
     { id: 'DST-0331', project: 'PRJ-2026-038', camp: 'Camp 26', date: '2026-11-25', item: 'Winter kit + 2 blankets', qty: 2700, households: 2700, status: 'Scheduled' }
   ],
@@ -97,7 +97,7 @@ window.SEED = {
     { id: 'APR-1166', type: 'Project', title: 'New project: Scholarship for CBIU / IIUC Students', project: 'PRJ-2026-054', requester: 'Nusrat Jahan', amount: 2660700, date: '2026-10-12', chain: ['Program Coordinator', 'Management'], step: 1, status: 'Deferred', budgetLine: 'USD 21,720 (project budget)', docs: ['PRJ-2026-054-PPF.pdf'], priority: 'Normal', remark: 'Defer to the 2027 budget cycle. Re-submit in January with the updated student list.', log: [['Program Coordinator', 'Rafiqul Islam', '2026-10-14']] },
     { id: 'APR-1182', type: 'Purchase', title: 'PR-0457: 3,000 food baskets (lot 3)', project: 'PRJ-2026-014', requester: 'Tanvir Ahmed', amount: 4650000, date: '2026-11-06', chain: ['Program Coordinator', 'Finance Manager', 'Management', 'HQ Approval'], step: 0, status: 'Pending', budgetLine: 'Food items - 4,850,000 available', docs: ['PR-0457.pdf', 'Quotation-comparison.xlsx'], priority: 'High' },
     { id: 'APR-1179', type: 'Leave', title: 'Annual leave, 5 days (12-16 Nov)', project: '-', requester: 'Sabina Akter', amount: 0, date: '2026-11-05', chain: ['Program Coordinator', 'HR Manager'], step: 0, status: 'Pending', budgetLine: 'Leave balance: 11 days', docs: [], priority: 'Normal' },
-    { id: 'APR-1176', type: 'Activity', title: 'Distribution round 3 plan - Camp 13', project: 'PRJ-2026-014', requester: 'Nadia Rahman', amount: 0, date: '2026-11-05', chain: ['Program Coordinator', 'RRRC / CiC'], step: 0, status: 'Pending', budgetLine: '-', docs: ['Distribution-plan-R3.pdf', 'Beneficiary-list-C13.xlsx'], priority: 'High' },
+    { id: 'APR-1176', type: 'Distribution', dist: 'DST-0324', title: 'DST-0324: Food basket (25 kg), Camp 13 (3,000 households)', project: 'PRJ-2026-014', requester: 'Nadia Rahman', amount: 0, date: '2026-11-05', chain: ['Program Coordinator', 'Management'], step: 1, status: 'Pending', budgetLine: '-', docs: ['Distribution-plan-R3.pdf', 'Beneficiary-list-C13.xlsx'], priority: 'High', log: [['Program Coordinator', 'Rafiqul Islam', '2026-11-06']] },
     { id: 'APR-1171', type: 'Payment', title: 'Payment to Karnaphuli Traders (INV-2231)', project: 'PRJ-2026-038', requester: 'Farhana Yasmin', amount: 2180000, date: '2026-11-04', chain: ['Program Coordinator', 'Finance Manager', 'Management'], step: 1, status: 'Pending', budgetLine: 'NFI - 2,600,000 available', docs: ['INV-2231.pdf', 'GRN-0912.pdf'], priority: 'Normal' },
     { id: 'APR-1168', type: 'Project', title: 'New project: Child-Friendly Space Expansion', project: 'PRJ-2026-041', requester: 'Nusrat Jahan', amount: 5000000, date: '2026-11-02', chain: ['Program Coordinator', 'Management'], step: 1, status: 'Pending', budgetLine: 'Program PRG-03 envelope', docs: ['PRJ-2026-041-PPF.pdf', 'Budget-CFS.xlsx', 'Logframe.pdf'], priority: 'Normal', log: [['Program Coordinator', 'Rafiqul Islam', '2026-11-03']] },
     { id: 'APR-1163', type: 'Budget', title: 'Budget revision: Water Network Extension', project: 'PRJ-2026-019', requester: 'Kamal Hossain', amount: 850000, date: '2026-10-30', chain: ['Finance Manager', 'Management', 'HQ Approval'], step: 1, status: 'Pending', budgetLine: 'Reallocation from Construction to Materials', docs: ['Budget-revision-v2.xlsx'], priority: 'Normal' },
@@ -116,6 +116,8 @@ window.SEED = {
     { id: 'T-305', title: 'Book trucks for Camp 26 distribution', project: 'PRJ-2026-038', owners: ['Rafiqul Islam'], by: 'Rafiqul Islam', at: '2026-11-01', due: '2026-11-20', col: 'To do', pri: 'Normal' },
     { id: 'T-306', title: 'Tube-well water quality test (batch 1)', project: 'PRJ-2026-021', owners: ['Kamal Hossain'], by: 'Rafiqul Islam', at: '2026-11-02', due: '2026-10-28', col: 'Done', pri: 'Normal' },
     { id: 'T-307', title: 'Teacher attendance review', project: 'PRJ-2026-033', owners: ['Nusrat Jahan'], by: 'Afzalur Rahman', at: '2026-11-03', due: '2026-11-10', col: 'To do', pri: 'Low' },
+    { id: 'T-309', title: 'CiC permission for DST-0324 (Camp 13)', type: 'CiC', project: 'PRJ-2026-014', owners: ['Sabina Akter'], by: 'Rafiqul Islam', at: '2026-11-05', due: '2026-11-15', col: 'Done', pri: 'High', files: ['CiC-permission-Camp13.pdf'], done: { by: 'Sabina Akter', at: '2026-11-07', note: 'Signed by the Camp-in-Charge' } },
+    { id: 'T-310', title: 'RRRC permission for DST-0324 (Camp 13)', type: 'RRRC', project: 'PRJ-2026-014', owners: ['Mawlana Abdul Karim'], by: 'Rafiqul Islam', at: '2026-11-05', due: '2026-11-15', col: 'In progress', pri: 'High' },
     { id: 'T-308', title: 'Upload distribution photos (Camp 8E)', project: 'PRJ-2026-014', owners: ['Sabina Akter'], by: 'Rafiqul Islam', at: '2026-11-04', due: '2026-10-30', col: 'Done', pri: 'Low' }
   ],
 
@@ -211,6 +213,7 @@ window.SEED = {
   ],
 
   documents: [
+    { id: 'DOC-552', name: 'CiC letter - Ramadan Food Basket Distribution', file: 'CiC-permission-Camp13.pdf', type: 'CiC letter', project: 'PRJ-2026-014', version: 'v1', owner: 'Sabina Akter', at: '2026-11-07', expiry: '-', access: 'Project team', task: 'T-309' },
     { id: 'DOC-551', name: 'FD-7 approval - Ramadan 2026', type: 'NGOAB permission', project: 'PRJ-2026-014', version: 'v2', owner: 'Farhana Yasmin', expiry: '2026-12-31', access: 'Management' },
     { id: 'DOC-548', name: 'RRRC project approval letter', type: 'Government', project: 'PRJ-2026-014', version: 'v1', owner: 'Rafiqul Islam', expiry: '2026-12-31', access: 'Project team' },
     { id: 'DOC-540', name: 'Framework agreement - Bay Agro Foods', type: 'Contract', project: '-', version: 'v3', owner: 'Tanvir Ahmed', expiry: '2026-11-30', access: 'Procurement' },
@@ -291,6 +294,7 @@ window.SEED = {
   ],
 
   notifications: [
+    { text: 'APR-1176: distribution DST-0324 is waiting for Management', time: '2 days ago', link: '#/approvals' },
     { text: 'PR-0457 is waiting for your approval', time: '10 min ago', link: '#/approvals' },
     { text: 'Stock of Food basket (25 kg) is below minimum', time: '1 h ago', link: '#/inventory' },
     { text: 'Vehicle fitness CXB-GA-1123 expires in 7 days', time: '3 h ago', link: '#/documents' },
@@ -309,7 +313,7 @@ window.SEED = {
     { name: 'Advance request (monthly expenses)', steps: ['Finance Manager', 'Management', 'HQ Approval'] },
     { name: 'Leave', steps: ['Program Coordinator', 'HR Manager'] },
     { name: 'Payment request', steps: ['Program Coordinator', 'Finance Manager', 'Management'] },
-    { name: 'Distribution / activity plan', steps: ['Program Coordinator', 'RRRC / CiC'] },
+    { name: 'Distribution plan', steps: ['Program Coordinator', 'Management'] },
     { name: 'Budget revision', steps: ['Finance Manager', 'Management', 'HQ Approval'] },
     { name: 'Recruitment', steps: ['HR Manager', 'Management'] }
   ],

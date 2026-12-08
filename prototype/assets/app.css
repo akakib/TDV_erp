@@ -436,3 +436,13 @@ table.t.rows td, table.t.rows th { padding: 6px 8px; vertical-align: middle; }
 .kassign { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding-top: 7px; border-top: 1px dashed var(--line); font-size: 11.5px; color: var(--ink-2); }
 .kassign span { flex: 1; min-width: 0; }
 .kassign .btn { padding: 2px 6px; }
+
+/* CiC / RRRC permission tasks */
+.kcard .tag.tt{display:inline-block;margin-bottom:6px;background:var(--brand-50);color:var(--brand-700, var(--brand));font-size:11px}
+.kfiles{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.kfiles span{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;padding:3px 7px;border-radius:6px;background:var(--ok-50, #e8f6ee);color:var(--ok)}
+.kfiles svg{width:12px;height:12px}
+.rec-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.rec-row:last-child{border-bottom:0}
+.rec-ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--line);color:var(--muted)}
+.rec-ic.ok{background:var(--ok);color:#fff}.rec-ic.wait{background:var(--warn);color:#fff}.rec-ic.none{background:var(--bad);color:#fff}

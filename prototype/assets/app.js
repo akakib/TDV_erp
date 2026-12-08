@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v7', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v8', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -302,9 +302,9 @@
     var t = tabs('apr', [['mine', 'Waiting for me', myQueue().length], ['Pending', 'All pending', all.filter(function (a) { return a.status === 'Pending'; }).length], ['Approved', 'Approved'], ['Returned', 'Returned'], ['Deferred', 'Deferred'], ['Rejected', 'Rejected']], 'mine');
     var type = ui.filter.aprType || '';
     var list = (t.cur === 'mine' ? myQueue() : all.filter(function (a) { return a.status === t.cur; })).filter(function (a) { return !type || a.type === type; });
-    var types = ['Requisition', 'Project', 'Advance', 'Purchase', 'Payment', 'Leave', 'Budget', 'Activity', 'Recruitment'];
-    var h = head('Approvals', 'One approval engine for department requisitions, new projects, purchases, payments and leave.', '', '');
-    h += '<div class="notice" style="margin-bottom:14px">' + ic('shield') + '<span>' + (isAdmin() ? 'As <b>Admin (Management)</b> you give the final “Approved by” signature and act for Finance, HQ and RRRC steps. “Checked by” and “Controlled by” steps belong to coordinators.' : 'As <b>Moderator (Coordinator)</b> you sign the “Checked by” and “Controlled by” steps of the department forms. After you, the request goes to Management.') + '</span></div>';
+    var types = ['Requisition', 'Project', 'Distribution', 'Advance', 'Purchase', 'Payment', 'Leave', 'Budget', 'Recruitment'];
+    var h = head('Approvals', 'One approval engine for department requisitions, new projects, distributions, purchases, payments and leave.', '', '');
+    h += '<div class="notice" style="margin-bottom:14px">' + ic('shield') + '<span>' + (isAdmin() ? 'As <b>Admin (Management)</b> you give the final “Approved by” signature and act for Finance and HQ steps. “Checked by” and “Controlled by” steps belong to coordinators.' : 'As <b>Moderator (Coordinator)</b> you sign the “Checked by” and “Controlled by” steps of the department forms. After you, the request goes to Management.') + '</span></div>';
     h += t.html + '<div class="card"><div class="toolbar"><select class="select" data-act="filter" data-k="aprType"><option value="">All types</option>' + types.map(function (x) { return '<option ' + (x === type ? 'selected' : '') + '>' + x + '</option>'; }).join('') + '</select><span class="muted small">' + list.length + ' requests</span></div>';
     h += table([
       { t: 'Request', v: function (a) { return '<b>' + esc(a.title) + '</b><div class="small muted">' + a.id + ' · ' + date(a.date) + '</div>'; } },
@@ -367,7 +367,7 @@
         '<dt>Duration</dt><dd>' + date(p.start) + ' to ' + date(p.end) + '</dd><dt>Manager</dt><dd>' + esc(p.manager) + '</dd><dt>HQ decision</dt><dd>' + esc(hqText(p)) + '</dd><dt>PPF</dt><dd>' + ppfNo(p) + '</dd></dl></div></div>' +
         '<div class="card"><div class="card-h"><h3>Monitoring</h3></div><div class="card-b"><div class="section-t" style="margin-top:0">Beneficiary target</div><div class="row">' + barHtml(pct(p.beneficiaries, p.target), 'ok') + '<span class="small num">' + pct(p.beneficiaries, p.target) + '%</span></div>' +
         '<div class="section-t">Budget burn vs time</div><div class="row">' + barHtml(b, burnCls(b)) + '<span class="small num">' + b + '%</span></div>' +
-        '<div class="section-t">Latest updates</div><div class="timeline">' + (p.history && p.history.length ? p.history.slice(-3).reverse().map(function (x) { return '<div><b>' + esc(x[1]) + '</b><div class="small muted">' + date(x[0]) + ' · ' + esc(x[2]) + '</div></div>'; }).join('') : '<div><b>Distribution completed</b> in Camp 8E<div class="small muted">26 Oct 2026 · Sabina Akter</div></div><div><b>PR-0457</b> raised for 3,000 baskets<div class="small muted">06 Nov 2026 · Tanvir Ahmed</div></div><div><b>Monthly report</b> drafted<div class="small muted">06 Nov 2026 · Nadia Rahman</div></div>') + '</div></div></div></div>' + teamCard(p);
+        '<div class="section-t">Latest updates</div><div class="timeline">' + (p.history && p.history.length ? p.history.slice(-3).reverse().map(function (x) { return '<div><b>' + esc(x[1]) + '</b><div class="small muted">' + date(x[0]) + ' · ' + esc(x[2]) + '</div></div>'; }).join('') : '<div><b>Distribution completed</b> in Camp 8E<div class="small muted">26 Oct 2026 · Sabina Akter</div></div><div><b>PR-0457</b> raised for 3,000 baskets<div class="small muted">06 Nov 2026 · Tanvir Ahmed</div></div><div><b>Monthly report</b> drafted<div class="small muted">06 Nov 2026 · Nadia Rahman</div></div>') + '</div></div></div></div>' + recBox(p) + teamCard(p);
     } else if (t.cur === 'budget') {
       var lines = [['Food items', .62], ['Transport & logistics', .1], ['Staff cost', .14], ['Monitoring & evaluation', .04], ['Admin overhead (7%)', .07], ['Contingency', .03]];
       h += '<div class="card">' + table([
@@ -391,7 +391,7 @@
       h += '<div class="card"><div class="card-h"><h3>Distributions</h3><div class="spacer"></div><button class="btn sm primary" data-act="newDistribution" data-id="' + id + '">' + ic('plus') + 'Plan distribution</button></div>' + distTable(d) + '</div>';
     } else if (t.cur === 'docs') {
       var docs = S.documents.filter(function (x) { return x.project === id; });
-      h += '<div class="card card-b">' + (docs.length ? docs.map(function (x) { return '<div class="file">' + ic('file') + '<b>' + esc(x.name) + '</b><span class="muted small">' + x.version + ' · ' + esc(x.type) + '</span><div class="spacer"></div>' + expBadge(x.expiry) + '</div>'; }).join('') : '<div class="empty">No documents yet.</div>') + '<button class="btn" data-act="toast" data-msg="Upload dialog would open here (demo)">' + ic('plus') + 'Upload document</button></div>';
+      h += '<div class="card card-b">' + (docs.length ? docs.map(function (x) { return '<div class="file">' + ic('file') + '<b>' + esc(x.name) + '</b><span class="muted small">' + x.version + ' · ' + esc(x.type) + (x.task ? ' · from task ' + x.task + ', uploaded by ' + esc(x.owner) + ' on ' + date(x.at) : '') + '</span><div class="spacer"></div>' + expBadge(x.expiry) + '</div>'; }).join('') : '<div class="empty">No documents yet.</div>') + '<button class="btn" data-act="toast" data-msg="Upload dialog would open here (demo)">' + ic('plus') + 'Upload document</button></div>';
     } else if (t.cur === 'ppf') {
       h += ppfTab(p);
     } else {
@@ -415,7 +415,7 @@
       { t: 'Households', cls: 'right num', v: function (x) { return x.households.toLocaleString('en-IN'); } },
       { t: 'Date', v: function (x) { return date(x.date); } },
       { t: 'Status', v: function (x) { return badge(x.status); } },
-      { t: '', cls: 'right', v: function (x) { return x.status === 'Scheduled' ? '<button class="btn sm" data-act="completeDist" data-id="' + x.id + '">Complete</button>' : ''; } }
+      { t: '', cls: 'right', v: function (x) { return x.status === 'Scheduled' ? '<button class="btn sm" data-act="completeDist" data-id="' + x.id + '">Complete</button>' : x.apr && x.status === 'Pending approval' ? '<button class="btn sm" data-act="openApproval" data-id="' + x.apr + '">' + ic('check') + 'Open approval</button>' : ''; } }
     ], d, { empty: 'No distributions yet.' });
   }
 
@@ -439,17 +439,17 @@
   };
 
   PAGES.distributions = function () {
-    return head('Distributions', 'Relief distributions reduce stock and count toward project beneficiary targets.', '<button class="btn primary" data-act="newDistribution">' + ic('plus') + 'Plan distribution</button>') +
+    return head('Distributions', 'A planned distribution is approved by the Program Coordinator, then Management. Only approved (Scheduled) distributions can be completed, which reduces stock and counts toward project targets.', '<button class="btn primary" data-act="newDistribution">' + ic('plus') + 'Plan distribution</button>') +
       '<div class="card">' + distTable(S.distributions) + '</div>';
   };
 
   PAGES.tasks = function () {
     var colsN = ['To do', 'In progress', 'Review', 'Done'];
-    var h = head('Tasks', 'Click a card to move it to the next column. Each card shows who assigned it and to whom.', '<button class="btn primary" data-act="newTask">' + ic('plus') + 'New task</button>');
+    var h = head('Tasks', 'Click a card to move it to the next column. Moving a card to Done asks for a document; CiC and RRRC permission tasks need the letter.', '<button class="btn primary" data-act="newTask">' + ic('plus') + 'New task</button>');
     h += '<div class="kanban">' + colsN.map(function (c) {
       var ts = S.tasks.filter(function (t) { return t.col === c; });
       return '<div class="col"><h4>' + c + '<span>' + ts.length + '</span></h4>' + ts.map(function (t) {
-        return '<div class="kcard" data-act="moveTask" data-id="' + t.id + '"><b>' + esc(t.title) + '</b><div class="row small muted"><span class="avs">' + ownersOf(t).slice(0, 3).map(function (n) { return '<span class="avatar sm" title="' + esc(n) + '">' + initials(n) + '</span>'; }).join('') + '</span><div class="spacer"></div>' + (t.pri === 'High' ? badge('High') : '') + '<span>' + date(t.due).slice(0, 6) + '</span></div><div class="small muted" style="margin-top:6px">' + esc(pname(t.project)) + '</div><div class="kassign"><span>' + assignLine(t) + '</span><button class="btn sm ghost" data-act="reassign" data-k="task" data-id="' + t.id + '" title="Reassign">' + ic('swap') + '</button></div></div>';
+        return '<div class="kcard" data-act="moveTask" data-id="' + t.id + '">' + (t.type && t.type !== 'General' ? '<span class="tag tt">' + TT_NAME[t.type] + '</span>' : '') + '<b>' + esc(t.title) + '</b><div class="row small muted"><span class="avs">' + ownersOf(t).slice(0, 3).map(function (n) { return '<span class="avatar sm" title="' + esc(n) + '">' + initials(n) + '</span>'; }).join('') + '</span><div class="spacer"></div>' + (t.pri === 'High' ? badge('High') : '') + '<span>' + date(t.due).slice(0, 6) + '</span></div><div class="small muted" style="margin-top:6px">' + esc(pname(t.project)) + '</div><div class="kassign"><span>' + assignLine(t) + '</span><button class="btn sm ghost" data-act="reassign" data-k="task" data-id="' + t.id + '" title="Reassign">' + ic('swap') + '</button></div>' + (t.files && t.files.length ? '<div class="kfiles">' + t.files.map(function (f) { return '<span>' + ic('file') + esc(f) + '</span>'; }).join('') + '</div>' : '') + '</div>';
       }).join('') + '</div>';
     }).join('') + '</div>';
     return h;
@@ -707,7 +707,7 @@
 
   PAGES.workflow = function () {
     var sel = ui.filter.chain || 0, c = S.chains[sel];
-    var roles = ['Coordinator / Asst. Coordinator', 'Multipurpose Center Coordinator', 'Operation Coordinator', 'Program Coordinator', 'HR Manager', 'Finance Manager', 'Management', 'HQ Approval', 'RRRC / CiC'];
+    var roles = ['Coordinator / Asst. Coordinator', 'Multipurpose Center Coordinator', 'Operation Coordinator', 'Program Coordinator', 'HR Manager', 'Finance Manager', 'Management', 'HQ Approval'];
     var h = head('Approval Workflows', 'Change any approval chain here, without calling a developer.', '');
     h += '<div class="grid g3"><div class="card">' + S.chains.map(function (x, i) { return '<div class="list-item" data-act="pickChain" data-i="' + i + '" style="' + (i == sel ? 'background:var(--brand-50)' : '') + '"><div style="flex:1"><div class="t1">' + esc(x.name) + '</div><div class="t2">' + x.steps.length + ' steps</div></div></div>'; }).join('') + '</div>';
     h += '<div class="card span2"><div class="card-h"><div><h3>' + esc(c.name) + '</h3>' + (c.form ? '<div class="small muted">' + esc(c.form) + ', then:</div>' : '') + '</div></div><div class="card-b"><div class="chain" style="margin-bottom:18px">' + c.steps.map(function (s, i) { return '<div class="step done"><div class="dotc">' + (i + 1) + '</div>' + esc(s) + '</div>'; }).join('') + '</div><div class="chain-edit">' +
@@ -829,7 +829,7 @@
     formCb = cb;
     overlay('<form class="modal" id="mform"><div class="dh"><div style="flex:1"><h3>' + title + '</h3>' + (sub ? '<div class="small muted" style="margin-top:3px">' + sub + '</div>' : '') + '</div><button type="button" class="btn sm ghost" data-act="close" aria-label="Close">' + ic('x') + '</button></div><div class="db"><div class="form-grid">' + fields + '</div></div><div class="df"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn primary" type="submit">' + submitLabel + '</button></div></form>', true);
   }
-  function formVals() { var v = {}; document.querySelectorAll('#mform [name]').forEach(function (el) { v[el.name] = el.value; }); return v; }
+  function formVals() { var v = {}; document.querySelectorAll('#mform [name]').forEach(function (el) { v[el.name] = el.type === 'checkbox' ? (el.checked ? 'on' : '') : el.type === 'file' ? (el.files && el.files[0] ? el.files[0].name : '') : el.value; }); return v; }
 
   function openApproval(id) {
     var a = S.approvals.filter(function (x) { return x.id === id; })[0]; if (!a) return;
@@ -846,6 +846,7 @@
       '<div class="db"><div class="section-t" style="margin-top:0">Approval chain</div><div class="chain">' + steps + '</div>' +
       '<div class="section-t">Details</div><dl class="kv"><dt>Requested by</dt><dd>' + esc(a.requester) + '</dd><dt>Project</dt><dd>' + (a.project !== '-' ? '<a href="#/project/' + a.project + '">' + esc(pname(a.project)) + '</a>' : '-') + '</dd><dt>Amount</dt><dd>' + (a.amount ? money(a.amount) : '-') + '</dd><dt>Budget line</dt><dd>' + esc(a.budgetLine) + '</dd><dt>Submitted</dt><dd>' + date(a.date) + '</dd></dl>' +
       (a.req ? '<div class="row wrap" style="margin-top:14px"><button class="btn sm" data-act="openReq" data-id="' + a.req + '">' + ic('list') + 'Open requisition</button><button class="btn sm" data-act="printReq" data-id="' + a.req + '">' + ic('print') + 'Requisition letter</button></div>' : '') +
+      (a.type === 'Distribution' ? letterStatus(a.project) : '') +
       (a.type === 'Project' && a.project !== '-' ? '<div class="row wrap" style="margin-top:14px"><button class="btn sm" data-act="openPPF" data-id="' + a.project + '">' + ic('file') + 'Open project PPF</button></div>' : '') +
       '<div class="section-t">Attachments</div>' + (a.docs.length ? a.docs.map(function (d) { return '<div class="file">' + ic('file') + esc(d) + '<div class="spacer"></div><button class="btn sm ghost" data-act="toast" data-msg="Preview of ' + esc(d) + ' (demo)">' + ic('eye') + '</button></div>'; }).join('') : '<p class="muted small">No attachments.</p>') +
       '<div class="section-t">History</div><div class="timeline">' + hist + '</div>' +
@@ -911,7 +912,7 @@
     filter: function () {},
     procStage: function (el) { ui.filter.procStage = el.dataset.v; render(); },
     advanceProc: function (el) { var p = S.procurement.filter(function (x) { return x.id === el.dataset.id; })[0]; p.stage = STAGES[STAGES.indexOf(p.stage) + 1]; if (p.stage === 'RFQ') p.supplier = '3 invited'; audit('Moved to ' + p.stage, p.id); save(); render(); toast(p.id + ' moved to ' + p.stage); },
-    moveTask: function (el) { var c = ['To do', 'In progress', 'Review', 'Done'], t = S.tasks.filter(function (x) { return x.id === el.dataset.id; })[0]; t.col = c[(c.indexOf(t.col) + 1) % 4]; save(); render(); toast('“' + t.title + '” → ' + t.col); },
+    moveTask: function (el) { var c = ['To do', 'In progress', 'Review', 'Done'], t = S.tasks.filter(function (x) { return x.id === el.dataset.id; })[0], nx = c[(c.indexOf(t.col) + 1) % 4]; if (nx === 'Done') { taskDone(t); return; } t.col = nx; save(); render(); toast('“' + t.title + '” → ' + t.col); },
     doneActivity: function (el) { S.activities.forEach(function (a) { if (a.name === el.dataset.n) a.status = 'Done'; }); save(); render(); toast('Activity marked done'); },
     completeDist: function (el) { var d = S.distributions.filter(function (x) { return x.id === el.dataset.id; })[0]; d.status = 'Completed'; var p = project(d.project); if (p) p.beneficiaries += d.households; audit('Completed distribution', d.id); save(); render(); toast(d.id + ' completed: stock reduced, ' + d.households.toLocaleString('en-IN') + ' households added'); },
     submitProject: function (el) {
@@ -966,15 +967,17 @@
           save(); render(); toast('Leave request sent to HR');
         });
     },
-    newTask: function () {
-      form('New task', '',
-        fieldH('Title', '<input class="input" name="title" required>', true) +
-        fieldH('Project', picker('project', projItems(), { value: '', req: true, what: 'a project', ph: 'Search project by name or code' }), true) +
-        fieldH('Assign to (one or more)', picker('owners', staffItems(), { multi: true, req: true, what: 'who does the task', ph: 'Search staff by name or title' }), true) +
+    newTask: function (el) {
+      var pre = (el && el.dataset) || {}, ty = pre.type || 'General', pp = pre.project ? project(pre.project) : null;
+      form('New task', ty === 'General' ? '' : TT_NAME[ty] + ' is a recommended task. A letter upload is required to mark it done.',
+        fieldH('Task type', '<select class="select" name="type">' + ['General', 'CiC', 'RRRC'].map(function (k) { return '<option value="' + k + '"' + (k === ty ? ' selected' : '') + '>' + TT_NAME[k] + (k === 'General' ? '' : ' (Recommended)') + '</option>'; }).join('') + '</select>') +
+        fieldH('Priority', '<select class="select" name="pri">' + opts(['Normal', 'High', 'Low'], ty === 'General' ? 'Normal' : 'High') + '</select>') +
+        fieldH('Title', '<input class="input" name="title" required value="' + (ty !== 'General' && pp ? esc(TT_NAME[ty] + ' - ' + pp.name) : '') + '">', true) +
+        fieldH('Project', picker('project', projItems(), { value: pre.project || '', req: true, what: 'a project', ph: 'Search project by name or code' }), true) +
+        fieldH('Assign to (one or more)', picker('owners', staffItems(), { multi: true, req: true, what: 'who does the task', ph: 'Search staff by name or title', value: pp && ty !== 'General' ? pp.manager : '' }), true) +
         fieldH('Assigned by', '<input class="input" value="' + esc(me().name) + ' · ' + date(today()) + '" readonly>') +
-        fieldH('Due date', '<input class="input" name="due" type="date" value="2026-11-20">') +
-        fieldH('Priority', '<select class="select" name="pri">' + opts(['Normal', 'High', 'Low']) + '</select>'), 'Create task',
-        function (v) { var ow = v.owners.split('|'), tk = { id: nextId('T-', S.tasks, 'id', 3), title: v.title, project: v.project, owners: ow, by: me().name, at: today(), due: v.due, col: 'To do', pri: v.pri }; S.tasks.unshift(tk); var tp = project(v.project); if (tp) hist(tp, 'Task "' + v.title + '" assigned to ' + ow.join(', ')); audit('Assigned task', tk.id + ' → ' + ow.join(', ')); save(); render(); toast('Task created and assigned to ' + ow.join(', ')); });
+        fieldH('Due date', '<input class="input" name="due" type="date" value="2026-11-20">'), 'Create task',
+        function (v) { var ow = v.owners.split('|'), tk = { id: nextId('T-', S.tasks, 'id', 3), title: v.title, type: v.type, project: v.project, owners: ow, by: me().name, at: today(), due: v.due, col: 'To do', pri: v.pri }; S.tasks.unshift(tk); var tp = project(v.project); if (tp) hist(tp, (v.type === 'General' ? 'Task' : TT_NAME[v.type] + ' task') + ' "' + v.title + '" assigned to ' + ow.join(', ')); audit('Assigned task', tk.id + ' → ' + ow.join(', ')); save(); render(); toast('Task created and assigned to ' + ow.join(', ')); });
     },
     newActivity: function (el) {
       form('New activity', esc(pname(el.dataset.id)),
@@ -985,13 +988,14 @@
         function (v) { var ow = v.owners.split('|'), ap = project(el.dataset.id); S.activities.push({ project: el.dataset.id, name: v.name, due: v.due, status: 'Planned', owners: ow, by: me().name, at: today() }); if (ap) hist(ap, 'Activity "' + v.name + '" assigned to ' + ow.join(', ')); ui.tab.prj = 'activities'; save(); render(); toast('Activity added and assigned to ' + ow.join(', ')); });
     },
     newDistribution: function (el) {
-      form('Plan distribution', 'Needs Project Coordinator and RRRC / CiC approval before the date.',
+      form('Plan distribution', 'Goes to Program Coordinator, then Management, for approval before the date.',
         fieldH('Project', picker('project', projItems(), { value: el.dataset.id, req: true, what: 'a project', ph: 'Search project by name or code' }), true) +
         fieldH('Camp', '<select class="select" name="camp">' + opts(['Camp 1W', 'Camp 4', 'Camp 8E', 'Camp 13', 'Camp 15', 'Camp 26']) + '</select>') +
         fieldH('Date', '<input class="input" name="date" type="date" value="2026-11-28">') +
         fieldH('Item', '<select class="select" name="item">' + opts(S.stock.map(function (s) { return s.item; })) + '</select>') +
-        fieldH('Households', '<input class="input" name="hh" type="number" min="1" value="1000">'), 'Plan',
-        function (v) { var id = nextId('DST-', S.distributions); S.distributions.push({ id: id, project: v.project, camp: v.camp, date: v.date, item: v.item, qty: +v.hh, households: +v.hh, status: 'Scheduled' }); save(); render(); toast(id + ' scheduled'); });
+        fieldH('Households', '<input class="input" name="hh" type="number" min="1" value="1000">') +
+        fieldH('', '<label class="row chkline"><input type="checkbox" class="chk" name="mk" checked> Create CiC and RRRC permission tasks (Recommended)</label>', true), 'Send for approval',
+        function (v) { var r = planDist(v); save(); render(); toast(r); });
     },
     newVisit: function (el) {
       form('Assign facility visit', 'The assignee gets an in-app notification and SMS.',
@@ -1555,6 +1559,83 @@
       });
   };
 
+  // ---------- CiC / RRRC permission tasks ----------
+  var TT_NAME = { General: 'General', CiC: 'CiC permission', RRRC: 'RRRC permission' };
+  var TT_DOC = { General: 'Task document', CiC: 'CiC letter', RRRC: 'RRRC letter' };
+  function permTasks(pid, ty) { return S.tasks.filter(function (t) { return t.project === pid && t.type === ty; }); }
+  function permState(pid, ty) {
+    var ts = permTasks(pid, ty), done = ts.filter(function (t) { return t.col === 'Done' && t.files && t.files.length; })[0], p = project(pid);
+    if (done) return { k: 'ok', t: done, txt: 'Letter uploaded: ' + done.files[0] };
+    if (ts.length) return { k: 'wait', t: ts[0], txt: 'Task ' + ts[0].id + ' is ' + ts[0].col + ', assigned to ' + ownersOf(ts[0]).join(', ') };
+    if (p && p.recSkip && p.recSkip[ty]) return { k: 'skip', txt: 'Marked not needed' };
+    return { k: 'none', txt: 'No task yet' };
+  }
+  function recBox(p) {
+    if (p.status !== 'Ongoing') return '';
+    return '<div class="card rec" style="margin-top:16px"><div class="card-h"><div><h3>Recommended tasks</h3><div class="small muted">CiC and RRRC permission letters. Add the task when this project needs it.</div></div></div><div class="card-b">' + ['CiC', 'RRRC'].map(function (ty) {
+      var st = permState(p.id, ty);
+      var btns = st.k === 'none' ? '<button class="btn sm primary" data-act="newTask" data-type="' + ty + '" data-project="' + p.id + '">' + ic('plus') + 'Add task</button><button class="btn sm" data-act="recSkip" data-type="' + ty + '" data-id="' + p.id + '">Not needed</button>'
+        : st.k === 'skip' ? '<button class="btn sm ghost" data-act="recSkip" data-type="' + ty + '" data-id="' + p.id + '" data-undo="1">Undo</button>'
+        : st.k === 'wait' ? '<a class="btn sm" href="#/tasks">Open tasks</a>' : '';
+      return '<div class="rec-row"><span class="rec-ic ' + st.k + '">' + (st.k === 'ok' ? '✓' : st.k === 'skip' ? '–' : st.k === 'wait' ? '…' : '!') + '</span><div style="flex:1"><b>' + TT_NAME[ty] + '</b><div class="small muted">' + esc(st.txt) + '</div></div><div class="row">' + btns + '</div></div>';
+    }).join('') + '</div></div>';
+  }
+  function letterStatus(pid) {
+    return '<div class="section-t">Permission letters</div>' + ['CiC', 'RRRC'].map(function (ty) {
+      var st = permState(pid, ty);
+      return '<div class="file">' + ic('file') + '<b>' + TT_DOC[ty] + '</b><div class="spacer"></div>' + (st.k === 'ok' ? '<span class="badge ok">✓ Uploaded</span>' : st.k === 'skip' ? '<span class="badge">Not needed</span>' : st.k === 'wait' ? '<span class="badge warn">Pending, ' + st.t.id + '</span>' : '<span class="badge">No task</span>') + '</div>';
+    }).join('') + '<p class="small muted" style="margin-top:6px">Shown for information. It does not block the approval.</p>';
+  }
+  function taskDone(t) {
+    var need = t.type === 'CiC' || t.type === 'RRRC';
+    form('Mark task as done', esc(t.title) + ' · ' + esc(pname(t.project)),
+      fieldH(need ? TT_DOC[t.type] + ' (required)' : 'Document (optional)', '<input class="input" type="file" name="file"' + (need ? ' required' : '') + '>', true) +
+      fieldH('Note (optional)', '<input class="input" name="note" placeholder="e.g. Permission received for Camp 13">', true) +
+      '<p class="small muted full" style="margin:0">' + (need ? 'The letter is saved in this project\'s Documents as a ' + TT_DOC[t.type] + '.' : 'An uploaded file is saved in this project\'s Documents.') + '</p>', 'Mark as done',
+      function (v) {
+        t.col = 'Done'; t.done = { by: me().name, at: today(), note: v.note };
+        var p = project(t.project), msg = '“' + t.title + '” is done';
+        if (v.file) {
+          (t.files = t.files || []).push(v.file);
+          var did = nextId('DOC-', S.documents, 'id', 3);
+          S.documents.unshift({ id: did, name: need ? TT_DOC[t.type] + ' - ' + (p ? p.name : t.project) : v.file, file: v.file, type: TT_DOC[t.type || 'General'], project: t.project, version: 'v1', owner: me().name, at: today(), expiry: '-', access: 'Project team', task: t.id });
+          msg += ', ' + v.file + ' saved to project Documents';
+        }
+        if (p) hist(p, 'Task "' + t.title + '" done' + (v.file ? ', ' + (need ? TT_DOC[t.type] : 'document') + ' uploaded (' + v.file + ')' : ''));
+        audit('Completed task', t.id + (v.file ? ' + ' + v.file : ''));
+        save(); render(); toast(msg);
+      });
+  }
+  function planDist(v) {
+    var id = nextId('DST-', S.distributions), p = project(v.project);
+    var chain = (S.chains.filter(function (c) { return c.name === 'Distribution plan'; })[0] || { steps: ['Program Coordinator', 'Management'] }).steps.slice();
+    var skip = !isAdmin() && chain[0] === 'Program Coordinator' && chain.length > 1, aid = nextId('APR-', S.approvals);
+    var dd = { id: id, project: v.project, camp: v.camp, date: v.date, item: v.item, qty: +v.hh, households: +v.hh, status: 'Pending approval', apr: aid };
+    S.distributions.push(dd);
+    S.approvals.unshift({ id: aid, type: 'Distribution', dist: id, title: id + ': ' + v.item + ', ' + v.camp + ' (' + (+v.hh).toLocaleString('en-IN') + ' households)', project: v.project, requester: me().name, amount: 0, date: today(), chain: chain, step: skip ? 1 : 0, status: 'Pending', budgetLine: '-', docs: [], priority: 'Normal', log: skip ? [['Program Coordinator', me().name, today()]] : [] });
+    S.notifications.unshift({ text: aid + ': distribution ' + id + ' is waiting for ' + chain[skip ? 1 : 0], time: 'just now', link: '#/approvals' });
+    if (p) { hist(p, 'Distribution ' + id + ' planned for ' + v.camp + ' on ' + date(v.date) + ', sent for approval'); if (skip) hist(p, id + ' approved by Program Coordinator'); }
+    var made = [];
+    if (v.mk && p) ['CiC', 'RRRC'].forEach(function (ty) {
+      if (permTasks(p.id, ty).some(function (t) { return t.col !== 'Done'; })) return;
+      var tk = { id: nextId('T-', S.tasks, 'id', 3), title: TT_NAME[ty] + ' for ' + id + ' (' + v.camp + ')', type: ty, project: p.id, owners: [p.manager], by: me().name, at: today(), due: v.date, col: 'To do', pri: 'High' };
+      S.tasks.unshift(tk); made.push(tk.id); hist(p, TT_NAME[ty] + ' task "' + tk.title + '" assigned to ' + p.manager);
+    });
+    audit('Planned distribution', id + ' → ' + aid);
+    return id + ' sent for approval (' + aid + ', waiting for ' + chain[skip ? 1 : 0] + ')' + (made.length ? '. Tasks ' + made.join(', ') + ' created' : '');
+  }
+  function distAfterDecide(a, stepName, d, rm) {
+    var x = byId(S.distributions, a.dist), p = project(a.project); if (!x) return;
+    if (d === 'Approved') { if (p) hist(p, x.id + ' approved by ' + stepName); if (a.status === 'Approved') { x.status = 'Scheduled'; if (p) hist(p, x.id + ' scheduled for ' + date(x.date)); } }
+    else { x.status = d === 'Returned' ? 'Returned' : 'Rejected'; if (p) hist(p, x.id + ' ' + d.toLowerCase() + ' by ' + stepName + (rm ? ': ' + rm : '')); }
+  }
+  ACT.recSkip = function (el) {
+    var p = project(el.dataset.id), ty = el.dataset.type; p.recSkip = p.recSkip || {};
+    if (el.dataset.undo) { delete p.recSkip[ty]; hist(p, TT_NAME[ty] + ' marked as needed again'); }
+    else { p.recSkip[ty] = true; hist(p, TT_NAME[ty] + ' marked not needed'); }
+    save(); render();
+  };
+
   var CHG = {
     reqCat: function (el) { var p = document.getElementById('reqChainPrev'); if (p) p.innerHTML = reqChainPreview(el.value); var t = document.getElementById('reqTitle'); if (t) t.value = S.reqTemplates[el.value].requester; }
   };
@@ -1621,6 +1702,7 @@
   }
   function afterDecide(a, stepName, d, rm) {
     if (a.type === 'Project') { projectAfterDecide(a, stepName, d, rm); return; }
+    if (a.type === 'Distribution') { distAfterDecide(a, stepName, d, rm); return; }
     if (a.type !== 'Advance') return;
     var ad = byId(S.advances, a.adv); if (!ad) return;
     if (a.status === 'Pending' && a.chain[a.step] === 'HQ Approval' && !ad.reg) {
