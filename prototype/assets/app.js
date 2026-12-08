@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v28', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v29', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -113,7 +113,6 @@
     { sec: 'Field & Delivery' },
     { id: 'distributions', label: 'Distributions', icon: 'box', roles: 'am' },
     { id: 'visits', label: 'Visit schedule', icon: 'map', roles: 'am' },
-    { id: 'closeout', label: 'Close-out & Feedback', icon: 'check', roles: 'am', count: 'co' },
     { sec: 'People' },
     { id: 'org', label: 'Organisation', icon: 'org', roles: 'am' },
     { id: 'staff', label: 'Staff', icon: 'users', roles: 'am' },
@@ -170,6 +169,7 @@
     var r = route();
     if (r.page === 'reports') r.page = 'dashboard';
     if (r.page === 'field') r.page = 'visits';
+    if (r.page === 'closeout') r.page = 'dashboard';
     var html;
     scanNotifs();
     if (!canSee(r.page)) html = lockPage(r.page);
@@ -321,7 +321,7 @@
 
     // Close-out deadlines
     var cos = coSorted().filter(function (x) { return !x.c.submitted; }).slice(0, 4);
-    h += '<div class="card"><div class="card-h"><h3>Close-out deadlines</h3><div class="spacer"></div><a href="#/closeout" class="small">Close-out</a></div>' + (cos.length ? cos.map(function (x) { var n = coNext(x.c); return '<div class="list-item" data-act="openCo" data-i="' + x.i + '"><div style="flex:1;min-width:0"><div class="t1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(pname(x.c.project)) + '</div><div class="t2">' + esc(n[0]) + ' · ' + date(n[1]) + '</div></div>' + badge(coStatus(x.c)) + '</div>'; }).join('') : '<div class="empty">No open close-outs.</div>') + '</div>';
+    h += '<div class="card"><div class="card-h"><h3>Close-out deadlines</h3></div>' + (cos.length ? cos.map(function (x) { var n = coNext(x.c); return '<div class="list-item" data-act="goCo" data-p="' + x.c.project + '"><div style="flex:1;min-width:0"><div class="t1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(pname(x.c.project)) + '</div><div class="t2">' + esc(n[0]) + ' · ' + date(n[1]) + '</div></div>' + badge(coStatus(x.c)) + '</div>'; }).join('') : '<div class="empty">No open close-outs.</div>') + '</div>';
 
     // Program donut (admin) or tasks (moderator)
     if (isAdmin()) {
@@ -381,7 +381,7 @@
     var p = project(id);
     if (!p) return head('Project not found', '', '<a class="btn" href="#/projects">Back</a>');
     var prog = S.programs.filter(function (x) { return x.id === p.program; })[0], a = prjApproval(p);
-    var t = tabs('prj', [['overview', 'Overview'], ['remarks', 'Remarks', rmOf(id).length], ['activities', 'Activities', S.activities.filter(function (x) { return x.project === id; }).length], ['dist', 'Beneficiaries & distribution'], ['docs', 'Documents'], ['ppf', 'Project Proposal (PPF)'], ['history', 'Approvals & HQ', prjHqAll(p.id).length || null], ['budget', 'Budget']]);
+    var t = tabs('prj', [['overview', 'Overview'], ['remarks', 'Remarks', rmOf(id).length], ['activities', 'Activities', S.activities.filter(function (x) { return x.project === id; }).length], ['dist', 'Beneficiaries & distribution'], ['docs', 'Documents'], ['ppf', 'Project Proposal (PPF)'], ['history', 'Approvals & HQ', prjHqAll(p.id).length || null]].concat(coOf(id).length || p.status === 'Completed' ? [['closeout', 'Close-out', coOf(id).filter(function (x) { return !x.c.submitted; }).length || null]] : [], [['budget', 'Budget']]));
     var actions = '';
     if (p.status === 'Draft') actions += '<button class="btn primary" data-act="submitProject" data-id="' + p.id + '">' + ic('check') + 'Submit for approval</button>';
     if (p.status === 'Pending approval' && a) actions += '<button class="btn" data-act="openApproval" data-id="' + a.id + '">' + ic('check') + 'Open approval</button>';
@@ -415,6 +415,8 @@
         '<div class="section-t">Latest updates</div><div class="timeline">' + (p.history && p.history.length ? p.history.slice(-3).reverse().map(function (x) { return '<div><b>' + esc(x[1]) + '</b><div class="small muted">' + date(x[0]) + ' · ' + esc(x[2]) + '</div></div>'; }).join('') : '<div><b>Distribution completed</b> in Camp 8E<div class="small muted">26 Oct 2026 · Sabina Akter</div></div><div><b>PR-0457</b> raised for 3,000 baskets<div class="small muted">06 Nov 2026 · Tanvir Ahmed</div></div><div><b>Monthly report</b> drafted<div class="small muted">06 Nov 2026 · Nadia Rahman</div></div>') + '</div></div></div></div>' + indCard(p) + rmPeek(p) + recBox(p) + teamCard(p);
     } else if (t.cur === 'remarks') {
       h += rmTab(p);
+    } else if (t.cur === 'closeout') {
+      h += coTab(p);
     } else if (t.cur === 'budget') {
       var lines = [['Food items', .62], ['Transport & logistics', .1], ['Staff cost', .14], ['Monitoring & evaluation', .04], ['Admin overhead (7%)', .07], ['Contingency', .03]];
       var lineAct = function (l, i) { return Math.round(p.spent * l[1] * (i === 1 ? 1.25 : .97)) + (i === 1 ? fuelOf(p.id) : 0); };
@@ -1234,7 +1236,6 @@
 
   function ppfTab(p) {
     var x = ppfOf(p), tot = ppfTotals(x), done = p.status === 'Completed', a = prjApproval(p), id = p.id;
-    var got = {}; S.closeouts.filter(function (c) { return c.project === p.id; }).forEach(function (c) { Object.keys(c.items).forEach(function (k) { if (c.items[k]) got[k] = true; }); });
     function box(title, body) { return '<div class="card"><div class="card-h"><h3>' + title + '</h3></div><div class="card-b">' + body + '</div></div>'; }
     function para(label, v) { return '<div class="section-t">' + label + '</div><p style="margin:0">' + (v ? esc(v) : '<span class="muted">Not filled in yet</span>') + '</p>'; }
     function ticks(list, obj) { return list.map(function (d) { return '<div class="tick ' + (obj[d[0]] ? 'on' : '') + '">' + (obj[d[0]] ? ic('ok') : ic('x')) + '<span>' + d[1] + '</span></div>'; }).join(''); }
@@ -1262,7 +1263,7 @@
       var adm = pct(tot.Admin, tot.total); if (adm > 10) h += '<div class="notice warn" style="margin-top:14px">' + ic('alert') + '<span>Administration costs are ' + adm + '% of the total. Check the TDF limit before approval.</span></div>';
     } else if (t.cur === 's4') {
       h += '<div class="grid g2">' + box('Documents with the project', ticks(PPF_DOCS, x.docs) + '<div class="section-t">Organisation documents (optional)</div>' + ticks(PPF_FIRST, x.docs)) +
-        box('Feedback after completion', ticks(CO_ITEMS.filter(function (c) { return c[0] !== 'ack'; }), got) + '<div class="section-t">Due date (calculated)</div><dl class="kv"><dt>Feedback report + PCR</dt><dd>' + date(addDays(p.end, 14)) + '</dd></dl><p class="small muted" style="margin-bottom:0">Ticks come from the project\'s close-out pack.</p>') + '</div>';
+        box('Feedback after completion', coSummary(p)) + '</div>';
     } else {
       var hqs = p.hq ? p.hq.status : '';
       h += '<div class="grid g2">' + box('Prepared by', table([{ t: 'Name', v: function (s) { return '<b>' + esc(s.n) + '</b>'; } }, { t: 'Position', v: function (s) { return esc(s.p); } }, { t: 'Date', v: function (s) { return date(s.d); } }], [x.prepared])) +
@@ -2280,26 +2281,27 @@
   function coNext(c) { var d = coDue(c); if (!c.items.ack && d.ack) return ['Acknowledgment', d.ack]; return ['Feedback report and PCR', d.fb]; }
   function coStatus(c) { if (c.submitted) return 'Sent to HQ'; var n = coNext(c), k = daysTo(n[1]); return k < 0 ? 'Overdue' : k <= 14 ? 'Due soon' : 'Not due'; }
   function coSorted() { return S.closeouts.map(function (c, i) { return { c: c, i: i }; }).sort(function (a, b) { var x = a.c.submitted ? 1 : 0, y = b.c.submitted ? 1 : 0; return x - y || (coNext(a.c)[1] < coNext(b.c)[1] ? -1 : 1); }); }
-  PAGES.closeout = function () {
-    var all = S.closeouts;
-    var h = head('Close-out & Feedback', 'What TDF needs after every payment and delivery: acknowledgment within 7 working days of payment, and the feedback report with PCR 14 days after delivery. When the pack is complete it goes to HQ through the document register.', '');
-    h += '<div class="grid g4" style="margin-bottom:16px">' + kpi('alert', 'bad', 'Overdue', all.filter(function (c) { return coStatus(c) === 'Overdue'; }).length, 'past the deadline', '#/closeout') + kpi('clock', 'warn', 'Due in 14 days', all.filter(function (c) { return coStatus(c) === 'Due soon'; }).length, 'prepare now', '#/closeout') + kpi('check', 'ok', 'Packs complete', all.filter(function (c) { return coDone(c) === CO_ITEMS.length; }).length, 'of ' + all.length, '#/closeout') + kpi('mega', '', 'Sent to HQ', all.filter(function (c) { return c.submitted; }).length, 'with PCR in the register', '#/closeout') + '</div>';
-    h += '<div class="card">' + table([
-      { t: 'Project / stage', v: function (x) { return '<b>' + esc(pname(x.c.project)) + '</b><div class="small muted">' + esc(x.c.stage) + '</div>'; } },
-      { t: 'Delivered', v: function (x) { return date(x.c.delivered); } },
-      { t: 'Next deadline', v: function (x) { if (x.c.submitted) return '<span class="small muted">Sent ' + date(x.c.submitted) + '</span>'; var n = coNext(x.c), k = daysTo(n[1]); return esc(n[0]) + '<div class="small ' + (k < 0 ? '' : 'muted') + '" style="' + (k < 0 ? 'color:var(--bad)' : '') + '">' + date(n[1]) + (k < 0 ? ' · ' + (-k) + ' days late' : k === 0 ? ' · today' : ' · in ' + k + ' days') + '</div>'; } },
-      { t: 'Pack', v: function (x) { var d = coDone(x.c); return '<div class="row" style="min-width:120px">' + barHtml(pct(d, CO_ITEMS.length), d === CO_ITEMS.length ? 'ok' : '') + '<span class="small">' + d + '/' + CO_ITEMS.length + '</span></div>'; } },
-      { t: 'Status', v: function (x) { return badge(coStatus(x.c)); } }
-    ], coSorted(), { rowAct: 'openCo', rowKey: 'i' }) + '</div>';
-    return h;
-  };
-  function openCo(i) {
-    var c = S.closeouts[+i]; if (!c) return; var d = coDue(c), done = coDone(c) === CO_ITEMS.length;
-    overlay('<div class="drawer"><div class="dh"><div style="flex:1"><div class="small muted">Close-out · ' + c.project + '</div><h3 style="margin-top:4px">' + esc(pname(c.project)) + '</h3><div class="small muted">' + esc(c.stage) + '</div><div style="margin-top:8px">' + badge(coStatus(c)) + '</div></div><button class="btn sm ghost" data-act="close" aria-label="Close">' + ic('x') + '</button></div><div class="db">' +
-      '<dl class="kv"><dt>Payment date</dt><dd>' + date(c.paid) + '</dd><dt>Acknowledgment due</dt><dd>' + date(d.ack) + ' <span class="small muted">(7 working days, Fri and Sat off)</span></dd><dt>Delivered</dt><dd>' + date(c.delivered) + '</dd><dt>Feedback + PCR due</dt><dd>' + date(d.fb) + ' <span class="small muted">(14 days after delivery)</span></dd>' + (c.reg ? '<dt>Register</dt><dd><button class="btn sm" data-act="openReg" data-id="' + c.reg + '">' + c.reg + '</button></dd>' : '') + '</dl>' +
-      '<div class="section-t">Feedback pack</div>' + CO_ITEMS.map(function (x) { return '<label class="row chkline" style="padding:7px 0;border-bottom:1px solid var(--line)"><input type="checkbox" class="chk" data-chg="coItem" data-i="' + i + '" data-k="' + x[0] + '" ' + (c.items[x[0]] ? 'checked' : '') + (c.submitted ? ' disabled' : '') + '> ' + x[1] + '</label>'; }).join('') +
-      '<div class="row wrap" style="margin-top:12px"><button class="btn sm" data-act="toast" data-msg="Upload files for the feedback pack (demo)">' + ic('camera') + 'Upload files</button></div>' +
-      '</div>' + (c.submitted ? '' : '<div class="df"><button class="btn primary" data-act="coSubmit" data-i="' + i + '" ' + (done ? '' : 'disabled title="Tick all six items first"') + '>' + ic('mega') + 'Send pack to HQ</button></div>') + '</div>');
+  // Close-out lives on the project (Close-out tab). Admin and Moderator tick; others view.
+  function coOf(pid) { return S.closeouts.map(function (c, i) { return { c: c, i: i }; }).filter(function (x) { return x.c.project === pid; }); }
+  function coEdit() { return isAdmin() || curUser().base === 'Moderator'; }
+  function coTab(p) {
+    var list = coOf(p.id), ed = coEdit();
+    var h = '<div class="notice" style="margin-bottom:14px">' + ic('clock') + '<span>TDF needs the acknowledgment within 7 working days of payment, and the feedback report with PCR 14 days after delivery. When all six items are in, send the pack to HQ; it goes into the Document Register.' + (ed ? '' : ' You can view this; Admin and Moderator tick the items.') + '</span></div>';
+    if (!list.length) return h + '<div class="card"><div class="card-b"><div class="empty">No close-out for this project yet.' + (ed ? '<div style="margin-top:10px"><button class="btn primary" data-act="coStart" data-id="' + p.id + '">' + ic('check') + 'Start close-out</button></div>' : '') + '</div></div></div>';
+    return h + list.map(function (x) {
+      var c = x.c, i = x.i, d = coDue(c), done = coDone(c) === CO_ITEMS.length;
+      return '<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>' + esc(c.stage) + '</h3>&nbsp;' + badge(coStatus(c)) + '<div class="spacer"></div><span class="small muted">' + coDone(c) + ' of ' + CO_ITEMS.length + ' items</span></div><div class="card-b"><div class="grid g2">' +
+        '<div><dl class="kv"><dt>Payment date</dt><dd>' + (c.paid ? date(c.paid) : '-') + '</dd><dt>Acknowledgment due</dt><dd>' + (d.ack ? date(d.ack) : '-') + ' <span class="small muted">(7 working days, Fri and Sat off)</span></dd><dt>Delivered</dt><dd>' + date(c.delivered) + '</dd><dt>Feedback + PCR due</dt><dd>' + date(d.fb) + ' <span class="small muted">(14 days after delivery)</span></dd>' + (c.reg ? '<dt>Register</dt><dd><button class="btn sm" data-act="openReg" data-id="' + c.reg + '">' + c.reg + '</button></dd>' : '') + (c.submitted ? '<dt>Sent to HQ</dt><dd>' + date(c.submitted) + '</dd>' : '') + '</dl></div>' +
+        '<div><div class="section-t" style="margin-top:0">Feedback pack</div>' + CO_ITEMS.map(function (k) { return '<label class="row chkline" style="padding:7px 0;border-bottom:1px solid var(--line)"><input type="checkbox" class="chk" data-chg="coItem" data-i="' + i + '" data-k="' + k[0] + '" ' + (c.items[k[0]] ? 'checked' : '') + (c.submitted || !ed ? ' disabled' : '') + '> ' + k[1] + '</label>'; }).join('') + '</div></div>' +
+        (c.submitted || !ed ? '' : '<div class="row wrap" style="margin-top:14px"><button class="btn sm" data-act="toast" data-msg="Upload files for the feedback pack (demo)">' + ic('camera') + 'Upload files</button><div class="spacer"></div><button class="btn primary" data-act="coSubmit" data-i="' + i + '" ' + (done ? '' : 'disabled title="Tick all six items first"') + '>' + ic('mega') + 'Send pack to HQ</button></div>') +
+        '</div></div>';
+    }).join('');
+  }
+  function coSummary(p) {
+    var l = coOf(p.id);
+    if (!l.length) return '<p class="muted" style="margin:0">Close-out starts when the project is completed.</p><div class="section-t">Due date (calculated)</div><dl class="kv"><dt>Feedback report + PCR</dt><dd>' + date(addDays(p.end, 14)) + '</dd></dl>';
+    return l.map(function (x) { var c = x.c; return '<div class="row" style="padding:6px 0;border-bottom:1px solid var(--line)"><div style="flex:1"><b>' + esc(c.stage) + '</b><div class="small muted">' + coDone(c) + ' of ' + CO_ITEMS.length + ' items in · ' + (c.submitted ? 'sent ' + date(c.submitted) : 'due ' + date(coNext(c)[1])) + '</div></div>' + badge(coStatus(c)) + '</div>'; }).join('') +
+      '<button class="btn sm" style="margin-top:10px" data-act="prjTab" data-tab="closeout">' + ic('check') + 'Open Close-out</button>';
   }
 
   // ---------- Numbering & print templates ----------
@@ -2348,13 +2350,14 @@
         audit('Created advance request', id); save(); location.hash = '#/advances'; render(); toast(id + ' sent to Finance Manager');
       });
   };
-  ACT.openCo = function (el) { openCo(el.dataset.i); };
+  ACT.goCo = function (el) { ui.tab.prj = 'closeout'; location.hash = '#/project/' + el.dataset.p; };
+  ACT.coStart = function (el) { var p = project(el.dataset.id); S.closeouts.unshift({ project: p.id, stage: 'Whole project', delivered: p.end, paid: '', items: { ack: false, pcr: false, fin: false, inv: false, media: false, benlist: false } }); hist(p, 'Close-out started'); audit('Started close-out', p.id); save(); render(); toast('Close-out started'); };
   ACT.coSubmit = function (el) {
     var c = S.closeouts[+el.dataset.i], p = project(c.project), dp = projDept(c.project) || 'BCO', ref = regRef('Official', dp, today());
     S.register.unshift({ kind: 'Official', particular: 'Project Completion Report - ' + (p ? p.name : c.project) + ' (' + c.stage + ')', dept: dp, date: today(), ref: ref, about: ['Project', c.project], status: 'Sent to Headquarter', ext: '', hq: '', link: 'PCR-' + c.project + '.pdf', history: [[today(), 'Submitted to Coordination Office'], [today(), 'Sent to Headquarter']] });
     c.submitted = today(); c.reg = ref; audit('Sent close-out pack', c.project + ' → ' + ref); save(); render(); toast('Pack sent to HQ as ' + ref);
   };
-  CHG.coItem = function (el) { var c = S.closeouts[+el.dataset.i]; c.items[el.dataset.k] = el.checked; save(); render(); openCo(el.dataset.i); };
+  CHG.coItem = function (el) { var c = S.closeouts[+el.dataset.i]; c.items[el.dataset.k] = el.checked; save(); render(); };
   CHG.holder = function (el) { var old = S.people[el.dataset.role]; S.people[el.dataset.role] = el.value; audit('Changed role holder', el.dataset.role + ': ' + old + ' → ' + el.value); save(); render(); toast(el.dataset.role + ' is now ' + el.value + '. Chains did not change.'); };
 
   // ---------- Events ----------
