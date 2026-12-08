@@ -446,3 +446,14 @@ table.t.rows td, table.t.rows th { padding: 6px 8px; vertical-align: middle; }
 .rec-row:last-child{border-bottom:0}
 .rec-ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--line);color:var(--muted)}
 .rec-ic.ok{background:var(--ok);color:#fff}.rec-ic.wait{background:var(--warn);color:#fff}.rec-ic.none{background:var(--bad);color:#fff}
+
+/* Access levels */
+.lvt{display:inline-block;min-width:44px;text-align:center;font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--line);color:var(--muted)}
+.lvt.lv-view{background:#e7f0fb;color:#2a5f9e}.lvt.lv-edit{background:#e6f5ec;color:var(--ok)}
+select.lvs{min-width:92px}select.lvs.lv-edit{color:var(--ok);font-weight:600}select.lvs.lv-view{color:#2a5f9e;font-weight:600}
+.perm tr.grp td{background:var(--brand-50);font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;text-align:left;color:var(--muted)}
+/* View-only pages: hide the buttons that change things */
+.ro .page-head .btn, .ro [data-act^="new"], .ro [data-act="reassign"], .ro [data-act="doneActivity"], .ro [data-act="completeDist"], .ro [data-act="advanceProc"],
+.ro [data-act="assignPerson"], .ro [data-act="removeMember"], .ro [data-act="changeManager"], .ro [data-act="hqSend"], .ro [data-act="hqRecord"], .ro [data-act="hqDecision"],
+.ro [data-act="submitProject"], .ro [data-act="completeProject"], .ro [data-act="recSkip"], .ro [data-act="toggleUser"], .ro .btn.primary { display:none !important }
+.ro .kcard{pointer-events:none}.ro .kcard{opacity:.95}

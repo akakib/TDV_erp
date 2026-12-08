@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v9', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v10', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -127,7 +127,22 @@
     { id: 'audit', label: 'Audit Log', icon: 'shield', roles: 'a' },
     { id: 'settings', label: 'Settings', icon: 'cog', roles: 'a' }
   ];
-  function canSee(id) { var n = NAV.filter(function (x) { return x.id === id; })[0]; if (!n) return true; return n.roles.indexOf(role === 'admin' ? 'a' : 'm') > -1; }
+  // Access: None / View / Edit per page. Admin has everything. Others start from a role template,
+  // can have per-person changes (custom) and temporary access with an end date.
+  var LV = ['none', 'view', 'edit'], LVN = { none: 'None', view: 'View', edit: 'Edit' }, BASES = ['Admin', 'Moderator', 'Finance Manager', 'Staff'];
+  function pageKey(id) { return id === 'project' ? 'projects' : id === 'user' ? 'users' : id; }
+  function curUser() { var u = me(); return S.sysUsers.filter(function (x) { return x.email === u.email; })[0] || { base: isAdmin() ? 'Admin' : 'Moderator', custom: {}, temp: [] }; }
+  function tmplLevel(b, id) { if (b === 'Admin') return 'edit'; return (S.roleAccess[b] || {})[id] || 'none'; }
+  function tempActive(t) { return t.until >= today(); }
+  function ownLevel(u, id) { if (u.base === 'Admin') return 'edit'; return u.custom && u.custom[id] !== undefined ? u.custom[id] : tmplLevel(u.base, id); }
+  function accessOf(u, id) {
+    id = pageKey(id); if (!NAV.some(function (n) { return n.id === id; })) return 'edit';
+    var b = ownLevel(u, id); if (u.base === 'Admin') return b;
+    (u.temp || []).forEach(function (t) { if (t.m === id && tempActive(t) && LV.indexOf(t.level) > LV.indexOf(b)) b = t.level; });
+    return b;
+  }
+  function access(id) { return accessOf(curUser(), id); }
+  function canSee(id) { return access(id) !== 'none'; }
   function navLabel(id) { var n = NAV.filter(function (x) { return x.id === id; })[0]; return n ? n.label : ''; }
 
   // Who acts on which approval step
@@ -154,9 +169,11 @@
     var html;
     if (!canSee(r.page)) html = lockPage(r.page);
     else if (r.page === 'project' && r.id) html = projectDetail(r.id);
+    else if (r.page === 'user' && r.id) html = userPage(r.id);
     else if (PAGES[r.page]) html = PAGES[r.page](r);
     else html = PAGES.dashboard(r);
-    app.innerHTML = shell(r.page === 'project' ? 'projects' : r.page, html);
+    if (canSee(r.page) && access(r.page) === 'view') html = '<div class="ro"><div class="notice" style="margin-bottom:14px">' + ic('eye') + '<span><b>View only.</b> You can look at ' + esc(navLabel(pageKey(r.page))) + ' but not change it. Management can give you Edit access.</span></div>' + html + '</div>';
+    app.innerHTML = shell(r.page === 'project' ? 'projects' : r.page === 'user' ? 'users' : r.page, html);
     if (r.page === 'project' && r.id === 'new') ppfCalc();
     window.scrollTo(0, 0);
   }
@@ -164,7 +181,7 @@
   function shell(active, body) {
     var u = me(), q = myQueue().length, nav = '';
     NAV.forEach(function (n) {
-      if (n.sec) { if (!n.roles || n.roles.indexOf(isAdmin() ? 'a' : 'm') > -1) nav += '<h6>' + n.sec + '</h6>'; return; }
+      if (n.sec) { var vis = false; for (var j = NAV.indexOf(n) + 1; j < NAV.length && !NAV[j].sec; j++) if (canSee(NAV[j].id)) vis = true; if (vis) nav += '<h6>' + n.sec + '</h6>'; return; }
       if (!canSee(n.id)) return;
       nav += '<a href="#/' + n.id + '" class="' + (active === n.id ? 'on' : '') + '">' + ic(n.icon) + '<span>' + n.label + '</span>' + (n.count ? (function () { var c = n.count === 'req' ? myQueue().filter(function (a) { return a.type === 'Requisition'; }).length : n.count === 'co' ? S.closeouts.filter(function (x) { return coStatus(x) === 'Overdue'; }).length : q; return c ? '<span class="cnt">' + c + '</span>' : ''; })() : '') + '</a>';
     });
@@ -226,7 +243,7 @@
   }
 
   function lockPage(page) {
-    return '<div class="lock card card-b"><div class="ic">' + ic('lock') + '</div><h2 style="margin:0 0 6px">No access</h2><p class="muted">The <b>' + esc(navLabel(page) || page) + '</b> module is only available to Admin users. Moderators see the modules their role allows.</p><a class="btn primary" href="#/dashboard">Back to dashboard</a></div>';
+    return '<div class="lock card card-b"><div class="ic">' + ic('lock') + '</div><h2 style="margin:0 0 6px">No access</h2><p class="muted">The <b>' + esc(navLabel(page) || page) + '</b> page is not part of your access. Management (Admin) can give you access on your user page.</p><a class="btn primary" href="#/dashboard">Back to dashboard</a></div>';
   }
 
   var PAGES = {};
@@ -691,22 +708,28 @@
 
   PAGES.users = function () {
     var t = tabs('usr', [['users', 'Users', S.sysUsers.length], ['roles', 'Roles & permissions']]);
-    var h = head('Users & Roles', 'Role-based access. Admin and finance users must use 2FA.', '<button class="btn primary" data-act="newUser">' + ic('plus') + 'Invite user</button>');
+    var h = head('Users & Roles', 'Each person’s access is set on their own page. Admin can change anyone; Moderator and Finance Manager can change Staff only.', '<button class="btn primary" data-act="newUser">' + ic('plus') + 'Invite user</button>');
     h += t.html;
     if (t.cur === 'users') {
       h += '<div class="card">' + table([
         { t: 'User', v: function (u) { return '<div class="row"><span class="avatar sm">' + initials(u.name) + '</span><div><b>' + esc(u.name) + '</b><div class="small muted">' + esc(u.email) + '</div></div></div>'; } },
-        { t: 'Role', v: function (u) { return '<span class="tag">' + esc(u.role) + '</span>'; } },
+        { t: 'Role', v: function (u) { var nc = u.base === 'Admin' ? 0 : Object.keys(u.custom || {}).length, nt = (u.temp || []).filter(tempActive).length; return '<span class="tag">' + esc(roleLabel(u)) + '</span>' + (nc ? ' <span class="badge info">' + nc + ' custom</span>' : '') + (nt ? ' <span class="badge violet">' + nt + ' temporary</span>' : ''); } },
         { t: 'Office', v: function (u) { return esc(u.office); } },
         { t: '2FA', v: function (u) { return u.twofa ? badge('Enabled') : '<span class="muted small">Off</span>'; } },
         { t: 'Last sign-in', v: function (u) { return esc(u.last); } },
         { t: 'Status', v: function (u) { return badge(u.status); } },
-        { t: '', cls: 'right', v: function (u, i) { return '<button class="btn sm ' + (u.status === 'Active' ? 'bad' : '') + '" data-act="toggleUser" data-i="' + i + '">' + (u.status === 'Active' ? 'Disable' : 'Enable') + '</button>'; } }
-      ], S.sysUsers) + '</div>';
+        { t: '', cls: 'right', v: function (u) { return '<div class="row" style="justify-content:flex-end"><button class="btn sm" data-act="openUser" data-id="' + u.id + '">' + ic('key') + 'Access</button>' + (canManage(u) && u.base !== 'Admin' ? '<button class="btn sm ' + (u.status === 'Active' ? 'bad' : '') + '" data-act="toggleUser" data-i="' + S.sysUsers.indexOf(u) + '">' + (u.status === 'Active' ? 'Disable' : 'Enable') + '</button>' : '') + '</div>'; } }
+      ], S.sysUsers, { rowAct: 'openUser', rowKey: 'id' }) + '</div>';
     } else {
-      h += '<div class="card"><div class="table-wrap"><table class="t perm"><thead><tr><th>Module</th>' + S.roles.map(function (r) { return '<th>' + esc(r) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-        S.permModules.map(function (m, mi) { return '<tr><td><b>' + m + '</b></td>' + S.roles.map(function (r) { return '<td><input type="checkbox" class="chk" data-act="perm" data-r="' + esc(r) + '" data-m="' + mi + '" ' + (S.perms[r][mi] ? 'checked' : '') + (r === 'Admin' ? ' disabled' : '') + '></td>'; }).join('') + '</tr>'; }).join('') +
-        '</tbody></table></div></div><p class="small muted">Changes save immediately and are written to the audit log.</p>';
+      var adm = curUser().base === 'Admin';
+      h += '<div class="notice" style="margin-bottom:14px">' + ic('shield') + '<span>These are the <b>starting access</b> for each role. A person can then get more or less on their own page (Users → Access). ' + (adm ? 'Only Admin changes these templates.' : 'Only Admin can change these templates.') + '</span></div>';
+      h += '<div class="card"><div class="table-wrap"><table class="t perm"><thead><tr><th>Module</th><th>Admin (Management)</th><th>Moderator (Coordinator)</th><th>Finance Manager</th></tr></thead><tbody>' +
+        navGroups().map(function (g) {
+          return '<tr class="grp"><td colspan="4">' + esc(g.sec) + '</td></tr>' + g.items.map(function (n) {
+            return '<tr><td><b>' + esc(n.label) + '</b></td><td>' + lvTag('edit') + '</td>' + ['Moderator', 'Finance Manager'].map(function (b) { var l = tmplLevel(b, n.id); return '<td>' + (adm ? lvSelect('roleTpl', 'data-r="' + b + '" data-m="' + n.id + '"', l) : lvTag(l)) + '</td>'; }).join('') + '</tr>';
+          }).join('');
+        }).join('') + '</tbody></table></div></div>' +
+        '<p class="small muted"><b>Staff</b> (everyone else) starts with Dashboard (View) and their own Tasks (Edit). Admin always has Edit everywhere. Changes save immediately and are written to the audit log.</p>';
     }
     return h;
   };
@@ -941,7 +964,7 @@
     },
     runPayroll: function () { S.payrollRun = true; audit('Posted payroll', 'November 2026'); save(); render(); toast('Payroll posted to finance and charged to projects'); },
     toggleUser: function (el) { var u = S.sysUsers[+el.dataset.i]; u.status = u.status === 'Active' ? 'Disabled' : 'Active'; audit(u.status === 'Active' ? 'Enabled user' : 'Disabled user', u.email); save(); render(); toast(u.name + ' ' + u.status.toLowerCase()); },
-    perm: function (el) { S.perms[el.dataset.r][+el.dataset.m] = el.checked ? 1 : 0; audit('Changed permission', el.dataset.r + ' / ' + S.permModules[+el.dataset.m]); save(); toast('Permission updated for ' + el.dataset.r); },
+    permOld: function (el) { S.perms[el.dataset.r][+el.dataset.m] = el.checked ? 1 : 0; audit('Changed permission', el.dataset.r + ' / ' + S.permModules[+el.dataset.m]); save(); toast('Permission updated for ' + el.dataset.r); },
     pickChain: function (el) { ui.filter.chain = +el.dataset.i; render(); },
     chainMove: function (el) { var c = S.chains[ui.filter.chain || 0].steps, i = +el.dataset.i, j = i + (+el.dataset.d); var t = c[i]; c[i] = c[j]; c[j] = t; audit('Changed approval chain', S.chains[ui.filter.chain || 0].name); save(); render(); },
     chainDel: function (el) { S.chains[ui.filter.chain || 0].steps.splice(+el.dataset.i, 1); audit('Changed approval chain', S.chains[ui.filter.chain || 0].name); save(); render(); toast('Step removed'); },
@@ -1026,9 +1049,9 @@
       form('Invite user', 'They get an email to set a password. Admin and finance roles must enable 2FA.',
         fieldH('Full name', '<input class="input" name="name" required>') +
         fieldH('Email', '<input class="input" name="email" type="email" required>') +
-        fieldH('Role', '<select class="select" name="role">' + opts(S.roles) + '</select>') +
+        fieldH('Role', '<select class="select" name="role">' + opts(curUser().base === 'Admin' ? BASES.map(function (b) { return [b, b === 'Admin' ? 'Admin (Management)' : b === 'Moderator' ? 'Moderator (Coordinator)' : b]; }) : [['Staff', 'Staff']], 'Staff') + '</select>') +
         fieldH('Office', '<select class="select" name="office">' + opts(['Dhaka', 'Cox\'s Bazar', 'Ukhiya', 'Camp 4', 'Camp 13']) + '</select>'), 'Send invite',
-        function (v) { S.sysUsers.unshift({ name: v.name, email: v.email, role: v.role, office: v.office, last: 'Invited', status: 'Active', twofa: false }); audit('Invited user', v.email); save(); render(); toast('Invitation sent to ' + v.email); });
+        function (v) { S.sysUsers.push({ id: nextId('U-', S.sysUsers, 'id', 3), name: v.name, email: v.email, base: v.role, custom: {}, temp: [], log: [[today(), 'Invited as ' + v.role, me().name]], office: v.office, last: 'Invited', status: 'Active', twofa: false }); audit('Invited user', v.email); save(); render(); toast('Invitation sent to ' + v.email); });
     },
     newStaff: function () {
       form('Add staff', '',
@@ -1730,6 +1753,64 @@
   var CHG = {
     reqCat: function (el) { var p = document.getElementById('reqChainPrev'); if (p) p.innerHTML = reqChainPreview(el.value); var t = document.getElementById('reqTitle'); if (t) t.value = S.reqTemplates[el.value].requester; }
   };
+  // ---------- Per-person access ----------
+  function roleLabel(u) { return u.base === 'Admin' ? 'Admin (Management)' : u.base === 'Moderator' ? 'Moderator (Coordinator)' : u.base; }
+  function canManage(t) { var v = curUser(); if (v.base === 'Admin') return true; if (access('users') !== 'edit') return false; return t.base === 'Staff' && t.email !== v.email; }
+  function ulog(u, text) { (u.log = u.log || []).push([today(), text, me().name]); audit('Access changed', u.email + ': ' + text); }
+  function navGroups() { var g = [], cur = null; NAV.forEach(function (n) { if (n.sec) { cur = { sec: n.sec, items: [] }; g.push(cur); } else if (cur) cur.items.push(n); }); return g; }
+  function lvTag(l) { return '<span class="lvt lv-' + l + '">' + LVN[l] + '</span>'; }
+  function lvSelect(chg, attrs, val, max) { return '<select class="select sm lvs lv-' + val + '" data-chg="' + chg + '" ' + attrs + '>' + LV.map(function (l) { var dis = max && LV.indexOf(l) > LV.indexOf(max); return '<option value="' + l + '"' + (l === val ? ' selected' : '') + (dis ? ' disabled' : '') + '>' + LVN[l] + (dis ? ' (more than you have)' : '') + '</option>'; }).join('') + '</select>'; }
+  function userPage(id) {
+    var u = byId(S.sysUsers, id); if (!u) return head('User not found', '', '<a class="btn" href="#/users">Back</a>');
+    var can = canManage(u), adm = u.base === 'Admin', v = curUser(), vAdm = v.base === 'Admin';
+    var h = head(esc(u.name) + ' ' + badge(u.status), esc(u.email) + ' · ' + esc(u.office), '', '<a href="#/users">Users & Roles</a> / ' + esc(u.name));
+    if (adm) h += '<div class="notice" style="margin-bottom:14px">' + ic('shield') + '<span><b>Admin has full access to everything.</b> It cannot be reduced.</span></div>';
+    else if (!can) h += '<div class="notice warn" style="margin-bottom:14px">' + ic('lock') + '<span>Only <b>Admin (Management)</b> can change ' + esc(u.name) + '’s access. Moderator and Finance Manager can change Staff only.</span></div>';
+    var temps = (u.temp || []).map(function (t, i) { return { t: t, i: i }; });
+    h += '<div class="grid g2"><div class="card"><div class="card-h"><h3>Base role</h3></div><div class="card-b">' +
+      (vAdm && u.email !== v.email ? '<select class="select" data-chg="uBase" data-id="' + u.id + '">' + BASES.map(function (b) { return '<option value="' + b + '"' + (b === u.base ? ' selected' : '') + '>' + roleLabel({ base: b }) + '</option>'; }).join('') + '</select>' : '<span class="tag">' + esc(roleLabel(u)) + '</span>') +
+      '<p class="small muted" style="margin-top:10px">The starting access comes from this role (Roles & permissions). Changing the role clears this person’s custom access.</p></div></div>' +
+      '<div class="card"><div class="card-h"><h3>Temporary access</h3><div class="spacer"></div><span class="small muted">Ends by itself on the date</span></div><div class="card-b">' +
+      (temps.length ? temps.map(function (x) { var on = tempActive(x.t); return '<div class="file' + (on ? '' : ' muted') + '">' + ic('clock') + '<div style="flex:1"><b>' + esc(navLabel(x.t.m)) + '</b> · ' + LVN[x.t.level] + '<div class="small muted">' + (on ? 'Until ' : 'Ended ') + date(x.t.until) + ' · ' + esc(x.t.why) + ' · given by ' + esc(x.t.by) + '</div></div>' + (on ? '<span class="badge violet">Active</span>' : '<span class="badge">Expired</span>') + (can && !adm ? '<button class="btn sm ghost" data-act="uTempDel" data-id="' + u.id + '" data-i="' + x.i + '" title="Remove">' + ic('x') + '</button>' : '') + '</div>'; }).join('') : '<div class="empty" style="padding:10px 0">No temporary access.</div>') +
+      (can && !adm ? '<div class="form-grid" style="margin-top:12px"><div class="field"><label>Module</label><select class="select" id="tmpM">' + NAV.filter(function (n) { return n.id && access(n.id) !== 'none' && LV.indexOf(ownLevel(u, n.id)) < 2; }).map(function (n) { return '<option value="' + n.id + '">' + esc(n.label) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="field"><label>Access</label><select class="select" id="tmpL"><option value="view">View</option><option value="edit">Edit</option></select></div>' +
+        '<div class="field"><label>Until</label><input class="input" type="date" id="tmpU" value="' + addDays(today(), 14) + '"></div>' +
+        '<div class="field"><label>Reason</label><input class="input" id="tmpW" placeholder="e.g. Covering leave"></div></div><button class="btn sm primary" data-act="uTempAdd" data-id="' + u.id + '">' + ic('plus') + 'Give temporary access</button>' : '') +
+      '</div></div></div>';
+    var nc = adm ? 0 : Object.keys(u.custom || {}).length;
+    h += '<div class="card" style="margin-top:16px"><div class="card-h"><h3>Access by module</h3><div class="spacer"></div><span class="small muted">' + nc + ' custom · None, View (look only) or Edit (look and change)</span></div><div class="table-wrap"><table class="t perm"><thead><tr><th>Module</th><th>From role</th><th>Access</th><th>Now</th></tr></thead><tbody>' +
+      navGroups().map(function (g) {
+        return '<tr class="grp"><td colspan="4">' + esc(g.sec) + '</td></tr>' + g.items.map(function (n) {
+          var tl = tmplLevel(u.base, n.id), cur = ownLevel(u, n.id), eff = accessOf(u, n.id), cust = !adm && u.custom && u.custom[n.id] !== undefined;
+          return '<tr><td><b>' + esc(n.label) + '</b></td><td>' + lvTag(tl) + '</td><td>' + (can && !adm ? lvSelect('uLevel', 'data-id="' + u.id + '" data-m="' + n.id + '"', cur, vAdm ? null : access(n.id)) : lvTag(cur)) +
+            (cust ? ' <span class="badge info">Custom</span>' + (can ? ' <button class="btn sm ghost" data-act="uReset" data-id="' + u.id + '" data-m="' + n.id + '">Reset</button>' : '') : '') + '</td><td>' + lvTag(eff) + (eff !== cur ? ' <span class="badge violet">Temporary</span>' : '') + '</td></tr>';
+        }).join('');
+      }).join('') + '</tbody></table></div></div>';
+    h += '<div class="card" style="margin-top:16px"><div class="card-h"><h3>Access history</h3></div><div class="card-b"><div class="timeline">' + ((u.log || []).length ? u.log.slice().reverse().map(function (x) { return '<div><b>' + esc(x[1]) + '</b><div class="small muted">' + date(x[0]) + ' · ' + esc(x[2]) + '</div></div>'; }).join('') : '<div class="muted">No changes yet.</div>') + '</div></div></div>';
+    return h;
+  }
+  ACT.openUser = function (el) { location.hash = '#/user/' + (el.dataset.id || el.dataset.i); };
+  ACT.uReset = function (el) { var u = byId(S.sysUsers, el.dataset.id), m = el.dataset.m; delete u.custom[m]; ulog(u, navLabel(m) + ' reset to the role default (' + LVN[tmplLevel(u.base, m)] + ')'); save(); render(); toast(u.name + ': ' + navLabel(m) + ' reset'); };
+  ACT.uTempAdd = function (el) {
+    var u = byId(S.sysUsers, el.dataset.id), g = function (i) { return document.getElementById(i); }, m = g('tmpM').value, l = g('tmpL').value, until = g('tmpU').value, why = g('tmpW').value.trim();
+    if (!why) { g('tmpW').style.borderColor = 'var(--bad)'; g('tmpW').placeholder = 'Please write a reason'; g('tmpW').focus(); return; }
+    if (!until || until < today()) { g('tmpU').style.borderColor = 'var(--bad)'; toast('Pick an end date from today on'); return; }
+    if (curUser().base !== 'Admin' && LV.indexOf(l) > LV.indexOf(access(m))) { toast('You cannot give more than your own access'); return; }
+    (u.temp = u.temp || []).push({ m: m, level: l, until: until, why: why, by: me().name, at: today() });
+    ulog(u, 'Temporary access: ' + navLabel(m) + ' (' + LVN[l] + ') until ' + date(until) + '. ' + why);
+    save(); render(); toast(u.name + ' can use ' + navLabel(m) + ' (' + LVN[l] + ') until ' + date(until));
+  };
+  ACT.uTempDel = function (el) { var u = byId(S.sysUsers, el.dataset.id), t = u.temp.splice(+el.dataset.i, 1)[0]; ulog(u, 'Temporary access removed: ' + navLabel(t.m)); save(); render(); toast('Temporary access removed'); };
+  CHG.uLevel = function (el) {
+    var u = byId(S.sysUsers, el.dataset.id), m = el.dataset.m, val = el.value, tl = tmplLevel(u.base, m);
+    if (curUser().base !== 'Admin' && LV.indexOf(val) > LV.indexOf(access(m))) { toast('You cannot give more than your own access'); render(); return; }
+    u.custom = u.custom || {}; if (val === tl) delete u.custom[m]; else u.custom[m] = val;
+    ulog(u, navLabel(m) + ' set to ' + LVN[val] + (val === tl ? ' (role default)' : ''));
+    save(); render(); toast(u.name + ': ' + navLabel(m) + ' → ' + LVN[val]);
+  };
+  CHG.uBase = function (el) { var u = byId(S.sysUsers, el.dataset.id), old = u.base; u.base = el.value; u.custom = {}; ulog(u, 'Base role changed from ' + roleLabel({ base: old }) + ' to ' + roleLabel(u) + '. Custom access cleared'); save(); render(); toast(u.name + ' is now ' + roleLabel(u)); };
+  CHG.roleTpl = function (el) { var b = el.dataset.r, m = el.dataset.m; S.roleAccess[b][m] = el.value; audit('Role template changed', b + ' / ' + navLabel(m) + ' → ' + LVN[el.value]); save(); render(); toast(b + ': ' + navLabel(m) + ' → ' + LVN[el.value]); };
+
   document.addEventListener('change', function (e) { var c = e.target.dataset && e.target.dataset.chg; if (c && CHG[c]) CHG[c](e.target); if (e.target.closest && e.target.closest('#ppfForm')) ppfCalc(); });
   document.addEventListener('input', function (e) { if (e.target.closest && e.target.closest('#ppfForm')) ppfCalc(); });
   document.addEventListener('submit', function (e) { if (e.target.id !== 'ppfForm') return; e.preventDefault(); projectSubmit(e.target, e.submitter); });

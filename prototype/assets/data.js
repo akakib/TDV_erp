@@ -275,13 +275,13 @@ window.SEED = {
   ],
 
   sysUsers: [
-    { name: 'Afzalur Rahman', email: 'admin@tdv.top5way.com', role: 'Admin', office: 'Dhaka', last: 'Today 08:40', status: 'Active', twofa: true },
-    { name: 'Farhana Yasmin', email: 'finance@tdv.top5way.com', role: 'Finance Manager', office: 'Dhaka', last: 'Today 09:12', status: 'Active', twofa: true },
-    { name: 'Rafiqul Islam', email: 'coordinator@tdv.top5way.com', role: 'Moderator (Coordinator)', office: 'Cox\'s Bazar', last: 'Today 08:55', status: 'Active', twofa: false },
-    { name: 'Kamal Hossain', email: 'wash@tdv.top5way.com', role: 'Moderator (Coordinator)', office: 'Cox\'s Bazar', last: 'Yesterday', status: 'Active', twofa: false },
-    { name: 'Jahid Hasan', email: 'store@tdv.top5way.com', role: 'Store Keeper', office: 'Ukhiya', last: 'Today 08:10', status: 'Active', twofa: false },
-    { name: 'Nadia Rahman', email: 'me@tdv.top5way.com', role: 'M&E Officer', office: 'Cox\'s Bazar', last: '3 days ago', status: 'Active', twofa: false },
-    { name: 'Old Field Account', email: 'field02@tdv.top5way.com', role: 'Field Staff', office: 'Camp 13', last: '4 months ago', status: 'Disabled', twofa: false }
+    { id: 'U-001', name: 'Afzalur Rahman', email: 'admin@tdv.top5way.com', base: 'Admin', custom: {}, temp: [], log: [], office: 'Dhaka', last: 'Today 08:40', status: 'Active', twofa: true },
+    { id: 'U-002', name: 'Farhana Yasmin', email: 'finance@tdv.top5way.com', base: 'Finance Manager', custom: {}, temp: [], log: [], office: 'Dhaka', last: 'Today 09:12', status: 'Active', twofa: true },
+    { id: 'U-003', name: 'Rafiqul Islam', email: 'coordinator@tdv.top5way.com', base: 'Moderator', custom: {}, temp: [{ m: 'users', level: 'edit', until: '2026-11-30', why: 'Setting up logins for new field staff', by: 'Afzalur Rahman', at: '2026-11-03' }], log: [['2026-11-03', 'Temporary access: Users & Roles (Edit) until 30 Nov 2026. Setting up logins for new field staff', 'Afzalur Rahman']], office: 'Cox\'s Bazar', last: 'Today 08:55', status: 'Active', twofa: false },
+    { id: 'U-004', name: 'Kamal Hossain', email: 'wash@tdv.top5way.com', base: 'Moderator', custom: { procurement: 'view', receipts: 'none' }, temp: [], log: [['2026-10-02', 'Procurement set to View', 'Afzalur Rahman'], ['2026-10-02', 'Cash Receipts (Form 250) set to None', 'Afzalur Rahman']], office: 'Cox\'s Bazar', last: 'Yesterday', status: 'Active', twofa: false },
+    { id: 'U-005', name: 'Jahid Hasan', email: 'store@tdv.top5way.com', base: 'Staff', custom: { inventory: 'edit', assets: 'edit', procurement: 'view' }, temp: [], log: [['2026-09-14', 'Stores & Stock set to Edit', 'Afzalur Rahman'], ['2026-09-14', 'Vehicles & Assets set to Edit', 'Afzalur Rahman'], ['2026-09-14', 'Procurement set to View', 'Afzalur Rahman']], office: 'Ukhiya', last: 'Today 08:10', status: 'Active', twofa: false },
+    { id: 'U-006', name: 'Nadia Rahman', email: 'me@tdv.top5way.com', base: 'Staff', custom: { projects: 'view', distributions: 'view', reports: 'edit' }, temp: [{ m: 'closeout', level: 'edit', until: '2026-10-31', why: 'October feedback reports', by: 'Rafiqul Islam', at: '2026-10-10' }], log: [['2026-09-20', 'Projects set to View', 'Afzalur Rahman'], ['2026-09-20', 'M&E Reports set to Edit', 'Afzalur Rahman'], ['2026-10-10', 'Temporary access: Close-out & Feedback (Edit) until 31 Oct 2026. October feedback reports', 'Rafiqul Islam']], office: 'Cox\'s Bazar', last: '3 days ago', status: 'Active', twofa: false },
+    { id: 'U-007', name: 'Old Field Account', email: 'field02@tdv.top5way.com', base: 'Staff', custom: {}, temp: [], log: [], office: 'Camp 13', last: '4 months ago', status: 'Disabled', twofa: false }
   ],
 
   audit: [
@@ -317,17 +317,12 @@ window.SEED = {
     { name: 'Recruitment', steps: ['HR Manager', 'Management'] }
   ],
 
-  roles: ['Admin (Management)', 'Moderator (Coordinator)', 'Finance Manager', 'Department Coordinator', 'Civil Engineer', 'Headteacher / Supervisor', 'Store Keeper', 'M&E Officer'],
-  permModules: ['Projects', 'Approvals', 'Requisitions', 'Tasks', 'HR & Staff', 'Payroll', 'Procurement', 'Inventory', 'Payment receipts (Form 250)', 'Finance', 'Document register', 'Documents', 'Field', 'Reports', 'Users & Roles', 'Settings'],
-  perms: {
-    'Admin (Management)': [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
-    'Moderator (Coordinator)':  [1,1,1,1,1,0,1,1,1,0,1,1,1,1,0,0],
-    'Finance Manager':          [1,1,0,1,0,1,1,0,1,1,1,1,0,1,0,0],
-    'Department Coordinator':   [1,1,1,1,0,0,0,1,1,0,1,1,1,1,0,0],
-    'Civil Engineer':           [1,0,1,1,0,0,0,0,0,0,0,1,1,0,0,0],
-    'Headteacher / Supervisor': [0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0],
-    'Store Keeper':             [0,0,1,1,0,0,1,1,0,0,0,1,0,0,0,0],
-    'M&E Officer':              [1,0,0,1,0,0,0,0,0,0,0,1,1,1,0,0]
+  // Starting access per role (None / View / Edit per page). Admin always has Edit everywhere.
+  // Staff default (Dashboard + own Tasks) is provisional: the owner may change it later.
+  roleAccess: {
+    'Moderator': { dashboard: 'edit', approvals: 'edit', tasks: 'edit', projects: 'edit', advances: 'edit', register: 'edit', documents: 'edit', requisitions: 'edit', procurement: 'edit', suppliers: 'edit', inventory: 'edit', assets: 'edit', receipts: 'edit', distributions: 'edit', field: 'edit', closeout: 'edit', reports: 'edit', staff: 'edit', attendance: 'edit', communication: 'edit', programs: 'view', org: 'view' },
+    'Finance Manager': { dashboard: 'edit', approvals: 'edit', tasks: 'edit', projects: 'view', programs: 'view', advances: 'edit', register: 'edit', documents: 'view', requisitions: 'view', procurement: 'edit', suppliers: 'edit', inventory: 'view', assets: 'view', receipts: 'edit', finance: 'edit', closeout: 'view', reports: 'view', org: 'view', staff: 'view', attendance: 'edit', payroll: 'edit', communication: 'edit' },
+    'Staff': { dashboard: 'view', tasks: 'edit' }
   },
 
   departments: [
