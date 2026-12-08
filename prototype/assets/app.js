@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v22', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v23', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -102,13 +102,13 @@
     { id: 'documents', label: 'Document Library', icon: 'file', roles: 'am' },
     { sec: 'Requests & Supply' },
     { id: 'requisitions', label: 'Requisitions', icon: 'list', roles: 'am', count: 'req' },
-    { id: 'procurement', label: 'Procurement', icon: 'cart', roles: 'am' },
     { id: 'suppliers', label: 'Suppliers', icon: 'truck', roles: 'am' },
     { id: 'inventory', label: 'Stores & Stock', icon: 'box', roles: 'am' },
     { id: 'assets', label: 'Vehicles & Assets', icon: 'car', roles: 'am' },
     { sec: 'Finance' },
     { id: 'receipts', label: 'Cash Receipts (Form 250)', icon: 'wallet', roles: 'am' },
     { id: 'finance', label: 'Accounts & Budgets', icon: 'coins', roles: 'a' },
+    { id: 'procurement', label: 'Procurement', icon: 'cart', roles: 'am' },
     { sec: 'Field & Delivery' },
     { id: 'distributions', label: 'Distributions', icon: 'box', roles: 'am' },
     { id: 'field', label: 'Field & Facilities', icon: 'map', roles: 'am' },
@@ -176,7 +176,7 @@
     else if (r.page === 'user' && r.id) html = userPage(r.id);
     else if (PAGES[r.page]) html = PAGES[r.page](r);
     else html = PAGES.dashboard(r);
-    if (canSee(r.page) && access(r.page) === 'view') html = '<div class="ro"><div class="notice" style="margin-bottom:14px">' + ic('eye') + '<span><b>View only.</b> You can look at ' + esc(navLabel(pageKey(r.page))) + ' but not change it. Management can give you Edit access.</span></div>' + html + '</div>';
+    if (canSee(r.page) && access(r.page) === 'view' && !(r.page === 'user' && isFinV())) html = '<div class="ro"><div class="notice" style="margin-bottom:14px">' + ic('eye') + '<span><b>View only.</b> You can look at ' + esc(navLabel(pageKey(r.page))) + ' but not change it. Management can give you Edit access.</span></div>' + html + '</div>';
     app.innerHTML = shell(r.page === 'project' ? 'projects' : r.page === 'user' ? 'users' : r.page, html);
     if (r.page === 'project' && r.id === 'new') ppfCalc();
     renderPops();
@@ -250,7 +250,7 @@
   }
 
   function lockPage(page) {
-    return '<div class="lock card card-b"><div class="ic">' + ic('lock') + '</div><h2 style="margin:0 0 6px">No access</h2><p class="muted">The <b>' + esc(navLabel(page) || page) + '</b> page is not part of your access. Management (Admin) can give you access on your user page.</p><a class="btn primary" href="#/dashboard">Back to dashboard</a></div>';
+    return '<div class="lock card card-b"><div class="ic">' + ic('lock') + '</div><h2 style="margin:0 0 6px">No access</h2><p class="muted">The <b>' + esc(navLabel(page) || page) + '</b> page is not part of your access. ' + (MONEY.indexOf(pageKey(page)) > -1 ? 'Money pages belong to the Finance Manager and Management; either of them can give you access.' : 'Management (Admin) can give you access on your user page.') + '</p><a class="btn primary" href="#/dashboard">Back to dashboard</a></div>';
   }
 
   var PAGES = {};
@@ -265,7 +265,7 @@
     var bens = S.projects.reduce(function (s, p) { return s + p.beneficiaries; }, 0);
     var h = head('Good morning, ' + esc(u.name.split(' ')[0]), isAdmin() ? 'Country-wide overview for all programs, projects and departments.' : 'Your projects in Cox\'s Bazar camps and what needs your attention today.',
       isAdmin() ? '<button class="btn" data-act="toast" data-msg="Dashboard exported to PDF (demo)">' + ic('down') + 'Export</button><button class="btn primary" data-act="newProject">' + ic('plus') + 'New project</button>'
-        : '<button class="btn" data-act="newReceipt">' + ic('wallet') + 'Form 250 receipt</button><button class="btn primary" data-act="newReq">' + ic('plus') + 'Requisition</button>');
+        : (access('receipts') === 'edit' ? '<button class="btn" data-act="newReceipt">' + ic('wallet') + 'Form 250 receipt</button>' : '') + '<button class="btn primary" data-act="newReq">' + ic('plus') + 'Requisition</button>');
 
     h += '<div class="grid ' + (isAdmin() ? 'g4' : 'g3') + '" style="margin-bottom:16px">';
     if (isAdmin()) {
@@ -418,8 +418,9 @@
         { t: 'Budget', cls: 'right num', v: function (l) { return money(Math.round(p.budget * l[1])); } },
         { t: 'Actual', cls: 'right num', v: function (l, i) { return money(Math.round(p.spent * l[1] * (i === 1 ? 1.25 : .97))); } },
         { t: 'Variance', cls: 'right num', v: function (l, i) { var v = Math.round(p.budget * l[1] - p.spent * l[1] * (i === 1 ? 1.25 : .97)); return '<span style="color:' + (v < 0 ? 'var(--bad)' : 'var(--ok)') + '">' + money(v) + '</span>'; } },
-        { t: 'Used', v: function (l, i) { var u = Math.round(p.spent * (i === 1 ? 1.25 : .97) / p.budget * 100); return '<div class="row">' + barHtml(u, burnCls(u)) + '<span class="small">' + u + '%</span></div>'; } }
-      ], lines) + '</div>' + (isAdmin() ? '' : '<p class="small muted">Moderators can view the budget. Budget revisions go through Finance and Management.</p>');
+        { t: 'Used', v: function (l, i) { var u = Math.round(p.spent * (i === 1 ? 1.25 : .97) / p.budget * 100); return '<div class="row">' + barHtml(u, burnCls(u)) + '<span class="small">' + u + '%</span></div>'; } },
+        { t: 'Status', v: function (l) { var a = lineReq(p.id, l[0]); return a ? '<span data-act="openApproval" data-id="' + a.id + '" style="cursor:pointer">' + badge(lineSt(a)) + '<div class="small muted">' + a.type + ' · ' + a.id + ' · ' + date(a.date) + '</div></span>' : '<span class="muted small">No request</span>'; } }
+      ], lines) + '</div><p class="small muted">Status shows the latest request on each budget line (purchase, payment or budget revision). ' + (isAdmin() || isFinV() ? 'Budget changes are made by Finance and Management.' : 'View only. Budget changes go through Finance and Management.') + '</p>';
     } else if (t.cur === 'activities') {
       h += '<div class="card">' + table([
         { t: 'Activity', v: function (x) { return '<b>' + esc(x.name) + '</b>'; } },
@@ -714,7 +715,7 @@
 
   PAGES.users = function () {
     var t = tabs('usr', [['users', 'Users', S.sysUsers.length], ['roles', 'Roles & permissions']]);
-    var h = head('Users & Roles', 'Each person’s access is set on their own page. Admin can change anyone; Moderator and Finance Manager can change Staff only.', '<button class="btn primary" data-act="newUser">' + ic('plus') + 'Invite user</button>');
+    var h = head('Users & Roles', 'Each person’s access is set on their own page. Admin can change anyone. The money pages belong to Finance Manager and Management; the Finance Manager can give them to anyone, for good or until a date.', '<button class="btn primary" data-act="newUser">' + ic('plus') + 'Invite user</button>');
     h += t.html;
     if (t.cur === 'users') {
       h += '<div class="card">' + table([
@@ -991,7 +992,7 @@
           S.procurement.unshift({ id: id, item: v.item, project: v.project, amount: +v.amount, stage: 'PR', supplier: '-', date: today() });
           var chain = purchaseChain();
           S.approvals.unshift({ id: nextId('APR-', S.approvals), type: 'Purchase', title: id + ': ' + v.item, project: v.project, requester: me().name, amount: +v.amount, date: today(), chain: chain, step: role === 'moderator' && chain[0] === 'Project Coordinator' ? 1 : 0, status: 'Pending', budgetLine: 'Checked against project budget', docs: [], priority: 'Normal' });
-          audit('Created', id); save(); location.hash = '#/procurement'; render(); toast(id + ' submitted for approval');
+          audit('Created', id); save(); if (canSee('procurement')) location.hash = '#/procurement'; render(); toast(id + ' submitted for approval');
         });
     },
     newLeave: function () {
@@ -1491,7 +1492,7 @@
         var id = nextId('PR-', S.procurement), chain = purchaseChain();
         S.procurement.unshift({ id: id, item: v.item, project: v.project, amount: +v.amount, stage: 'PR', supplier: '-', date: today(), req: r.id });
         S.approvals.unshift({ id: nextId('APR-', S.approvals), type: 'Purchase', title: id + ': from ' + r.id, project: v.project, requester: me().name, amount: +v.amount, date: today(), chain: chain, step: 0, status: 'Pending', budgetLine: 'From approved requisition ' + r.id, docs: [r.id + '.pdf'], priority: 'Normal' });
-        r.pr = id; audit('Sent to procurement', r.id + ' → ' + id); save(); location.hash = '#/procurement'; render(); toast(id + ' created from ' + r.id);
+        r.pr = id; audit('Sent to procurement', r.id + ' → ' + id); save(); if (canSee('procurement')) location.hash = '#/procurement'; render(); toast(id + ' created from ' + r.id);
       });
   };
   ACT.newReceipt = function () {
@@ -1764,6 +1765,14 @@
   };
   // ---------- Per-person access ----------
   function roleLabel(u) { return u.base === 'Admin' ? 'Admin (Management)' : u.base === 'Moderator' ? 'Moderator (Coordinator)' : u.base; }
+  // Money pages: only Finance Manager and Admin by default; Finance Manager may give them to anyone
+  var MONEY = ['advances', 'receipts', 'finance', 'procurement', 'payroll'];
+  function isFinV() { return curUser().base === 'Finance Manager'; }
+  function finGrant(t) { return isFinV() && t.base !== 'Admin' && t.email !== curUser().email; }
+  function modOK(t, m) { var v = curUser(); if (v.base === 'Admin') return true; if (finGrant(t)) return MONEY.indexOf(m) > -1 || canManage(t); return canManage(t); }
+  var LINE_KEYS = { 'Food items': /food/i, 'Transport & logistics': /transport|logistic/i, 'Staff cost': /staff|salar/i, 'Monitoring & evaluation': /monitor|evaluat/i, 'Admin overhead (7%)': /admin/i, 'Contingency': /contingen/i };
+  function lineReq(pid, line) { var re = LINE_KEYS[line]; return S.approvals.filter(function (a) { return a.project === pid && re && re.test(a.budgetLine || ''); }).sort(function (x, y) { return x.date < y.date ? 1 : -1; })[0]; }
+  function lineSt(a) { return a.status === 'Approved' || a.status === 'Rejected' ? a.status : 'Pending'; }
   function canManage(t) { var v = curUser(); if (v.base === 'Admin') return true; if (access('users') !== 'edit') return false; return t.base === 'Staff' && t.email !== v.email; }
   function ulog(u, text) { (u.log = u.log || []).push([today(), text, me().name]); audit('Access changed', u.email + ': ' + text); }
   function navGroups() { var g = [], cur = null; NAV.forEach(function (n) { if (n.sec) { cur = { sec: n.sec, items: [] }; g.push(cur); } else if (cur) cur.items.push(n); }); return g; }
@@ -1771,17 +1780,18 @@
   function lvSelect(chg, attrs, val, max) { return '<select class="select sm lvs lv-' + val + '" data-chg="' + chg + '" ' + attrs + '>' + LV.map(function (l) { var dis = max && LV.indexOf(l) > LV.indexOf(max); return '<option value="' + l + '"' + (l === val ? ' selected' : '') + (dis ? ' disabled' : '') + '>' + LVN[l] + (dis ? ' (more than you have)' : '') + '</option>'; }).join('') + '</select>'; }
   function userPage(id) {
     var u = byId(S.sysUsers, id); if (!u) return head('User not found', '', '<a class="btn" href="#/users">Back</a>');
-    var can = canManage(u), adm = u.base === 'Admin', v = curUser(), vAdm = v.base === 'Admin';
+    var can = canManage(u) || finGrant(u), adm = u.base === 'Admin', v = curUser(), vAdm = v.base === 'Admin';
     var h = head(esc(u.name) + ' ' + badge(u.status), esc(u.email) + ' · ' + esc(u.office), '', '<a href="#/users">Users & Roles</a> / ' + esc(u.name));
     if (adm) h += '<div class="notice" style="margin-bottom:14px">' + ic('shield') + '<span><b>Admin has full access to everything.</b> It cannot be reduced.</span></div>';
-    else if (!can) h += '<div class="notice warn" style="margin-bottom:14px">' + ic('lock') + '<span>Only <b>Admin (Management)</b> can change ' + esc(u.name) + '’s access. Moderator and Finance Manager can change Staff only.</span></div>';
+    else if (!can) h += '<div class="notice warn" style="margin-bottom:14px">' + ic('lock') + '<span>Only <b>Admin (Management)</b> can change ' + esc(u.name) + '’s access. The Finance Manager can give the money pages to others, not to themself.</span></div>';
+    else if (!vAdm && finGrant(u)) h += '<div class="notice" style="margin-bottom:14px">' + ic('coins') + '<span>As <b>Finance Manager</b> you can give ' + esc(u.name) + ' access to the money pages (' + MONEY.map(navLabel).join(', ') + '), for good or until a date. Other pages are set by Admin.</span></div>';
     var temps = (u.temp || []).map(function (t, i) { return { t: t, i: i }; });
     h += '<div class="grid g2"><div class="card"><div class="card-h"><h3>Base role</h3></div><div class="card-b">' +
       (vAdm && u.email !== v.email ? '<select class="select" data-chg="uBase" data-id="' + u.id + '">' + BASES.map(function (b) { return '<option value="' + b + '"' + (b === u.base ? ' selected' : '') + '>' + roleLabel({ base: b }) + '</option>'; }).join('') + '</select>' : '<span class="tag">' + esc(roleLabel(u)) + '</span>') +
       '<p class="small muted" style="margin-top:10px">The starting access comes from this role (Roles & permissions). Changing the role clears this person’s custom access.</p></div></div>' +
       '<div class="card"><div class="card-h"><h3>Temporary access</h3><div class="spacer"></div><span class="small muted">Ends by itself on the date</span></div><div class="card-b">' +
       (temps.length ? temps.map(function (x) { var on = tempActive(x.t); return '<div class="file' + (on ? '' : ' muted') + '">' + ic('clock') + '<div style="flex:1"><b>' + esc(navLabel(x.t.m)) + '</b> · ' + LVN[x.t.level] + '<div class="small muted">' + (on ? 'Until ' : 'Ended ') + date(x.t.until) + ' · ' + esc(x.t.why) + ' · given by ' + esc(x.t.by) + '</div></div>' + (on ? '<span class="badge violet">Active</span>' : '<span class="badge">Expired</span>') + (can && !adm ? '<button class="btn sm ghost" data-act="uTempDel" data-id="' + u.id + '" data-i="' + x.i + '" title="Remove">' + ic('x') + '</button>' : '') + '</div>'; }).join('') : '<div class="empty" style="padding:10px 0">No temporary access.</div>') +
-      (can && !adm ? '<div class="form-grid" style="margin-top:12px"><div class="field"><label>Module</label><select class="select" id="tmpM">' + NAV.filter(function (n) { return n.id && access(n.id) !== 'none' && LV.indexOf(ownLevel(u, n.id)) < 2; }).map(function (n) { return '<option value="' + n.id + '">' + esc(n.label) + '</option>'; }).join('') + '</select></div>' +
+      (can && !adm ? '<div class="form-grid" style="margin-top:12px"><div class="field"><label>Module</label><select class="select" id="tmpM">' + NAV.filter(function (n) { return n.id && access(n.id) !== 'none' && LV.indexOf(ownLevel(u, n.id)) < 2 && modOK(u, n.id); }).map(function (n) { return '<option value="' + n.id + '">' + esc(n.label) + '</option>'; }).join('') + '</select></div>' +
         '<div class="field"><label>Access</label><select class="select" id="tmpL"><option value="view">View</option><option value="edit">Edit</option></select></div>' +
         '<div class="field"><label>Until</label><input class="input" type="date" id="tmpU" value="' + addDays(today(), 14) + '"></div>' +
         '<div class="field"><label>Reason</label><input class="input" id="tmpW" placeholder="e.g. Covering leave"></div></div><button class="btn sm primary" data-act="uTempAdd" data-id="' + u.id + '">' + ic('plus') + 'Give temporary access</button>' : '') +
@@ -1791,8 +1801,8 @@
       navGroups().map(function (g) {
         return '<tr class="grp"><td colspan="4">' + esc(g.sec) + '</td></tr>' + g.items.map(function (n) {
           var tl = tmplLevel(u.base, n.id), cur = ownLevel(u, n.id), eff = accessOf(u, n.id), cust = !adm && u.custom && u.custom[n.id] !== undefined;
-          return '<tr><td><b>' + esc(n.label) + '</b></td><td>' + lvTag(tl) + '</td><td>' + (can && !adm ? lvSelect('uLevel', 'data-id="' + u.id + '" data-m="' + n.id + '"', cur, vAdm ? null : access(n.id)) : lvTag(cur)) +
-            (cust ? ' <span class="badge info">Custom</span>' + (can ? ' <button class="btn sm ghost" data-act="uReset" data-id="' + u.id + '" data-m="' + n.id + '">Reset</button>' : '') : '') + '</td><td>' + lvTag(eff) + (eff !== cur ? ' <span class="badge violet">Temporary</span>' : '') + '</td></tr>';
+          return '<tr><td><b>' + esc(n.label) + '</b></td><td>' + lvTag(tl) + '</td><td>' + (can && !adm && modOK(u, n.id) ? lvSelect('uLevel', 'data-id="' + u.id + '" data-m="' + n.id + '"', cur, vAdm ? null : access(n.id)) : lvTag(cur)) +
+            (cust ? ' <span class="badge info">Custom</span>' + (can && modOK(u, n.id) ? ' <button class="btn sm ghost" data-act="uReset" data-id="' + u.id + '" data-m="' + n.id + '">Reset</button>' : '') : '') + '</td><td>' + lvTag(eff) + (eff !== cur ? ' <span class="badge violet">Temporary</span>' : '') + '</td></tr>';
         }).join('');
       }).join('') + '</tbody></table></div></div>';
     h += '<div class="card" style="margin-top:16px"><div class="card-h"><h3>Access history</h3></div><div class="card-b"><div class="timeline">' + ((u.log || []).length ? u.log.slice().reverse().map(function (x) { return '<div><b>' + esc(x[1]) + '</b><div class="small muted">' + date(x[0]) + ' · ' + esc(x[2]) + '</div></div>'; }).join('') : '<div class="muted">No changes yet.</div>') + '</div></div></div>';
@@ -1804,6 +1814,7 @@
     var u = byId(S.sysUsers, el.dataset.id), g = function (i) { return document.getElementById(i); }, m = g('tmpM').value, l = g('tmpL').value, until = g('tmpU').value, why = g('tmpW').value.trim();
     if (!why) { g('tmpW').style.borderColor = 'var(--bad)'; g('tmpW').placeholder = 'Please write a reason'; g('tmpW').focus(); return; }
     if (!until || until < today()) { g('tmpU').style.borderColor = 'var(--bad)'; toast('Pick an end date from today on'); return; }
+    if (!modOK(u, m)) { toast('You can give only the money pages'); return; }
     if (curUser().base !== 'Admin' && LV.indexOf(l) > LV.indexOf(access(m))) { toast('You cannot give more than your own access'); return; }
     (u.temp = u.temp || []).push({ m: m, level: l, until: until, why: why, by: me().name, at: today() });
     ulog(u, 'Temporary access: ' + navLabel(m) + ' (' + LVN[l] + ') until ' + date(until) + '. ' + why);
@@ -1812,6 +1823,7 @@
   ACT.uTempDel = function (el) { var u = byId(S.sysUsers, el.dataset.id), t = u.temp.splice(+el.dataset.i, 1)[0]; ulog(u, 'Temporary access removed: ' + navLabel(t.m)); save(); render(); toast('Temporary access removed'); };
   CHG.uLevel = function (el) {
     var u = byId(S.sysUsers, el.dataset.id), m = el.dataset.m, val = el.value, tl = tmplLevel(u.base, m);
+    if (!modOK(u, m)) { toast('You can give only the money pages'); render(); return; }
     if (curUser().base !== 'Admin' && LV.indexOf(val) > LV.indexOf(access(m))) { toast('You cannot give more than your own access'); render(); return; }
     u.custom = u.custom || {}; if (val === tl) delete u.custom[m]; else u.custom[m] = val;
     ulog(u, navLabel(m) + ' set to ' + LVN[val] + (val === tl ? ' (role default)' : ''));
