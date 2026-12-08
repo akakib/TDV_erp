@@ -181,20 +181,41 @@ window.SEED = {
     { id: 'PR-0457', item: 'Food basket (25 kg) x 3,000', project: 'PRJ-2026-014', amount: 4650000, stage: 'PR', supplier: '-', date: '2026-11-06' },
     { id: 'PR-0455', item: 'Solar lamps x 800', project: 'PRJ-2026-038', amount: 960000, stage: 'RFQ', supplier: '3 invited', date: '2026-11-03' },
     { id: 'PR-0452', item: 'School kits x 1,850', project: 'PRJ-2026-033', amount: 1110000, stage: 'Quotation', supplier: '4 received', date: '2026-10-29' },
-    { id: 'PR-0449', item: 'Hygiene kits x 1,500', project: 'PRJ-2026-021', amount: 1950000, stage: 'PO', supplier: 'Coastal Supply House', date: '2026-10-22' },
-    { id: 'PR-0446', item: 'Blankets x 5,400', project: 'PRJ-2026-038', amount: 3780000, stage: 'GRN', supplier: 'Karnaphuli Traders', date: '2026-10-14' },
-    { id: 'PR-0441', item: 'Winter kits x 2,700', project: 'PRJ-2026-038', amount: 2180000, stage: 'Invoice', supplier: 'Karnaphuli Traders', date: '2026-10-10' },
-    { id: 'PR-0436', item: 'PVC pipes & fittings', project: 'PRJ-2026-021', amount: 870000, stage: 'Payment', supplier: 'Teknaf Hardware', date: '2026-09-28' },
-    { id: 'PR-0430', item: 'Food basket (25 kg) x 2,100', project: 'PRJ-2026-014', amount: 3255000, stage: 'Paid', supplier: 'Bay Agro Foods', date: '2026-09-20' }
+    { id: 'PR-0449', item: 'Hygiene kits x 1,500', project: 'PRJ-2026-021', amount: 1950000, stage: 'PO', supplier: 'Coastal Supply House', date: '2026-10-22', po: '2026-10-30', due: '2026-11-15' },
+    { id: 'PR-0446', item: 'Blankets x 5,400', project: 'PRJ-2026-038', amount: 3780000, stage: 'GRN', supplier: 'Karnaphuli Traders', date: '2026-10-14', po: '2026-10-18', due: '2026-10-30', delivered: '2026-10-29' },
+    { id: 'PR-0441', item: 'Winter kits x 2,700', project: 'PRJ-2026-038', amount: 2180000, stage: 'Invoice', supplier: 'Karnaphuli Traders', date: '2026-10-10', po: '2026-10-13', due: '2026-10-25', delivered: '2026-10-27' },
+    { id: 'PR-0436', item: 'PVC pipes & fittings', project: 'PRJ-2026-021', amount: 870000, stage: 'Payment', supplier: 'Teknaf Hardware', date: '2026-09-28', po: '2026-10-02', due: '2026-10-12', delivered: '2026-10-16' },
+    { id: 'PR-0430', item: 'Food basket (25 kg) x 2,100', project: 'PRJ-2026-014', amount: 3255000, stage: 'Paid', supplier: 'Bay Agro Foods', date: '2026-09-20', po: '2026-09-23', due: '2026-10-05', delivered: '2026-10-03' }
+  ],
+
+  // Older finished orders, before the current procurement list (Procurement adds new ones when a supplier gets the PO)
+  supplierOrders: [
+    { pr: 'PR-0398', item: 'Rice 50 kg bags x 1,200', project: 'PRJ-2026-014', amount: 2640000, supplier: 'Bay Agro Foods', po: '2026-08-10', due: '2026-08-24', delivered: '2026-08-22', stage: 'Paid' },
+    { pr: 'PR-0372', item: 'Food basket (25 kg) x 1,800', project: 'PRJ-2026-014', amount: 2790000, supplier: 'Bay Agro Foods', po: '2026-07-02', due: '2026-07-16', delivered: '2026-07-15', stage: 'Paid' },
+    { pr: 'PR-0351', item: 'Meat packing bags and cartons', project: 'PRJ-2026-027', amount: 420000, supplier: 'Bay Agro Foods', po: '2026-06-01', due: '2026-06-10', delivered: '2026-06-12', stage: 'Paid' },
+    { pr: 'PR-0333', item: 'Food basket (25 kg) x 2,500', project: 'PRJ-2026-014', amount: 3875000, supplier: 'Bay Agro Foods', po: '2026-03-05', due: '2026-03-15', delivered: '2026-03-14', stage: 'Paid' },
+    { pr: 'PR-0310', item: 'Dates and dry food for Ramadan', project: 'PRJ-2026-014', amount: 1150000, supplier: 'Bay Agro Foods', po: '2026-02-20', due: '2026-03-01', delivered: '2026-02-28', stage: 'Paid' },
+    { pr: 'PR-0402', item: 'Roofing sheets x 600', project: 'PRJ-2026-047', amount: 1020000, supplier: 'Karnaphuli Traders', po: '2026-09-05', due: '2026-09-15', delivered: '2026-09-19', stage: 'Paid' },
+    { pr: 'PR-0365', item: 'Kitchen sets x 1,000', project: 'PRJ-2026-014', amount: 1350000, supplier: 'Karnaphuli Traders', po: '2026-04-10', due: '2026-04-25', delivered: '2026-04-24', stage: 'Paid' },
+    { pr: 'PR-0390', item: 'Hygiene kits x 1,200', project: 'PRJ-2026-021', amount: 1560000, supplier: 'Coastal Supply House', po: '2026-07-20', due: '2026-08-01', delivered: '2026-07-31', stage: 'Paid' },
+    { pr: 'PR-0344', item: 'Soap base and fragrance', project: 'PRJ-2026-049', amount: 210000, supplier: 'Coastal Supply House', po: '2026-07-05', due: '2026-07-12', delivered: '2026-07-12', stage: 'Paid' },
+    { pr: 'PR-0321', item: 'Sanitary pads x 5,000', project: 'PRJ-2026-021', amount: 375000, supplier: 'Coastal Supply House', po: '2026-04-15', due: '2026-04-25', delivered: '2026-04-29', stage: 'Paid' },
+    { pr: 'PR-0388', item: 'Tube-well pipes and heads', project: 'PRJ-2026-021', amount: 940000, supplier: 'Teknaf Hardware', po: '2026-06-15', due: '2026-06-30', delivered: '2026-07-09', stage: 'Paid' },
+    { pr: 'PR-0359', item: 'Cement x 400 bags', project: 'PRJ-2026-047', amount: 230000, supplier: 'Teknaf Hardware', po: '2026-09-08', due: '2026-09-15', delivered: '2026-09-22', stage: 'Paid' },
+    { pr: 'PR-0380', item: 'Solar street lights x 40', project: 'PRJ-2026-033', amount: 880000, supplier: 'Green Light Solar', po: '2026-05-10', due: '2026-05-30', delivered: '2026-05-28', stage: 'Paid' },
+    { pr: 'PR-0318', item: 'Solar panels for learning centres', project: 'PRJ-2026-033', amount: 610000, supplier: 'Green Light Solar', po: '2026-03-01', due: '2026-03-20', delivered: '2026-03-18', stage: 'Paid' },
+    { pr: 'PR-0395', item: 'Truck hire, food basket round 2', project: 'PRJ-2026-014', amount: 380000, supplier: 'Hill Tracts Transport', po: '2026-08-15', due: '2026-08-18', delivered: '2026-08-21', stage: 'Paid' },
+    { pr: 'PR-0368', item: 'Truck hire, Qurbani distribution', project: 'PRJ-2026-027', amount: 520000, supplier: 'Hill Tracts Transport', po: '2026-06-14', due: '2026-06-16', delivered: '2026-06-19', stage: 'Paid' },
+    { pr: 'PR-0340', item: 'Truck hire, food basket round 1', project: 'PRJ-2026-014', amount: 360000, supplier: 'Hill Tracts Transport', po: '2026-03-10', due: '2026-03-12', delivered: '2026-03-12', stage: 'Paid' }
   ],
 
   suppliers: [
-    { id: 'SUP-011', name: 'Bay Agro Foods', category: 'Food', city: 'Chattogram', rating: 4.6, orders: 14, onTime: 96, status: 'Approved' },
-    { id: 'SUP-014', name: 'Karnaphuli Traders', category: 'NFI / Shelter', city: 'Chattogram', rating: 4.1, orders: 9, onTime: 88, status: 'Approved' },
-    { id: 'SUP-019', name: 'Coastal Supply House', category: 'Hygiene', city: 'Cox\'s Bazar', rating: 4.3, orders: 7, onTime: 92, status: 'Approved' },
-    { id: 'SUP-022', name: 'Teknaf Hardware', category: 'WASH materials', city: 'Teknaf', rating: 3.7, orders: 5, onTime: 74, status: 'Under review' },
-    { id: 'SUP-027', name: 'Green Light Solar', category: 'Energy', city: 'Dhaka', rating: 4.0, orders: 2, onTime: 100, status: 'Approved' },
-    { id: 'SUP-030', name: 'Hill Tracts Transport', category: 'Logistics', city: 'Cox\'s Bazar', rating: 3.2, orders: 11, onTime: 69, status: 'Blacklisted' }
+    { id: 'SUP-011', name: 'Bay Agro Foods', category: 'Food', city: 'Chattogram', rating: 4.6, orders: 14, onTime: 96, contact: { person: 'Nurul Amin', phone: '+880 1711-402318', email: 'sales@bayagro.com.bd' }, status: 'Approved' },
+    { id: 'SUP-014', name: 'Karnaphuli Traders', category: 'NFI / Shelter', city: 'Chattogram', rating: 4.1, orders: 9, onTime: 88, contact: { person: 'Jasim Uddin', phone: '+880 1819-225604', email: 'karnaphulitraders@gmail.com' }, status: 'Approved' },
+    { id: 'SUP-019', name: 'Coastal Supply House', category: 'Hygiene', city: 'Cox\'s Bazar', rating: 4.3, orders: 7, onTime: 92, contact: { person: 'Rehana Parvin', phone: '+880 1815-773201', email: 'coastalsupply.cxb@gmail.com' }, status: 'Approved' },
+    { id: 'SUP-022', name: 'Teknaf Hardware', category: 'WASH materials', city: 'Teknaf', rating: 3.7, orders: 5, onTime: 74, contact: { person: 'Abul Kashem', phone: '+880 1820-118845', email: 'teknafhardware@yahoo.com' }, status: 'Under review' },
+    { id: 'SUP-027', name: 'Green Light Solar', category: 'Energy', city: 'Dhaka', rating: 4.0, orders: 2, onTime: 100, contact: { person: 'Tanjila Haque', phone: '+880 1713-559012', email: 'info@greenlightsolar.com.bd' }, status: 'Approved' },
+    { id: 'SUP-030', name: 'Hill Tracts Transport', category: 'Logistics', city: 'Cox\'s Bazar', rating: 3.2, orders: 11, onTime: 69, contact: { person: 'Monir Hossain', phone: '+880 1816-660427', email: 'hilltracts.transport@gmail.com' }, status: 'Blacklisted' }
   ],
 
   stock: [
