@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v19', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v20', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -288,8 +288,8 @@
     });
     h += '</div></div>';
     }
-    // Tasks beside Project progress (Moderator only)
-    if (!isAdmin() && curUser().base === 'Moderator') {
+    // Tasks beside Project progress (Admin only)
+    if (isAdmin()) {
       var open = S.tasks.filter(function (t) { return t.col !== 'Done'; }).sort(function (x, y) { return (x.due || '9') < (y.due || '9') ? -1 : 1; });
       h += '<div class="card"><div class="card-h"><h3>Tasks</h3><span class="small muted">' + open.length + ' open</span><div class="spacer"></div><a href="#/tasks" class="small">View all</a></div>' + (open.length ? open.slice(0, 6).map(function (t) { return '<div class="list-item" data-act="go" data-href="#/tasks"><div style="flex:1;min-width:0"><div class="t1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(t.title) + '</div><div class="t2">' + esc(ownersOf(t).join(', ')) + (t.due ? ' · due ' + date(t.due) : '') + ' ' + dueTag(t.due, false, true) + '</div></div>' + badge(t.col) + '</div>'; }).join('') : '<div class="empty">No open tasks.</div>') + '</div>';
     }
@@ -315,12 +315,15 @@
     var cos = coSorted().filter(function (x) { return !x.c.submitted; }).slice(0, 4);
     h += '<div class="card"><div class="card-h"><h3>Close-out deadlines</h3><div class="spacer"></div><a href="#/closeout" class="small">Close-out</a></div>' + (cos.length ? cos.map(function (x) { var n = coNext(x.c); return '<div class="list-item" data-act="openCo" data-i="' + x.i + '"><div style="flex:1;min-width:0"><div class="t1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(pname(x.c.project)) + '</div><div class="t2">' + esc(n[0]) + ' · ' + date(n[1]) + '</div></div>' + badge(coStatus(x.c)) + '</div>'; }).join('') : '<div class="empty">No open close-outs.</div>') + '</div>';
 
-    // Program donut (admin)
+    // Program donut (admin) or tasks (moderator)
     if (isAdmin()) {
       var tb = S.programs.reduce(function (s, p) { return s + p.budget; }, 0), cols = ['#008dd2', '#17915a', '#e0a020', '#5b5bd6', '#d6463a', '#0b2a43'], acc = 0, stops = [];
       S.programs.forEach(function (p, i) { var a = acc; acc += p.budget / tb * 100; stops.push(cols[i] + ' ' + a + '% ' + acc + '%'); });
       h += '<div class="card"><div class="card-h"><h3>Budget by program</h3></div><div class="card-b row" style="gap:18px;align-items:center"><div class="donut" style="background:conic-gradient(' + stops.join(',') + ')"><div><span><b>' + short(tb).replace('৳ ', '') + '</b><span class="small muted">total</span></span></div></div><div style="display:grid;gap:8px;font-size:12.5px">' +
         S.programs.map(function (p, i) { return '<div><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + cols[i] + ';margin-right:6px"></i>' + esc(p.name) + '<div class="muted small" style="margin-left:16px">' + short(p.budget) + '</div></div>'; }).join('') + '</div></div></div>';
+    } else {
+      var mine = S.tasks.filter(function (t) { return t.col !== 'Done'; }).slice(0, 4);
+      h += '<div class="card"><div class="card-h"><h3>Open tasks</h3><div class="spacer"></div><a href="#/tasks" class="small">Board</a></div>' + mine.map(function (t) { return '<div class="list-item" data-act="go" data-href="#/tasks"><div style="flex:1"><div class="t1">' + esc(t.title) + '</div><div class="t2">' + esc(ownersOf(t).join(', ')) + ' · due ' + date(t.due) + '</div></div>' + badge(t.col) + '</div>'; }).join('') + '</div>';
     }
     h += '</div>';
     return h;
