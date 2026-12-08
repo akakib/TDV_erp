@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v32', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v33', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -245,7 +245,7 @@
       '<section class="login-form"><div class="login-card"><img class="login-logo" src="assets/logo-full.png" alt="Türkiye Diyanet Vakfı"><h2>Sign in to TDV ERP</h2><p class="muted" style="margin:0">Choose a role to explore the prototype.</p>' +
       '<div class="role-pick">' +
       opt('admin', 'shield', 'Admin (Management)', 'Full access: final approval of requisitions and new projects, finance, payroll, document register, users, workflows and audit log.') +
-      opt('moderator', 'users', 'Moderator (Coordinator)', 'Coordinator level: checks and controls department requisitions, reviews new projects, writes Form 250 receipts and keeps the document register.') +
+      opt('moderator', 'users', 'Moderator (Coordinator)', 'Coordinator level: checks and controls department requisitions, reviews new projects, plans distributions and field visits, and keeps the document register.') +
       opt('finance', 'coins', 'Finance Manager', 'Finance level: checks budgets, advance requests, purchases and payments before Management, and keeps the accounts.') +
       '</div><div class="field" style="margin-bottom:12px"><label>Email</label><input class="input" value="' + esc(S.users[sel].email) + '" readonly></div>' +
       '<div class="field" style="margin-bottom:18px"><label>Password</label><input class="input" type="password" value="demo-password" readonly></div>' +
