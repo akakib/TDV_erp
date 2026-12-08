@@ -74,6 +74,16 @@ window.SEED = {
     { project: 'PRJ-2026-021', name: 'Latrine rehabilitation batch 2', due: '2026-11-30', status: 'In progress', owners: ['Kamal Hossain'], by: 'Rafiqul Islam', at: '2026-10-01' }
   ],
 
+  // Project remarks: anyone who can open a project can add one; no edit or delete. re = reply to.
+  remarks: [
+    { id: 'RM-001', project: 'PRJ-2026-014', re: null, by: 'Sabina Akter', title: 'Field Facilitator', role: 'Staff', at: '2026-11-03 16:40', text: 'Camp 13 block C has about 120 new households since the October list. We should add them before round 3.', file: 'Camp13-blockC-new-households.xlsx' },
+    { id: 'RM-002', project: 'PRJ-2026-014', re: 'RM-001', by: 'Rafiqul Islam', title: 'Program Coordinator', role: 'Moderator (Coordinator)', at: '2026-11-04 09:15', text: 'Agreed. Please verify them with the CiC office first, then update the list.', file: '' },
+    { id: 'RM-003', project: 'PRJ-2026-014', re: null, by: 'Farhana Yasmin', title: 'Finance & HR Manager', role: 'Finance Manager', at: '2026-11-06 11:02', text: 'Food items line is at 86% of budget. Lot 3 (PR-0457) fits, but any extra households need a budget revision.', file: '' },
+    { id: 'RM-004', project: 'PRJ-2026-014', re: null, by: 'Afzalur Rahman', title: 'Management', role: 'Admin (Management)', at: '2026-11-07 10:30', text: 'Keep round 3 on 18 November. Extra households go into a small round 4 after HQ confirms the funds.', file: '' },
+    { id: 'RM-005', project: 'PRJ-2026-047', re: null, by: 'Engr. Tariqul Alam', title: 'Civil Engineer', role: 'Staff', at: '2026-11-02 14:20', text: 'Roof repair at the Camp 15 mosque needs the storm-damaged beams replaced as well. Photos attached.', file: 'Camp15-mosque-roof-photos.zip' },
+    { id: 'RM-006', project: 'PRJ-2026-038', re: null, by: 'Nadia Rahman', title: 'M&E Officer', role: 'Staff', at: '2026-11-05 15:45', text: 'Post-distribution survey in Camp 13: 94% received the full kit. A few families asked for a second blanket for children.', file: '' }
+  ],
+
   distributions: [
     { id: 'DST-0311', project: 'PRJ-2026-014', camp: 'Camp 4', date: '2026-10-12', item: 'Food basket (25 kg)', qty: 2400, households: 2400, status: 'Completed' },
     { id: 'DST-0318', project: 'PRJ-2026-014', camp: 'Camp 8E', date: '2026-10-26', item: 'Food basket (25 kg)', qty: 2100, households: 2100, status: 'Completed' },

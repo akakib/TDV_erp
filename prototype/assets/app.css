@@ -457,3 +457,12 @@ select.lvs{min-width:92px}select.lvs.lv-edit{color:var(--ok);font-weight:600}sel
 .ro [data-act="assignPerson"], .ro [data-act="removeMember"], .ro [data-act="changeManager"], .ro [data-act="hqSend"], .ro [data-act="hqRecord"], .ro [data-act="hqDecision"],
 .ro [data-act="submitProject"], .ro [data-act="completeProject"], .ro [data-act="recSkip"], .ro [data-act="toggleUser"], .ro .btn.primary { display:none !important }
 .ro .kcard{pointer-events:none}.ro .kcard{opacity:.95}
+
+/* Project remarks */
+.rm{display:flex;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.rm:last-child{border-bottom:0}
+.rm-re{padding:10px 0 4px;margin-top:10px;border-top:1px dashed var(--line);border-bottom:0}
+.rm-h{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.rm-t{margin-top:4px;line-height:1.5}
+.rm-reply{margin-top:6px}
+.rm-new{display:flex;gap:10px;padding-bottom:14px;margin-bottom:4px;border-bottom:1px solid var(--line)}

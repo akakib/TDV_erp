@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v10', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v11', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -361,7 +361,7 @@
     var p = project(id);
     if (!p) return head('Project not found', '', '<a class="btn" href="#/projects">Back</a>');
     var prog = S.programs.filter(function (x) { return x.id === p.program; })[0], a = prjApproval(p);
-    var t = tabs('prj', [['overview', 'Overview'], ['budget', 'Budget'], ['activities', 'Activities', S.activities.filter(function (x) { return x.project === id; }).length], ['dist', 'Beneficiaries & distribution'], ['docs', 'Documents'], ['ppf', 'Project Proposal (PPF)'], ['history', 'Approval history']]);
+    var t = tabs('prj', [['overview', 'Overview'], ['remarks', 'Remarks', rmOf(id).length], ['budget', 'Budget'], ['activities', 'Activities', S.activities.filter(function (x) { return x.project === id; }).length], ['dist', 'Beneficiaries & distribution'], ['docs', 'Documents'], ['ppf', 'Project Proposal (PPF)'], ['history', 'Approval history']]);
     var actions = '';
     if (p.status === 'Draft') actions += '<button class="btn primary" data-act="submitProject" data-id="' + p.id + '">' + ic('check') + 'Submit for approval</button>';
     if (p.status === 'Pending approval' && a) actions += '<button class="btn" data-act="openApproval" data-id="' + a.id + '">' + ic('check') + 'Open approval</button>';
@@ -391,7 +391,9 @@
         '<dt>Duration</dt><dd>' + date(p.start) + ' to ' + date(p.end) + '</dd><dt>Manager</dt><dd>' + esc(p.manager) + '</dd><dt>HQ decision</dt><dd>' + esc(hqText(p)) + '</dd><dt>PPF</dt><dd>' + ppfNo(p) + '</dd></dl></div></div>' +
         '<div class="card"><div class="card-h"><h3>Monitoring</h3></div><div class="card-b"><div class="section-t" style="margin-top:0">Beneficiary target</div><div class="row">' + barHtml(pct(p.beneficiaries, p.target), 'ok') + '<span class="small num">' + pct(p.beneficiaries, p.target) + '%</span></div>' +
         '<div class="section-t">Budget burn vs time</div><div class="row">' + barHtml(b, burnCls(b)) + '<span class="small num">' + b + '%</span></div>' +
-        '<div class="section-t">Latest updates</div><div class="timeline">' + (p.history && p.history.length ? p.history.slice(-3).reverse().map(function (x) { return '<div><b>' + esc(x[1]) + '</b><div class="small muted">' + date(x[0]) + ' · ' + esc(x[2]) + '</div></div>'; }).join('') : '<div><b>Distribution completed</b> in Camp 8E<div class="small muted">26 Oct 2026 · Sabina Akter</div></div><div><b>PR-0457</b> raised for 3,000 baskets<div class="small muted">06 Nov 2026 · Tanvir Ahmed</div></div><div><b>Monthly report</b> drafted<div class="small muted">06 Nov 2026 · Nadia Rahman</div></div>') + '</div></div></div></div>' + recBox(p) + teamCard(p);
+        '<div class="section-t">Latest updates</div><div class="timeline">' + (p.history && p.history.length ? p.history.slice(-3).reverse().map(function (x) { return '<div><b>' + esc(x[1]) + '</b><div class="small muted">' + date(x[0]) + ' · ' + esc(x[2]) + '</div></div>'; }).join('') : '<div><b>Distribution completed</b> in Camp 8E<div class="small muted">26 Oct 2026 · Sabina Akter</div></div><div><b>PR-0457</b> raised for 3,000 baskets<div class="small muted">06 Nov 2026 · Tanvir Ahmed</div></div><div><b>Monthly report</b> drafted<div class="small muted">06 Nov 2026 · Nadia Rahman</div></div>') + '</div></div></div></div>' + rmPeek(p) + recBox(p) + teamCard(p);
+    } else if (t.cur === 'remarks') {
+      h += rmTab(p);
     } else if (t.cur === 'budget') {
       var lines = [['Food items', .62], ['Transport & logistics', .1], ['Staff cost', .14], ['Monitoring & evaluation', .04], ['Admin overhead (7%)', .07], ['Contingency', .03]];
       h += '<div class="card">' + table([
@@ -1810,6 +1812,51 @@
   };
   CHG.uBase = function (el) { var u = byId(S.sysUsers, el.dataset.id), old = u.base; u.base = el.value; u.custom = {}; ulog(u, 'Base role changed from ' + roleLabel({ base: old }) + ' to ' + roleLabel(u) + '. Custom access cleared'); save(); render(); toast(u.name + ' is now ' + roleLabel(u)); };
   CHG.roleTpl = function (el) { var b = el.dataset.r, m = el.dataset.m; S.roleAccess[b][m] = el.value; audit('Role template changed', b + ' / ' + navLabel(m) + ' → ' + LVN[el.value]); save(); render(); toast(b + ': ' + navLabel(m) + ' → ' + LVN[el.value]); };
+
+  // ---------- Project remarks: anyone who can open the project; no edit or delete ----------
+  function rmOf(pid) { return (S.remarks || []).filter(function (r) { return r.project === pid && !r.re; }); }
+  function rmReplies(id) { return (S.remarks || []).filter(function (r) { return r.re === id; }); }
+  function rmNow() { var d = new Date(); return today() + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function rmWho(r) { return '<b>' + esc(r.by) + '</b> <span class="small muted">' + esc(r.title || '') + (r.role ? ' · ' + esc(r.role) : '') + '</span>'; }
+  function rmWhen(r) { return date(r.at.slice(0, 10)) + (r.at.length > 10 ? ', ' + r.at.slice(11) : ''); }
+  function rmText(t) { return esc(t).replace(/\n/g, '<br>'); }
+  function rmItem(r, reply) {
+    return '<div class="rm' + (reply ? ' rm-re' : '') + '"><span class="avatar sm">' + initials(r.by) + '</span><div style="flex:1;min-width:0"><div class="rm-h">' + rmWho(r) + '<span class="spacer"></span><span class="small muted">' + rmWhen(r) + '</span></div><div class="rm-t">' + rmText(r.text) + '</div>' +
+      (r.file ? '<div class="kfiles"><span>' + ic('file') + esc(r.file) + '</span></div>' : '') +
+      (reply ? '' : rmReplies(r.id).map(function (x) { return rmItem(x, true); }).join('') + '<button class="btn sm ghost rm-reply" data-act="replyRemark" data-id="' + r.id + '">' + ic('mega') + 'Reply</button>') + '</div></div>';
+  }
+  function rmTab(p) {
+    var list = rmOf(p.id).slice().reverse();
+    return '<div class="card"><div class="card-h"><div><h3>Remarks</h3><div class="small muted">Anyone who can open this project can add a remark. Remarks cannot be edited or deleted; add a new one or reply instead.</div></div></div><div class="card-b">' +
+      '<div class="rm-new"><span class="avatar sm">' + initials(me().name) + '</span><div style="flex:1"><textarea class="input" id="rmText" rows="3" style="width:100%" placeholder="Write your remark on this project"></textarea><div class="row wrap" style="margin-top:8px"><input class="input" type="file" id="rmFile" style="max-width:280px"><div class="spacer"></div><span class="small muted">As ' + esc(me().name) + ' · ' + esc(roleLabel(curUser())) + '</span><button class="btn" data-act="addRemark" data-id="' + p.id + '">' + ic('check') + 'Add remark</button></div></div></div>' +
+      (list.length ? list.map(function (r) { return rmItem(r); }).join('') : '<div class="empty">No remarks yet.</div>') + '</div></div>';
+  }
+  function rmPeek(p) {
+    var list = rmOf(p.id).slice(-3).reverse();
+    return '<div class="card" style="margin-top:16px"><div class="card-h"><h3>Latest remarks</h3><div class="spacer"></div><button class="btn sm" data-act="prjTab" data-tab="remarks">' + (list.length ? 'See all ' + rmOf(p.id).length : 'Add a remark') + '</button></div><div class="card-b">' +
+      (list.length ? list.map(function (r) { var n = rmReplies(r.id).length; return '<div class="rm"><span class="avatar sm">' + initials(r.by) + '</span><div style="flex:1;min-width:0"><div class="rm-h">' + rmWho(r) + '<span class="spacer"></span><span class="small muted">' + rmWhen(r) + '</span></div><div class="rm-t">' + rmText(r.text) + '</div>' + (n ? '<div class="small muted">' + n + (n > 1 ? ' replies' : ' reply') + '</div>' : '') + '</div></div>'; }).join('') : '<div class="empty" style="padding:8px 0">No remarks yet.</div>') + '</div></div>';
+  }
+  function rmSave(pid, text, file, re) {
+    var p = project(pid), u = curUser(), id = nextId('RM-', S.remarks = S.remarks || [], 'id', 3);
+    S.remarks.push({ id: id, project: pid, re: re || null, by: me().name, title: staffTitle(me().name) || me().title, role: roleLabel(u), at: rmNow(), text: text, file: file || '' });
+    if (re) { var parent = byId(S.remarks, re); hist(p, 'Reply to ' + parent.by + '’s remark'); if (parent.by !== me().name) S.notifications.unshift({ text: me().name + ' replied to your remark on ' + p.name, time: 'just now', link: '#/project/' + pid }); }
+    else { hist(p, 'Remark added'); if (p.manager !== me().name) S.notifications.unshift({ text: me().name + ' added a remark on ' + p.name + ' (for ' + p.manager + ')', time: 'just now', link: '#/project/' + pid }); }
+    audit(re ? 'Replied to remark' : 'Added remark', pid + ' ' + id);
+  }
+  ACT.addRemark = function (el) {
+    var t = document.getElementById('rmText'), f = document.getElementById('rmFile'), txt = t.value.trim();
+    if (!txt) { t.style.borderColor = 'var(--bad)'; t.placeholder = 'Please write the remark first'; t.focus(); return; }
+    rmSave(el.dataset.id, txt, f && f.files && f.files[0] ? f.files[0].name : '');
+    save(); ui.tab.prj = 'remarks'; render(); toast('Remark added');
+  };
+  ACT.replyRemark = function (el) {
+    var r = byId(S.remarks, el.dataset.id);
+    form('Reply to ' + esc(r.by), '“' + esc(r.text.length > 90 ? r.text.slice(0, 90) + '…' : r.text) + '”',
+      fieldH('Your reply', '<textarea class="input" name="text" rows="3" required></textarea>', true) +
+      fieldH('Attachment (optional)', '<input class="input" type="file" name="file">', true), 'Send reply',
+      function (v) { rmSave(r.project, v.text.trim(), v.file, r.id); save(); ui.tab.prj = 'remarks'; render(); toast('Reply added'); });
+  };
+  ACT.prjTab = function (el) { ui.tab.prj = el.dataset.tab; render(); };
 
   document.addEventListener('change', function (e) { var c = e.target.dataset && e.target.dataset.chg; if (c && CHG[c]) CHG[c](e.target); if (e.target.closest && e.target.closest('#ppfForm')) ppfCalc(); });
   document.addEventListener('input', function (e) { if (e.target.closest && e.target.closest('#ppfForm')) ppfCalc(); });
