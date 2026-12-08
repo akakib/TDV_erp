@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v14', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v15', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -263,7 +263,7 @@
       isAdmin() ? '<button class="btn" data-act="toast" data-msg="Dashboard exported to PDF (demo)">' + ic('down') + 'Export</button><button class="btn primary" data-act="newProject">' + ic('plus') + 'New project</button>'
         : '<button class="btn" data-act="newReceipt">' + ic('wallet') + 'Form 250 receipt</button><button class="btn primary" data-act="newReq">' + ic('plus') + 'Requisition</button>');
 
-    h += '<div class="grid g4" style="margin-bottom:16px">';
+    h += '<div class="grid ' + (isAdmin() ? 'g4' : 'g3') + '" style="margin-bottom:16px">';
     if (isAdmin()) {
       h += kpi('folder', '', 'Active projects', active.length, waitp.length + ' awaiting approval (' + short(waitp.reduce(function (s, p) { return s + p.budget; }, 0)) + ')', '#/projects');
       h += kpi('coins', 'warn', 'Budget used', pct(spent, budget) + '%', short(spent) + ' of ' + short(budget), '#/finance');
@@ -272,7 +272,6 @@
     } else {
       h += kpi('check', 'bad', 'Approvals for you', q.length, 'first-level approvals', '#/approvals');
       h += kpi('list', 'warn', 'Requisitions to sign', myQueue().filter(function (a) { return a.type === 'Requisition'; }).length, 'Checked by / Controlled by', '#/requisitions');
-      h += kpi('box', 'warn', 'Stock alerts', low.length, 'items below minimum', '#/inventory');
       h += kpi('users', 'ok', 'Team present today', S.attendance.filter(function (a) { return a.status === 'Present' || a.status === 'Late'; }).length + '/' + S.attendance.length, '1 on leave, 1 absent', '#/attendance');
     }
     h += '</div><div class="grid g3">';
@@ -298,7 +297,6 @@
     // Delayed activities + stock alerts
     if (topView) h += reportsCard();
     h += '<div class="card"><div class="card-h"><h3>Delayed activities</h3></div>' + delayed.map(function (a) { return '<div class="list-item" data-act="go" data-href="#/project/' + a.project + '"><div style="flex:1"><div class="t1">' + esc(a.name) + '</div><div class="t2">' + esc(pname(a.project)) + ' · due ' + date(a.due) + ' · ' + esc(ownersOf(a).join(', ')) + '</div></div>' + badge('Delayed') + '</div>'; }).join('') + '</div>';
-    h += '<div class="card"><div class="card-h"><h3>Stock alerts</h3><div class="spacer"></div><a href="#/inventory" class="small">Inventory</a></div>' + low.map(function (s) { return '<div class="list-item" data-act="go" data-href="#/inventory"><div style="flex:1"><div class="t1">' + esc(s.item) + '</div><div class="t2">' + esc(s.wh) + ' · ' + s.qty + ' / min ' + s.min + ' ' + s.unit + '</div></div>' + badge('Low stock') + '</div>'; }).join('') + '</div>';
 
     // HQ follow-up: Management sends and records HQ's decision
     var hqs = S.approvals.filter(hqOpen).sort(function (x, y) { var o = { 'To send': 0, Query: 1, Sent: 2 }; return o[x.hq.status] - o[y.hq.status]; });
