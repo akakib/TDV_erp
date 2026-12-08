@@ -487,3 +487,10 @@ select.lvs{min-width:92px}select.lvs.lv-edit{color:var(--ok);font-weight:600}sel
 /* Deadlines */
 .due{font-size:11.5px;white-space:nowrap}.due.over{color:var(--bad);font-weight:700}.due.soon{color:#b7791f;font-weight:700}
 .kcard .kdue{padding:2px 4px;margin-left:2px}.kcard .kdue svg{width:13px;height:13px}
+
+/* Project progress on the dashboard */
+.pg-row{padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.pg-row:last-child{border-bottom:0}
+.pg-row:hover b{color:var(--brand)}
+.pg-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.pg-s{margin-top:4px}

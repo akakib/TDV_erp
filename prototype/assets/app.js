@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v13', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v14', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -113,7 +113,6 @@
     { id: 'distributions', label: 'Distributions', icon: 'box', roles: 'am' },
     { id: 'field', label: 'Field & Facilities', icon: 'map', roles: 'am' },
     { id: 'closeout', label: 'Close-out & Feedback', icon: 'check', roles: 'am', count: 'co' },
-    { id: 'reports', label: 'M&E Reports', icon: 'chart', roles: 'am' },
     { sec: 'People' },
     { id: 'org', label: 'Organisation', icon: 'org', roles: 'am' },
     { id: 'staff', label: 'Staff', icon: 'users', roles: 'am' },
@@ -166,6 +165,7 @@
     closeOverlay();
     if (!role || !S.users[role]) { app.innerHTML = loginPage(); return; }
     var r = route();
+    if (r.page === 'reports') r.page = 'dashboard';
     var html;
     scanNotifs();
     if (!canSee(r.page)) html = lockPage(r.page);
@@ -268,7 +268,7 @@
       h += kpi('folder', '', 'Active projects', active.length, waitp.length + ' awaiting approval (' + short(waitp.reduce(function (s, p) { return s + p.budget; }, 0)) + ')', '#/projects');
       h += kpi('coins', 'warn', 'Budget used', pct(spent, budget) + '%', short(spent) + ' of ' + short(budget), '#/finance');
       h += kpi('check', 'bad', 'Waiting for you', q.length, S.approvals.filter(function (a) { return a.status === 'Pending'; }).length + ' pending in total', '#/approvals');
-      h += kpi('users', 'ok', 'Beneficiaries reached', bens.toLocaleString('en-IN'), 'across 6 camps', '#/reports');
+      h += kpi('users', 'ok', 'Beneficiaries reached', bens.toLocaleString('en-IN'), 'across 6 camps', '#/projects');
     } else {
       h += kpi('check', 'bad', 'Approvals for you', q.length, 'first-level approvals', '#/approvals');
       h += kpi('list', 'warn', 'Requisitions to sign', myQueue().filter(function (a) { return a.type === 'Requisition'; }).length, 'Checked by / Controlled by', '#/requisitions');
@@ -277,7 +277,10 @@
     }
     h += '</div><div class="grid g3">';
 
-    // Budget vs actual
+    var topView = isAdmin() || curUser().base === 'Finance Manager';
+    if (topView) h += progCard();
+    // Budget vs actual (Moderator)
+    else {
     h += '<div class="card span2"><div class="card-h"><h3>Budget vs actual by project</h3><div class="spacer"></div><div class="legend"><span><i style="background:var(--brand-100)"></i>Budget</span><span><i style="background:var(--brand)"></i>Spent</span></div></div><div class="card-b bars">';
     var max = Math.max.apply(null, okp.map(function (p) { return p.budget; }));
     okp.filter(function (p) { return p.spent > 0; }).forEach(function (p) {
@@ -285,6 +288,7 @@
       h += '<div class="r" data-act="go" data-href="#/project/' + p.id + '" style="cursor:pointer"><span title="' + esc(p.name) + '" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(p.name) + '</span><div class="two"><i class="b" style="width:' + bp + '%"></i><i class="a ' + (over ? 'over' : '') + '" style="width:' + ap + '%"></i></div><span class="v num muted small">' + short(p.spent) + ' / ' + short(p.budget) + '</span></div>';
     });
     h += '</div></div>';
+    }
 
     // Approval queue
     h += '<div class="card"><div class="card-h"><h3>Waiting for your approval</h3><div class="spacer"></div><a href="#/approvals" class="small">View all</a></div>';
@@ -292,6 +296,7 @@
     h += '</div>';
 
     // Delayed activities + stock alerts
+    if (topView) h += reportsCard();
     h += '<div class="card"><div class="card-h"><h3>Delayed activities</h3></div>' + delayed.map(function (a) { return '<div class="list-item" data-act="go" data-href="#/project/' + a.project + '"><div style="flex:1"><div class="t1">' + esc(a.name) + '</div><div class="t2">' + esc(pname(a.project)) + ' · due ' + date(a.due) + ' · ' + esc(ownersOf(a).join(', ')) + '</div></div>' + badge('Delayed') + '</div>'; }).join('') + '</div>';
     h += '<div class="card"><div class="card-h"><h3>Stock alerts</h3><div class="spacer"></div><a href="#/inventory" class="small">Inventory</a></div>' + low.map(function (s) { return '<div class="list-item" data-act="go" data-href="#/inventory"><div style="flex:1"><div class="t1">' + esc(s.item) + '</div><div class="t2">' + esc(s.wh) + ' · ' + s.qty + ' / min ' + s.min + ' ' + s.unit + '</div></div>' + badge('Low stock') + '</div>'; }).join('') + '</div>';
 
@@ -388,7 +393,7 @@
       h += prjHqNotice(p);
       h += '<div class="grid g4" style="margin-bottom:16px">' +
         kpi('coins', 'warn', 'Budget used', b + '%', short(p.spent) + ' of ' + short(p.budget), '#/project/' + id) +
-        kpi('chart', 'ok', 'Progress', p.progress + '%', 'activities completed', '#/project/' + id) +
+        kpi('chart', 'ok', 'Progress', prjProgress(p).pct + '%', prjProgress(p).src, '#/project/' + id) +
         kpi('users', '', 'Beneficiaries', p.beneficiaries.toLocaleString('en-IN'), 'target ' + p.target.toLocaleString('en-IN'), '#/project/' + id) +
         kpi('alert', p.risk === 'High' ? 'bad' : 'warn', 'Risk level', p.risk, 'from monitoring', '#/project/' + id) + '</div>';
       h += '<div class="grid g2"><div class="card"><div class="card-h"><h3>Project details</h3></div><div class="card-b"><dl class="kv">' +
@@ -396,7 +401,7 @@
         '<dt>Duration</dt><dd>' + date(p.start) + ' to ' + date(p.end) + '</dd><dt>Deadline</dt><dd>' + date(p.end) + ' ' + dueTag(p.end, p.status !== 'Ongoing', true) + (p.status === 'Ongoing' || p.status === 'Draft' ? ' <button class="btn sm ghost" data-act="chgDue" data-k="prj" data-id="' + p.id + '">' + ic('cal') + 'Change</button>' : '') + '</dd><dt>Manager</dt><dd>' + esc(p.manager) + '</dd><dt>HQ decision</dt><dd>' + esc(hqText(p)) + '</dd><dt>PPF</dt><dd>' + ppfNo(p) + '</dd></dl></div></div>' +
         '<div class="card"><div class="card-h"><h3>Monitoring</h3></div><div class="card-b"><div class="section-t" style="margin-top:0">Beneficiary target</div><div class="row">' + barHtml(pct(p.beneficiaries, p.target), 'ok') + '<span class="small num">' + pct(p.beneficiaries, p.target) + '%</span></div>' +
         '<div class="section-t">Budget burn vs time</div><div class="row">' + barHtml(b, burnCls(b)) + '<span class="small num">' + b + '%</span></div>' +
-        '<div class="section-t">Latest updates</div><div class="timeline">' + (p.history && p.history.length ? p.history.slice(-3).reverse().map(function (x) { return '<div><b>' + esc(x[1]) + '</b><div class="small muted">' + date(x[0]) + ' · ' + esc(x[2]) + '</div></div>'; }).join('') : '<div><b>Distribution completed</b> in Camp 8E<div class="small muted">26 Oct 2026 · Sabina Akter</div></div><div><b>PR-0457</b> raised for 3,000 baskets<div class="small muted">06 Nov 2026 · Tanvir Ahmed</div></div><div><b>Monthly report</b> drafted<div class="small muted">06 Nov 2026 · Nadia Rahman</div></div>') + '</div></div></div></div>' + rmPeek(p) + recBox(p) + teamCard(p);
+        '<div class="section-t">Latest updates</div><div class="timeline">' + (p.history && p.history.length ? p.history.slice(-3).reverse().map(function (x) { return '<div><b>' + esc(x[1]) + '</b><div class="small muted">' + date(x[0]) + ' · ' + esc(x[2]) + '</div></div>'; }).join('') : '<div><b>Distribution completed</b> in Camp 8E<div class="small muted">26 Oct 2026 · Sabina Akter</div></div><div><b>PR-0457</b> raised for 3,000 baskets<div class="small muted">06 Nov 2026 · Tanvir Ahmed</div></div><div><b>Monthly report</b> drafted<div class="small muted">06 Nov 2026 · Nadia Rahman</div></div>') + '</div></div></div></div>' + indCard(p) + rmPeek(p) + recBox(p) + teamCard(p);
     } else if (t.cur === 'remarks') {
       h += rmTab(p);
     } else if (t.cur === 'budget') {
@@ -664,20 +669,6 @@
         { t: 'Status', v: function (v) { return badge(v.status); } }
       ], S.visits) + '</div>';
     }
-    return h;
-  };
-
-  PAGES.reports = function () {
-    var h = head('Monitoring, Evaluation & Reporting', 'Indicators and HQ-ready reports, exportable to PDF and Excel.', '<button class="btn primary" data-act="toast" data-msg="Report builder (demo)">' + ic('plus') + 'New report</button>');
-    h += '<div class="grid g2"><div class="card"><div class="card-h"><h3>Key indicators</h3></div><div class="card-b" style="display:grid;gap:16px">' + S.indicators.map(function (i) {
-      var p = pct(i.actual, i.target);
-      return '<div><div class="row" style="margin-bottom:6px"><b style="font-weight:600">' + esc(i.name) + '</b><div class="spacer"></div><span class="small num">' + i.actual.toLocaleString('en-IN') + ' / ' + i.target.toLocaleString('en-IN') + ' ' + i.unit + '</span></div>' + barHtml(p, p >= 90 ? 'ok' : p < 70 ? 'warn' : '') + '<div class="small muted" style="margin-top:4px">' + esc(pname(i.project)) + '</div></div>';
-    }).join('') + '</div></div>';
-    h += '<div class="card"><div class="card-h"><h3>Reports</h3></div>' + table([
-      { t: 'Report', v: function (r) { return '<b>' + esc(r.name) + '</b><div class="small muted">' + r.type + ' · ' + esc(r.project === 'All projects' || r.project.indexOf('PRJ') < 0 ? r.project : pname(r.project)) + '</div>'; } },
-      { t: 'Status', v: function (r) { return badge(r.status); } },
-      { t: '', cls: 'right', v: function () { return '<div class="row" style="justify-content:flex-end"><button class="btn sm" data-act="toast" data-msg="PDF downloaded (demo)">PDF</button><button class="btn sm" data-act="toast" data-msg="Excel downloaded (demo)">Excel</button></div>'; } }
-    ], S.reports) + '</div></div>';
     return h;
   };
 
@@ -1982,6 +1973,66 @@
         if (p) hist(p, (k === 'prj' ? 'Project deadline' : (k === 'task' ? 'Deadline of task “' : 'Deadline of activity “') + label + '”') + ' changed from ' + date(cur) + ' to ' + date(v.d) + '. ' + v.why);
         notify(k === 'prj' ? x.manager : ownersOf(x), 'Deadline changed for ' + (k === 'prj' ? 'your project ' : '“') + label + (k === 'prj' ? '' : '”') + ': ' + date(cur) + ' → ' + date(v.d), k === 'task' ? '#/tasks' : '#/project/' + (p ? p.id : ''), null, 'deadline');
         audit('Changed deadline', label + ': ' + cur + ' → ' + v.d); save(); render(); toast('Deadline is now ' + date(v.d));
+      });
+  };
+
+  // ---------- Project progress (from indicators, else activities) and Reports, on the dashboard ----------
+  function indOf(pid) { return (S.indicators || []).filter(function (i) { return i.project === pid; }); }
+  function prjProgress(p) {
+    var ind = indOf(p.id);
+    if (ind.length) return { pct: Math.round(ind.reduce(function (s, i) { return s + Math.min(100, pct(i.actual, i.target)); }, 0) / ind.length), src: 'from ' + ind.length + (ind.length > 1 ? ' indicators' : ' indicator') };
+    var acts = S.activities.filter(function (x) { return x.project === p.id; });
+    if (acts.length) return { pct: pct(acts.filter(function (x) { return x.status === 'Done'; }).length, acts.length), src: 'activities completed' };
+    return { pct: p.progress || 0, src: 'reported progress' };
+  }
+  function progCls(n) { return n >= 90 ? 'ok' : n < 70 ? 'warn' : ''; }
+  function progCard() {
+    var list = S.projects.filter(function (p) { return p.status === 'Ongoing'; });
+    return '<div class="card span2"><div class="card-h"><h3>Project progress</h3><div class="spacer"></div><div class="legend"><span><i style="background:var(--ok)"></i>90% or more</span><span><i style="background:var(--brand)"></i>70 to 89%</span><span><i style="background:var(--warn)"></i>below 70%</span></div></div><div class="card-b">' +
+      list.map(function (p) {
+        var g = prjProgress(p), ind = indOf(p.id);
+        return '<div class="pg-row" data-act="go" data-href="#/project/' + p.id + '"><div class="pg-h"><b>' + esc(p.name) + '</b>' + dueTag(p.end, false, true) + '<span class="spacer"></span><span class="num"><b>' + g.pct + '%</b></span></div>' + barHtml(g.pct, progCls(g.pct)) +
+          '<div class="small muted pg-s">' + (ind.length ? ind.map(function (i) { return esc(i.name) + ': <span class="num">' + i.actual.toLocaleString('en-IN') + ' / ' + i.target.toLocaleString('en-IN') + ' ' + esc(i.unit) + '</span>'; }).join(' · ') : esc(g.src)) + ' · deadline ' + date(p.end) + '</div></div>';
+      }).join('') + '</div></div>';
+  }
+  function reportsCard() {
+    return '<div class="card span2"><div class="card-h"><h3>Reports</h3><div class="spacer"></div><button class="btn sm primary" data-act="toast" data-msg="Report builder (demo)">' + ic('plus') + 'New report</button></div>' + table([
+      { t: 'Report', v: function (r) { return '<b>' + esc(r.name) + '</b><div class="small muted">' + r.type + ' · ' + esc(r.project === 'All projects' || r.project.indexOf('PRJ') < 0 ? r.project : pname(r.project)) + '</div>'; } },
+      { t: 'Updated', v: function (r) { return date(r.updated); } },
+      { t: 'Status', v: function (r) { return badge(r.status); } },
+      { t: '', cls: 'right', v: function () { return '<div class="row" style="justify-content:flex-end"><button class="btn sm" data-act="toast" data-msg="PDF downloaded (demo)">PDF</button><button class="btn sm" data-act="toast" data-msg="Excel downloaded (demo)">Excel</button></div>'; } }
+    ], S.reports) + '</div>';
+  }
+  // ---------- Indicators on the project page: Admin and Moderator add and update ----------
+  function canInd() { return isAdmin() || curUser().base === 'Moderator'; }
+  function indCard(p) {
+    var ind = indOf(p.id), ed = canInd();
+    return '<div class="card" style="margin-top:16px"><div class="card-h"><div><h3>Indicators</h3><div class="small muted">Project progress on the dashboard is the average of these.</div></div><div class="spacer"></div>' + (ed ? '<button class="btn sm" data-act="indAdd" data-id="' + p.id + '">' + ic('plus') + 'Add indicator</button>' : '') + '</div><div class="card-b" style="display:grid;gap:14px">' +
+      (ind.length ? ind.map(function (i) {
+        var n = pct(i.actual, i.target), k = S.indicators.indexOf(i);
+        return '<div><div class="row" style="margin-bottom:6px"><b style="font-weight:600">' + esc(i.name) + '</b><div class="spacer"></div><span class="small num">' + i.actual.toLocaleString('en-IN') + ' / ' + i.target.toLocaleString('en-IN') + ' ' + esc(i.unit) + ' (' + n + '%)</span>' + (ed ? '<button class="btn sm ghost" data-act="indUpd" data-k="' + k + '">Update</button>' : '') + '</div>' + barHtml(n, progCls(n)) + (i.upd ? '<div class="small muted" style="margin-top:4px">Updated ' + date(i.upd[0]) + ' by ' + esc(i.upd[1]) + (i.upd[2] ? ': ' + esc(i.upd[2]) : '') + '</div>' : '') + '</div>';
+      }).join('') : '<div class="empty" style="padding:8px 0">No indicators yet. Progress is taken from completed activities.</div>') + '</div></div>';
+  }
+  ACT.indAdd = function (el) {
+    var p = project(el.dataset.id);
+    form('Add indicator', esc(p.name),
+      fieldH('Indicator', '<input class="input" name="name" required placeholder="Households receiving food baskets">', true) +
+      fieldH('Target', '<input class="input" name="target" type="number" min="1" required>') +
+      fieldH('Unit', '<input class="input" name="unit" required placeholder="HH, people, %">') +
+      fieldH('Achieved so far', '<input class="input" name="actual" type="number" min="0" value="0">'), 'Add indicator',
+      function (v) {
+        S.indicators.push({ name: v.name.trim(), project: p.id, target: +v.target, actual: +v.actual || 0, unit: v.unit.trim(), upd: [today(), me().name, 'Added'] });
+        hist(p, 'Indicator added: ' + v.name.trim()); audit('Added indicator', p.id); save(); render(); toast('Indicator added');
+      });
+  };
+  ACT.indUpd = function (el) {
+    var i = S.indicators[+el.dataset.k], p = project(i.project);
+    form('Update indicator', esc(i.name) + ' · target ' + i.target.toLocaleString('en-IN') + ' ' + esc(i.unit),
+      fieldH('Achieved so far (' + esc(i.unit) + ')', '<input class="input" name="actual" type="number" min="0" required value="' + i.actual + '">') +
+      fieldH('Note (optional)', '<input class="input" name="note" placeholder="Source, e.g. distribution report round 3">', true), 'Save',
+      function (v) {
+        var old = i.actual; i.actual = +v.actual; i.upd = [today(), me().name, v.note.trim()];
+        hist(p, 'Indicator updated: ' + i.name + ' ' + old.toLocaleString('en-IN') + ' to ' + i.actual.toLocaleString('en-IN')); audit('Updated indicator', p.id); save(); render(); toast('Indicator updated');
       });
   };
 
