@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v8', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v9', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -275,6 +275,10 @@
     h += '<div class="card"><div class="card-h"><h3>Delayed activities</h3></div>' + delayed.map(function (a) { return '<div class="list-item" data-act="go" data-href="#/project/' + a.project + '"><div style="flex:1"><div class="t1">' + esc(a.name) + '</div><div class="t2">' + esc(pname(a.project)) + ' · due ' + date(a.due) + ' · ' + esc(ownersOf(a).join(', ')) + '</div></div>' + badge('Delayed') + '</div>'; }).join('') + '</div>';
     h += '<div class="card"><div class="card-h"><h3>Stock alerts</h3><div class="spacer"></div><a href="#/inventory" class="small">Inventory</a></div>' + low.map(function (s) { return '<div class="list-item" data-act="go" data-href="#/inventory"><div style="flex:1"><div class="t1">' + esc(s.item) + '</div><div class="t2">' + esc(s.wh) + ' · ' + s.qty + ' / min ' + s.min + ' ' + s.unit + '</div></div>' + badge('Low stock') + '</div>'; }).join('') + '</div>';
 
+    // HQ follow-up: Management sends and records HQ's decision
+    var hqs = S.approvals.filter(hqOpen).sort(function (x, y) { var o = { 'To send': 0, Query: 1, Sent: 2 }; return o[x.hq.status] - o[y.hq.status]; });
+    h += '<div class="card"><div class="card-h"><h3>HQ follow-up</h3><div class="spacer"></div><a href="#/approvals" class="small">Approvals</a></div>' + (hqs.length ? hqs.slice(0, 5).map(function (a) { return '<div class="list-item" data-act="openApproval" data-id="' + a.id + '"><div style="flex:1;min-width:0"><div class="t1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(a.title) + '</div><div class="t2">' + a.id + ' · ' + a.type + (a.hq.status === 'Sent' && a.hq.sent ? ' · sent ' + daysSince(a.hq.sent) + ' days ago' : '') + '</div></div>' + hqBadge(a.hq.status) + '</div>'; }).join('') : '<div class="empty">Nothing to send to HQ or waiting for HQ.</div>') + '</div>';
+
     // External approvals (CiC / RRRC / HQ) from the document register
     var ext = S.register.filter(regOpen);
     h += '<div class="card"><div class="card-h"><h3>Waiting outside the office</h3><div class="spacer"></div><a href="#/register" class="small">Register</a></div>' + (ext.length ? ext.slice(0, 5).map(function (r) { return '<div class="list-item" data-act="openReg" data-id="' + esc(r.ref) + '"><div style="flex:1;min-width:0"><div class="t1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.particular) + '</div><div class="t2">' + esc(r.ref) + ' · ' + daysSince(r.history[r.history.length - 1][0]) + ' days</div></div>' + regBadge(r.status) + '</div>'; }).join('') : '<div class="empty">Nothing pending at CiC, RRRC or HQ.</div>') + '</div>';
@@ -299,12 +303,12 @@
 
   PAGES.approvals = function () {
     var all = S.approvals;
-    var t = tabs('apr', [['mine', 'Waiting for me', myQueue().length], ['Pending', 'All pending', all.filter(function (a) { return a.status === 'Pending'; }).length], ['Approved', 'Approved'], ['Returned', 'Returned'], ['Deferred', 'Deferred'], ['Rejected', 'Rejected']], 'mine');
+    var t = tabs('apr', [['mine', 'Waiting for me', myQueue().length], ['Pending', 'All pending', all.filter(function (a) { return a.status === 'Pending'; }).length], ['hq', 'HQ', all.filter(hqOpen).length], ['Approved', 'Approved'], ['Returned', 'Returned'], ['Deferred', 'Deferred'], ['Rejected', 'Rejected']], 'mine');
     var type = ui.filter.aprType || '';
-    var list = (t.cur === 'mine' ? myQueue() : all.filter(function (a) { return a.status === t.cur; })).filter(function (a) { return !type || a.type === type; });
+    var list = (t.cur === 'mine' ? myQueue() : t.cur === 'hq' ? all.filter(hqOpen) : all.filter(function (a) { return a.status === t.cur; })).filter(function (a) { return !type || a.type === type; });
     var types = ['Requisition', 'Project', 'Distribution', 'Advance', 'Purchase', 'Payment', 'Leave', 'Budget', 'Recruitment'];
     var h = head('Approvals', 'One approval engine for department requisitions, new projects, distributions, purchases, payments and leave.', '', '');
-    h += '<div class="notice" style="margin-bottom:14px">' + ic('shield') + '<span>' + (isAdmin() ? 'As <b>Admin (Management)</b> you give the final “Approved by” signature and act for Finance and HQ steps. “Checked by” and “Controlled by” steps belong to coordinators.' : 'As <b>Moderator (Coordinator)</b> you sign the “Checked by” and “Controlled by” steps of the department forms. After you, the request goes to Management.') + '</span></div>';
+    h += '<div class="notice" style="margin-bottom:14px">' + ic('shield') + '<span>' + (isAdmin() ? 'As <b>Admin (Management)</b> you give the final “Approved by” signature, act for the Finance step, send approved items to HQ and record HQ’s decision. “Checked by” and “Controlled by” steps belong to coordinators.' : 'As <b>Moderator (Coordinator)</b> you sign the “Checked by” and “Controlled by” steps of the department forms. After you, the request goes to Management.') + '</span></div>';
     h += t.html + '<div class="card"><div class="toolbar"><select class="select" data-act="filter" data-k="aprType"><option value="">All types</option>' + types.map(function (x) { return '<option ' + (x === type ? 'selected' : '') + '>' + x + '</option>'; }).join('') + '</select><span class="muted small">' + list.length + ' requests</span></div>';
     h += table([
       { t: 'Request', v: function (a) { return '<b>' + esc(a.title) + '</b><div class="small muted">' + a.id + ' · ' + date(a.date) + '</div>'; } },
@@ -312,7 +316,7 @@
       { t: 'Requester', v: function (a) { return esc(a.requester); } },
       { t: 'Amount', cls: 'right num', v: function (a) { return a.amount ? money(a.amount) : '-'; } },
       { t: 'Current step', v: function (a) { return a.status === 'Pending' ? esc(curStep(a)) + ' <span class="muted small">(' + (a.step + 1) + '/' + a.chain.length + ')</span>' : '-'; } },
-      { t: 'Status', v: function (a) { return badge(a.status) + (canAct(a) ? ' <span class="badge info">Your turn</span>' : ''); } }
+      { t: 'Status', v: function (a) { return badge(a.status) + (a.hq ? ' ' + hqBadge(a.hq.status) : '') + (canAct(a) ? ' <span class="badge info">Your turn</span>' : ''); } }
     ], list, { rowAct: 'openApproval', rowKey: 'id', empty: 'No requests here.' }) + '</div>';
     return h;
   };
@@ -322,7 +326,7 @@
     var groups = { all: S.projects, await: S.projects.filter(function (p) { return PRJ_WAIT.indexOf(p.status) > -1; }), Ongoing: S.projects.filter(function (p) { return p.status === 'Ongoing'; }), Completed: S.projects.filter(function (p) { return p.status === 'Completed'; }) };
     var t = tabs('prjl', [['all', 'All', groups.all.length], ['await', 'Awaiting approval', groups.await.length], ['Ongoing', 'Ongoing', groups.Ongoing.length], ['Completed', 'Completed', groups.Completed.length]], 'all');
     var list = groups[t.cur].filter(function (p) { return !q || (p.name + p.id + p.camps.join(' ')).toLowerCase().indexOf(q) > -1; });
-    var h = head('Projects', 'Every transaction links back to a project and camp. New projects are approved inside the office, then sent to HQ.', '<button class="btn" data-act="toast" data-msg="Project list exported to Excel (demo)">' + ic('down') + 'Excel</button><button class="btn primary" data-act="newProject">' + ic('plus') + 'New project</button>');
+    var h = head('Projects', 'Every transaction links back to a project and camp. New projects are approved inside the office, then Management sends them to HQ.', '<button class="btn" data-act="toast" data-msg="Project list exported to Excel (demo)">' + ic('down') + 'Excel</button><button class="btn primary" data-act="newProject">' + ic('plus') + 'New project</button>');
     h += t.html + '<div class="card"><div class="toolbar"><input class="input" placeholder="Search by name, code or camp" data-act="filterInput" data-k="prjQ" value="' + esc(ui.filter.prjQ || '') + '" style="width:260px"><span class="muted small">' + list.length + ' projects</span></div>';
     h += table([
       { t: 'Project', v: function (p) { return '<b>' + esc(p.name) + '</b><div class="small muted">' + p.id + ' · ' + esc(p.camps.join(', ')) + '</div>'; } },
@@ -344,13 +348,16 @@
     var actions = '';
     if (p.status === 'Draft') actions += '<button class="btn primary" data-act="submitProject" data-id="' + p.id + '">' + ic('check') + 'Submit for approval</button>';
     if (p.status === 'Pending approval' && a) actions += '<button class="btn" data-act="openApproval" data-id="' + a.id + '">' + ic('check') + 'Open approval</button>';
-    if (p.status === 'Sent to HQ' && isAdmin()) actions += '<button class="btn primary" data-act="hqDecision" data-id="' + p.id + '">' + ic('mega') + 'Record HQ decision</button>';
+    if ((p.status === 'To send to HQ' || p.status === 'HQ query') && isAdmin() && a) actions += '<button class="btn primary" data-act="hqSend" data-id="' + a.id + '">' + ic('mega') + (p.status === 'HQ query' ? 'Reply and send to HQ' : 'Send to HQ') + '</button>';
+    if (p.status === 'Sent to HQ' && isAdmin()) actions += a && a.hq ? '<button class="btn primary" data-act="hqRecord" data-id="' + a.id + '">' + ic('mega') + 'Record HQ decision</button>' : '<button class="btn primary" data-act="hqDecision" data-id="' + p.id + '">' + ic('mega') + 'Record HQ decision</button>';
     if (p.status === 'Ongoing') { actions += '<button class="btn" data-act="newActivity" data-id="' + p.id + '">' + ic('plus') + 'Activity</button>'; if (isAdmin()) actions += '<button class="btn ok" data-act="completeProject" data-id="' + p.id + '">' + ic('ok') + 'Mark as completed</button>'; }
     if (p.status === 'Completed') actions += '<button class="btn primary" data-act="toast" data-msg="' + ppfNo(p) + '.pdf downloaded in the PPF V3 layout (demo)">' + ic('down') + 'PPF (PDF)</button>';
     var h = head(esc(p.name) + ' ' + badge(p.status), p.id + ' · ' + esc(prog ? prog.name : '') + ' · ' + esc(ppfOf(p).type), actions, '<a href="#/projects">Projects</a> / ' + p.id);
     var note = '';
     if (p.status === 'Draft') note = ['info', 'Draft. Submit it for approval when the details are ready.'];
-    if (p.status === 'Pending approval' && a) note = ['warn', 'Waiting for <b>' + esc(curStep(a)) + '</b> (' + (a.step + 1) + ' of ' + a.chain.length + '). After Management approves, the project is sent to HQ.'];
+    if (p.status === 'Pending approval' && a) note = ['warn', 'Waiting for <b>' + esc(curStep(a)) + '</b> (' + (a.step + 1) + ' of ' + a.chain.length + '). After Management approves, Management sends it to HQ.'];
+    if (p.status === 'To send to HQ') note = ['violet', 'Approved inside the office. <b>Management</b> now sends it to HQ.'];
+    if (p.status === 'HQ query' && a && a.hq) note = ['warn', '<b>HQ asked a question:</b> ' + esc((a.hq.log[a.hq.log.length - 1] || [])[4] || '') + ' Management replies and sends it again.'];
     if (p.status === 'Sent to HQ') note = ['violet', 'Approved inside the office and sent to HQ' + (p.hqReg ? ' under <b>' + esc(p.hqReg) + '</b>' : '') + '. Waiting for the HQ decision.'];
     if ((p.status === 'Deferred' || p.status === 'Rejected') && a && a.remark) note = ['warn', '<b>' + esc(p.status) + ':</b> ' + esc(a.remark)];
     if (note) h += '<div class="notice ' + (note[0] === 'warn' ? 'warn' : '') + '" style="margin-bottom:14px">' + ic(note[0] === 'violet' ? 'mega' : 'clock') + '<span>' + note[1] + '</span></div>';
@@ -493,7 +500,7 @@
         { t: 'Request', v: function (a) { return '<b>' + esc(a.title) + '</b><div class="small muted">' + a.id + '</div>'; } },
         { t: 'Staff', v: function (a) { return esc(a.requester); } },
         { t: 'Submitted', v: function (a) { return date(a.date); } },
-        { t: 'Status', v: function (a) { return badge(a.status) + (canAct(a) ? ' <span class="badge info">Your turn</span>' : ''); } }
+        { t: 'Status', v: function (a) { return badge(a.status) + (a.hq ? ' ' + hqBadge(a.hq.status) : '') + (canAct(a) ? ' <span class="badge info">Your turn</span>' : ''); } }
       ], lv, { rowAct: 'openApproval', rowKey: 'id' }) + '</div>';
     } else {
       h += '<div class="card">' + table([
@@ -707,7 +714,7 @@
 
   PAGES.workflow = function () {
     var sel = ui.filter.chain || 0, c = S.chains[sel];
-    var roles = ['Coordinator / Asst. Coordinator', 'Multipurpose Center Coordinator', 'Operation Coordinator', 'Program Coordinator', 'HR Manager', 'Finance Manager', 'Management', 'HQ Approval'];
+    var roles = ['Coordinator / Asst. Coordinator', 'Multipurpose Center Coordinator', 'Operation Coordinator', 'Program Coordinator', 'HR Manager', 'Finance Manager', 'Management'];
     var h = head('Approval Workflows', 'Change any approval chain here, without calling a developer.', '');
     h += '<div class="grid g3"><div class="card">' + S.chains.map(function (x, i) { return '<div class="list-item" data-act="pickChain" data-i="' + i + '" style="' + (i == sel ? 'background:var(--brand-50)' : '') + '"><div style="flex:1"><div class="t1">' + esc(x.name) + '</div><div class="t2">' + x.steps.length + ' steps</div></div></div>'; }).join('') + '</div>';
     h += '<div class="card span2"><div class="card-h"><div><h3>' + esc(c.name) + '</h3>' + (c.form ? '<div class="small muted">' + esc(c.form) + ', then:</div>' : '') + '</div></div><div class="card-b"><div class="chain" style="margin-bottom:18px">' + c.steps.map(function (s, i) { return '<div class="step done"><div class="dotc">' + (i + 1) + '</div>' + esc(s) + '</div>'; }).join('') + '</div><div class="chain-edit">' +
@@ -829,7 +836,7 @@
     formCb = cb;
     overlay('<form class="modal" id="mform"><div class="dh"><div style="flex:1"><h3>' + title + '</h3>' + (sub ? '<div class="small muted" style="margin-top:3px">' + sub + '</div>' : '') + '</div><button type="button" class="btn sm ghost" data-act="close" aria-label="Close">' + ic('x') + '</button></div><div class="db"><div class="form-grid">' + fields + '</div></div><div class="df"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn primary" type="submit">' + submitLabel + '</button></div></form>', true);
   }
-  function formVals() { var v = {}; document.querySelectorAll('#mform [name]').forEach(function (el) { v[el.name] = el.type === 'checkbox' ? (el.checked ? 'on' : '') : el.type === 'file' ? (el.files && el.files[0] ? el.files[0].name : '') : el.value; }); return v; }
+  function formVals() { var v = {}; document.querySelectorAll('#mform [name]').forEach(function (el) { v[el.name] = el.type === 'checkbox' ? (el.checked ? 'on' : '') : el.type === 'file' ? Array.prototype.map.call(el.files || [], function (f) { return f.name; }).join('|') : el.value; }); return v; }
 
   function openApproval(id) {
     var a = S.approvals.filter(function (x) { return x.id === id; })[0]; if (!a) return;
@@ -849,7 +856,7 @@
       (a.type === 'Distribution' ? letterStatus(a.project) : '') +
       (a.type === 'Project' && a.project !== '-' ? '<div class="row wrap" style="margin-top:14px"><button class="btn sm" data-act="openPPF" data-id="' + a.project + '">' + ic('file') + 'Open project PPF</button></div>' : '') +
       '<div class="section-t">Attachments</div>' + (a.docs.length ? a.docs.map(function (d) { return '<div class="file">' + ic('file') + esc(d) + '<div class="spacer"></div><button class="btn sm ghost" data-act="toast" data-msg="Preview of ' + esc(d) + ' (demo)">' + ic('eye') + '</button></div>'; }).join('') : '<p class="muted small">No attachments.</p>') +
-      '<div class="section-t">History</div><div class="timeline">' + hist + '</div>' +
+      '<div class="section-t">History</div><div class="timeline">' + hist + '</div>' + hqPanel(a) +
       (act ? '<div class="section-t">Remarks</div><textarea class="input" id="remark" rows="3" style="width:100%" placeholder="Optional for approve, required for return or reject"></textarea>' : (a.status === 'Pending' ? '<div class="notice" style="margin-top:18px">' + ic('clock') + '<span>Waiting for <b>' + esc(curStep(a)) + '</b>. ' + (isAdmin() ? 'First-level steps are handled by moderators.' : 'You will be notified when it moves.') + '</span></div>' : '')) +
       '</div>' + (act ? '<div class="df"><button class="btn bad" data-act="decide" data-id="' + a.id + '" data-d="Rejected">Reject</button><button class="btn warn" data-act="decide" data-id="' + a.id + '" data-d="Returned">Return</button>' + (a.type === 'Project' ? '<button class="btn" data-act="decide" data-id="' + a.id + '" data-d="Deferred">Defer</button>' : '') + '<button class="btn ok" data-act="decide" data-id="' + a.id + '" data-d="Approved">' + ic('ok') + 'Approve</button></div>' : '') + '</div>');
   }
@@ -905,9 +912,10 @@
       if (d === 'Approved') { (a.log = a.log || [])[a.step] = [stepName, me().name, today()]; a.step++; if (a.step >= a.chain.length) a.status = 'Approved'; }
       else { a.status = d; a.remark = rm; }
       afterDecide(a, stepName, d, rm);
+      if (a.status === 'Approved' && !a.hq && hqNeeded(a)) hqFlag(a);
       audit(d === 'Approved' ? 'Approved' : d, a.id + ' (' + stepName + ')');
       save(); render();
-      toast(d === 'Approved' ? (a.status === 'Approved' ? a.id + ' fully approved' : a.id + ' approved, sent to ' + curStep(a)) : a.id + ' ' + d.toLowerCase());
+      toast(d === 'Approved' ? (a.status === 'Approved' ? a.id + ' fully approved' + (a.hq ? '. Ready for Management to send to HQ' : '') : a.id + ' approved, sent to ' + curStep(a)) : a.id + ' ' + d.toLowerCase());
     },
     filter: function () {},
     procStage: function (el) { ui.filter.procStage = el.dataset.v; render(); },
@@ -941,16 +949,16 @@
 
     newProject: function () { location.hash = '#/project/new'; },
     newPR: function () {
-      form('New purchase request', 'Routes through the purchase approval chain. Above ৳10,00,000 it also needs HQ approval.',
+      form('New purchase request', 'Program Coordinator, Finance and Management. Above ৳10,00,000 Management then sends it to HQ.',
         fieldH('Items', '<input class="input" name="item" required placeholder="e.g. Hygiene kits x 1,000">', true) +
         fieldH('Project', picker('project', projItems(), { value: '', req: true, what: 'a project', ph: 'Search project by name or code' }), true) +
         fieldH('Estimated amount (BDT)', '<input class="input" name="amount" type="number" min="0" required placeholder="850000">') +
         fieldH('Needed by', '<input class="input" name="date" type="date" value="2026-11-30">') +
         fieldH('Justification', '<textarea class="input" name="why" rows="3" placeholder="Why is this needed?"></textarea>', true), 'Submit request',
         function (v) {
-          var id = nextId('PR-', S.procurement), big = +v.amount > 1000000;
+          var id = nextId('PR-', S.procurement);
           S.procurement.unshift({ id: id, item: v.item, project: v.project, amount: +v.amount, stage: 'PR', supplier: '-', date: today() });
-          var chain = S.chains[big ? 1 : 0].steps.slice();
+          var chain = purchaseChain();
           S.approvals.unshift({ id: nextId('APR-', S.approvals), type: 'Purchase', title: id + ': ' + v.item, project: v.project, requester: me().name, amount: +v.amount, date: today(), chain: chain, step: role === 'moderator' && chain[0] === 'Project Coordinator' ? 1 : 0, status: 'Pending', budgetLine: 'Checked against project budget', docs: [], priority: 'Normal' });
           audit('Created', id); save(); location.hash = '#/procurement'; render(); toast(id + ' submitted for approval');
         });
@@ -1146,7 +1154,7 @@
   function ppfBen(p) { return p.bens.reduce(function (s, b) { return s + (+b.q || 0); }, 0); }
 
   // ---------- Project PPF: filled in from the project, complete as PDF when the project is completed ----------
-  var PRJ_WAIT = ['Pending approval', 'Sent to HQ'], PRJ_OK = ['Ongoing', 'Completed', 'On hold'];
+  var PRJ_WAIT = ['Pending approval', 'To send to HQ', 'Sent to HQ', 'HQ query'], PRJ_OK = ['Ongoing', 'Completed', 'On hold'];
   function ppfNo(p) { return p.id + '-PPF'; }
   function ppfOf(p) {
     if (p.ppf) return p.ppf;
@@ -1159,6 +1167,8 @@
   function hqText(p) {
     if (p.hq) return p.hq.status + ' · ' + date(p.hq.date) + (p.hq.ref ? ' · ' + p.hq.ref : '');
     if (p.status === 'Sent to HQ') return 'Waiting for HQ' + (p.hqReg ? ' (' + p.hqReg + ')' : '');
+    if (p.status === 'To send to HQ') return 'Approved in the office, not yet sent to HQ';
+    if (p.status === 'HQ query') return 'HQ asked a question';
     if (PRJ_OK.indexOf(p.status) > -1) return 'Approved';
     return 'Not sent yet';
   }
@@ -1282,11 +1292,7 @@
     var p = project(a.project); if (!p) return;
     if (d === 'Approved') {
       hist(p, 'Approved by ' + stepName);
-      if (a.status === 'Approved') {
-        var dp = projDept(p.id) || 'BCO', ref = regRef('Official', dp, today());
-        S.register.unshift({ kind: 'Official', particular: 'Project approval request - ' + p.name, dept: dp, date: today(), ref: ref, about: ['Project', p.id], status: 'Sent to Headquarter', ext: '', hq: '', link: '', history: [[today(), 'Submitted to Coordination Office'], [today(), 'Sent to Headquarter']] });
-        p.status = 'Sent to HQ'; p.hqReg = ref; hist(p, 'Sent to HQ (' + ref + ')');
-      }
+      if (a.status === 'Approved') { p.status = 'To send to HQ'; hist(p, 'Approved inside the office. Ready for Management to send to HQ'); }
     } else {
       p.status = d === 'Returned' ? 'Draft' : d;
       hist(p, d + ' by ' + stepName + (rm ? ': ' + rm : ''));
@@ -1451,7 +1457,7 @@
       fieldH('Estimated amount (BDT)', '<input class="input" name="amount" type="number" min="0" required placeholder="250000">') +
       fieldH('Project', picker('project', projItems(), { value: r.project, req: true, what: 'a project', ph: 'Search project by name or code' })), 'Create purchase request',
       function (v) {
-        var id = nextId('PR-', S.procurement), big = +v.amount > 1000000, chain = S.chains.filter(function (c) { return c.name.indexOf(big ? 'above' : 'up to') > -1; })[0].steps.slice();
+        var id = nextId('PR-', S.procurement), chain = purchaseChain();
         S.procurement.unshift({ id: id, item: v.item, project: v.project, amount: +v.amount, stage: 'PR', supplier: '-', date: today(), req: r.id });
         S.approvals.unshift({ id: nextId('APR-', S.approvals), type: 'Purchase', title: id + ': from ' + r.id, project: v.project, requester: me().name, amount: +v.amount, date: today(), chain: chain, step: 0, status: 'Pending', budgetLine: 'From approved requisition ' + r.id, docs: [r.id + '.pdf'], priority: 'Normal' });
         r.pr = id; audit('Sent to procurement', r.id + ' → ' + id); save(); location.hash = '#/procurement'; render(); toast(id + ' created from ' + r.id);
@@ -1510,7 +1516,9 @@
     r.status = st; r.history.push([g('regDate') || today(), st]);
     if (g('regExt') !== null) r.ext = g('regExt'); r.hq = g('regHq'); r.link = g('regLink');
     var lp = r.about && r.about[0] === 'Project' && project(r.about[1]);
-    if (lp && lp.status === 'Sent to HQ' && (st === 'Approved by Headquarter' || st === 'Not Approved')) hqApply(lp, st === 'Approved by Headquarter' ? 'Approved' : 'Rejected', g('regDate') || today(), r.hq);
+    var la = S.approvals.filter(function (x) { return x.hq && x.hq.reg === r.ref && hqOpen(x); })[0];
+    if (la && (st === 'Approved by Headquarter' || st === 'Not Approved')) hqRecordDo(la, { dec: st === 'Approved by Headquarter' ? 'Approved' : 'Rejected', d: g('regDate') || today(), ref: r.hq, remark: 'Recorded from the Document Register', files: '' });
+    else if (lp && lp.status === 'Sent to HQ' && (st === 'Approved by Headquarter' || st === 'Not Approved')) hqApply(lp, st === 'Approved by Headquarter' ? 'Approved' : 'Rejected', g('regDate') || today(), r.hq);
     audit('Register status: ' + st, r.ref); save(); render(); toast(r.ref + ': ' + st);
   };
   ACT.ppfAddRow = function (el) {
@@ -1636,6 +1644,89 @@
     save(); render();
   };
 
+  // ---------- HQ: Management sends, and records HQ's decision ----------
+  var HQ_ST = { 'To send': 'To send to HQ', Sent: 'Sent to HQ', Query: 'HQ query', Approved: 'Approved by HQ', Rejected: 'Rejected by HQ' };
+  function purchaseChain() { return (S.chains.filter(function (c) { return c.name === 'Purchase request'; })[0] || { steps: ['Program Coordinator', 'Finance Manager', 'Management'] }).steps.slice(); }
+  function hqNeeded(a) { return a.type === 'Project' || a.type === 'Advance' || a.type === 'Budget' || (a.type === 'Purchase' && a.amount > 1000000); }
+  function hqOpen(a) { return !!a.hq && ['To send', 'Sent', 'Query'].indexOf(a.hq.status) > -1; }
+  function hqBadge(st) { return '<span class="badge ' + (st === 'Approved' ? 'ok' : st === 'Rejected' ? 'bad' : st === 'Query' ? 'warn' : 'violet') + '">' + HQ_ST[st] + '</span>'; }
+  function hqLog(a, text, files, note, d) { a.hq.log.push([d || today(), text, me().name, files || [], note || '']); }
+  function hqFlag(a, manual) {
+    a.hq = { status: 'To send', log: [], manual: !!manual };
+    hqLog(a, manual ? 'Management chose to send this to HQ' : 'Approved by Management. Needs to go to HQ');
+    if (!manual) S.notifications.unshift({ text: a.id + ' must be sent to HQ: ' + a.title, time: 'just now', link: '#/approvals' });
+    var p = a.type !== 'Project' && a.project && project(a.project); if (p) hist(p, a.id + ' approved, to be sent to HQ');
+  }
+  function hqRegFor(a) {
+    var p = a.project && project(a.project), dp = (p && projDept(p.id)) || 'BCO';
+    if (a.type === 'Advance') { var ad = byId(S.advances, a.adv); return { kind: 'Finance', particular: 'Advance Request for Monthly Regular Expenses (' + monthName(ad.month) + ')', dept: ad.dept, about: ['Advance', ad.id], link: ad.id + '.pdf' }; }
+    if (a.type === 'Project') return { kind: 'Official', particular: 'Project approval request - ' + p.name, dept: dp, about: ['Project', p.id] };
+    if (a.type === 'Purchase' || a.type === 'Budget') return { kind: 'Finance', particular: (a.type === 'Budget' ? 'Budget revision request - ' : 'Purchase approval request - ') + a.title, dept: dp, about: p ? ['Project', p.id] : null };
+    if (a.type === 'Requisition') return { kind: 'Official', particular: a.title, dept: dp, about: ['Requisition', a.req] };
+    return { kind: 'Official', particular: a.title, dept: dp, about: p ? ['Project', p.id] : null };
+  }
+  function hqSendDo(a, v) {
+    var files = v.files ? v.files.split('|') : [], d = v.d || today();
+    if (!a.hq) hqFlag(a, true);
+    var again = a.hq.status === 'Query';
+    if (!a.hq.reg) {
+      var g = hqRegFor(a), ref = regRef(g.kind, g.dept, d);
+      S.register.unshift({ kind: g.kind, particular: g.particular, dept: g.dept, date: d, ref: ref, about: g.about, status: 'Sent to Headquarter', ext: '', hq: '', link: g.link || '', history: [[d, 'Submitted to Coordination Office'], [d, 'Sent to Headquarter']] });
+      a.hq.reg = ref;
+    } else { var r = byId(S.register, a.hq.reg, 'ref'); if (r) { r.status = 'Sent to Headquarter'; r.history.push([d, again ? 'Reply sent to Headquarter' : 'Sent to Headquarter']); } }
+    a.hq.status = 'Sent'; a.hq.sent = d;
+    hqLog(a, (again ? 'Reply sent to HQ' : 'Sent to HQ') + ' under ' + a.hq.reg, files, v.note, d);
+    if (a.type === 'Advance') { var ad = byId(S.advances, a.adv); if (ad) ad.reg = a.hq.reg; }
+    var p = a.project && project(a.project);
+    if (p && a.type === 'Project') { p.status = 'Sent to HQ'; p.hqReg = a.hq.reg; }
+    if (p) hist(p, (a.type === 'Project' ? '' : a.id + ': ') + (again ? 'Reply sent to HQ' : 'Sent to HQ') + ' (' + a.hq.reg + ')');
+    audit(again ? 'Replied to HQ' : 'Sent to HQ', a.id + ' → ' + a.hq.reg);
+  }
+  function hqRecordDo(a, v) {
+    var files = v.files ? v.files.split('|') : [], dec = v.dec, d = v.d || today(), p = a.project && project(a.project);
+    a.hq.status = dec; a.hq.decided = { date: d, ref: v.ref || '' };
+    hqLog(a, dec === 'Query' ? 'HQ asked a question' + (v.ref ? ' (' + v.ref + ')' : '') : 'HQ ' + dec.toLowerCase() + (v.ref ? ' (' + v.ref + ')' : ''), files, v.remark, d);
+    var r = a.hq.reg && byId(S.register, a.hq.reg, 'ref');
+    if (r) { var rs = dec === 'Approved' ? 'Approved by Headquarter' : dec === 'Rejected' ? 'Not Approved' : ''; if (rs) { if (r.status !== rs) { r.status = rs; r.history.push([d, rs]); } } else r.history.push([d, 'Query from Headquarter']); if (v.ref) r.hq = v.ref; }
+    files.forEach(function (f) { if (p) S.documents.unshift({ id: nextId('DOC-', S.documents, 'id', 3), name: 'HQ letter - ' + a.title, file: f, type: 'HQ letter', project: p.id, version: 'v1', owner: me().name, at: today(), expiry: '-', access: 'Management', apr: a.id }); });
+    if (a.type === 'Project' && p) { if (dec === 'Query') { p.status = 'HQ query'; hist(p, 'HQ asked a question' + (v.remark ? ': ' + v.remark : '')); } else hqApply(p, dec, d, v.ref); }
+    else if (p) hist(p, a.id + ': HQ ' + (dec === 'Query' ? 'asked a question' : dec.toLowerCase()));
+    if (a.type === 'Advance' && dec === 'Approved') { var ad = byId(S.advances, a.adv); if (ad) ad.received = advTotal(ad); }
+    audit('HQ decision recorded: ' + dec, a.id);
+  }
+  function hqPanel(a) {
+    if (!a.hq) return a.status === 'Approved' && isAdmin() ? '<div class="section-t">HQ</div><div class="row wrap"><button class="btn sm" data-act="hqMark" data-id="' + a.id + '">' + ic('mega') + 'Send to HQ</button><span class="small muted">Only if this needs HQ’s decision</span></div>' : '';
+    var h = '<div class="section-t">HQ</div><div class="row wrap" style="margin-bottom:10px">' + hqBadge(a.hq.status) + (a.hq.reg ? '<button class="btn sm ghost" data-act="openReg" data-id="' + esc(a.hq.reg) + '">' + esc(a.hq.reg) + '</button>' : '') + '</div>';
+    h += '<div class="timeline">' + a.hq.log.map(function (x) { return '<div><b>' + esc(x[1]) + '</b>' + (x[4] ? '<div class="small">' + esc(x[4]) + '</div>' : '') + (x[3] && x[3].length ? '<div class="kfiles">' + x[3].map(function (f) { return '<span>' + ic('file') + esc(f) + '</span>'; }).join('') + '</div>' : '') + '<div class="small muted">' + date(x[0]) + ' · ' + esc(x[2]) + '</div></div>'; }).join('') + '</div>';
+    if (isAdmin()) {
+      if (a.hq.status === 'To send' || a.hq.status === 'Query') h += '<div class="row wrap" style="margin-top:10px"><button class="btn sm primary" data-act="hqSend" data-id="' + a.id + '">' + ic('mega') + (a.hq.status === 'Query' ? 'Reply and send to HQ again' : 'Send to HQ') + '</button></div>';
+      if (a.hq.status === 'Sent') h += '<div class="row wrap" style="margin-top:10px"><button class="btn sm primary" data-act="hqRecord" data-id="' + a.id + '">' + ic('mega') + 'Record HQ decision</button></div>';
+    } else if (hqOpen(a)) h += '<p class="small muted" style="margin-top:8px">Management sends this to HQ and records HQ’s decision.</p>';
+    return h;
+  }
+  ACT.hqSend = function (el) {
+    var a = apr(el.dataset.id), q = a.hq && a.hq.status === 'Query';
+    form(q ? 'Reply to HQ' : 'Send to HQ', a.id + ' · ' + esc(a.title),
+      fieldH('Date sent', '<input class="input" type="date" name="d" value="' + today() + '">') +
+      fieldH(q ? 'Answer to HQ’s question' : 'Note to HQ (optional)', '<input class="input" name="note"' + (q ? ' required' : '') + ' placeholder="' + (q ? 'What you are sending back' : 'e.g. Sent by email to the Ankara desk') + '">', true) +
+      fieldH('Attachments (PDF or other documents, optional)', '<input class="input" type="file" name="files" multiple>', true) +
+      '<p class="small muted full" style="margin:0">A register entry is created and the request shows “Sent to HQ” until you record HQ’s decision.</p>', q ? 'Send reply' : 'Send to HQ',
+      function (v) { hqSendDo(a, v); save(); render(); toast(a.id + ' sent to HQ under ' + a.hq.reg); });
+  };
+  ACT.hqRecord = function (el) {
+    var a = apr(el.dataset.id);
+    form('Record HQ decision', a.id + ' · ' + esc(a.title) + (a.hq.reg ? ' · sent as ' + a.hq.reg : ''),
+      fieldH('HQ decision', '<select class="select" name="dec">' + opts([['Approved', 'Approved'], ['Rejected', 'Rejected'], ['Query', 'Query (HQ has a question)']]) + '</select>') +
+      fieldH('Decision date', '<input class="input" type="date" name="d" value="' + today() + '">') +
+      fieldH('HQ letter / reference', '<input class="input" name="ref" placeholder="e.g. TDV-HQ-2026-3402">', true) +
+      fieldH('Remarks', '<textarea class="input" name="remark" rows="2" placeholder="What HQ said"></textarea>', true) +
+      fieldH('HQ letter or other documents (PDF, optional)', '<input class="input" type="file" name="files" multiple>', true), 'Save decision',
+      function (v) { hqRecordDo(a, v); save(); render(); toast(a.id + ': ' + HQ_ST[v.dec] + (v.files ? ', documents saved' : '')); });
+  };
+  ACT.hqMark = function (el) { var a = apr(el.dataset.id); hqFlag(a, true); save(); ACT.hqSend(el); };
+  ACT.hqTab = function () { ui.tab.apr = 'hq'; };
+  BADGE.violet.push('To send to HQ', 'HQ query'); BADGE.bad.push('Rejected by HQ');
+
   var CHG = {
     reqCat: function (el) { var p = document.getElementById('reqChainPrev'); if (p) p.innerHTML = reqChainPreview(el.value); var t = document.getElementById('reqTitle'); if (t) t.value = S.reqTemplates[el.value].requester; }
   };
@@ -1662,19 +1753,19 @@
 
   // ---------- Advance requests ----------
   function advTotal(ad) { return ad.lines.reduce(function (s, l) { return s + (+l[1] || 0); }, 0); }
-  function advStatus(ad) { var a = apr(ad.apr); if (!a) return 'Draft'; if (a.status === 'Pending') return a.chain[a.step] === 'HQ Approval' ? 'At HQ' : 'In approval'; return a.status === 'Approved' ? 'Received' : a.status; }
+  function advStatus(ad) { var a = apr(ad.apr); if (!a) return 'Draft'; if (a.status === 'Pending') return 'In approval'; if (a.status !== 'Approved') return a.status; var h = a.hq ? a.hq.status : 'To send'; return { 'To send': 'To send to HQ', Sent: 'At HQ', Query: 'HQ query', Approved: 'Received', Rejected: 'Rejected by HQ' }[h]; }
   function advReceipts(ad) { return S.receipts.filter(function (r) { return r.date.slice(0, 7) === ad.month && projDept(r.project) === ad.dept; }); }
   function advUsed(ad) { return advReceipts(ad).reduce(function (s, r) { return s + rcTotal(r); }, 0) + (ad.other || 0); }
   PAGES.advances = function () {
     var all = S.advances;
-    var h = head('Advance Requests', 'Monthly advance requests for regular expenses, sent from each department to TDV Headquarter. Approval creates the BD- finance register entry automatically, and spending is matched against the advance.', '<button class="btn primary" data-act="newAdv">' + ic('plus') + 'New advance request</button>');
+    var h = head('Advance Requests', 'Monthly advance requests for regular expenses, sent from each department to TDV Headquarter. When Management sends it to HQ, the BD- finance register entry is created, and spending is matched against the advance.', '<button class="btn primary" data-act="newAdv">' + ic('plus') + 'New advance request</button>');
     h += '<div class="grid g4" style="margin-bottom:16px">' + kpi('clock', 'warn', 'In approval', all.filter(function (a) { return advStatus(a) === 'In approval'; }).length, 'Finance and Management', '#/advances') + kpi('mega', '', 'At Headquarter', all.filter(function (a) { return advStatus(a) === 'At HQ'; }).length, short(all.filter(function (a) { return advStatus(a) === 'At HQ'; }).reduce(function (s, a) { return s + advTotal(a); }, 0)) + ' requested', '#/advances') + kpi('coins', 'ok', 'Received', short(all.reduce(function (s, a) { return s + (a.received || 0); }, 0)), 'from HQ', '#/advances') + kpi('wallet', '', 'Spent from advances', short(all.filter(function (a) { return a.received; }).reduce(function (s, a) { return s + advUsed(a); }, 0)), 'payments and Form 250', '#/advances') + '</div>';
     h += '<div class="card">' + table([
       { t: 'Request', v: function (a) { return '<b>' + a.id + '</b><div class="small muted">' + date(a.date) + '</div>'; } },
       { t: 'For month', v: function (a) { return monthName(a.month); } },
       { t: 'Dept', v: function (a) { return '<span class="tag">' + a.dept + '</span>'; } },
       { t: 'Amount', cls: 'right num', v: function (a) { return money(advTotal(a)); } },
-      { t: 'Register ref.', cls: 'num', v: function (a) { return a.reg ? esc(a.reg) : '<span class="muted small">after Management approval</span>'; } },
+      { t: 'Register ref.', cls: 'num', v: function (a) { return a.reg ? esc(a.reg) : '<span class="muted small">when sent to HQ</span>'; } },
       { t: 'Used', v: function (a) { if (!a.received) return '-'; var u = pct(advUsed(a), a.received); return '<div class="row" style="min-width:120px">' + barHtml(u, burnCls(u)) + '<span class="small">' + u + '%</span></div>'; } },
       { t: 'Status', v: function (a) { var x = apr(a.apr); return badge(advStatus(a)) + (x && canAct(x) ? ' <span class="badge info">Your turn</span>' : ''); } }
     ], all, { rowAct: 'openAdv', rowKey: 'id' }) + '</div>';
@@ -1687,9 +1778,10 @@
     overlay('<div class="drawer"><div class="dh"><div style="flex:1"><div class="small muted">' + ad.id + ' · ' + esc(d.name || ad.dept) + '</div><h3 style="margin-top:4px">Monthly regular expenses, ' + monthName(ad.month) + '</h3><div style="margin-top:8px">' + badge(advStatus(ad)) + '</div></div><button class="btn sm ghost" data-act="close" aria-label="Close">' + ic('x') + '</button></div><div class="db">' +
       (a ? '<div class="section-t" style="margin-top:0">Approval</div>' + chainSteps([['Prepared by', d.title || 'Department']].concat(a.chain.map(function (c) { return [c === 'HQ Approval' ? 'Decision' : 'Approval', c]; })), [d.head].concat(a.chain.map(function (c, i) { return a.log && a.log[i] ? a.log[i][1] : ''; })), a) : '') +
       (a && a.remark ? '<div class="notice warn" style="margin-top:12px">' + ic('alert') + '<span><b>' + esc(a.status) + ':</b> ' + esc(a.remark) + '</span></div>' : '') +
+      (a ? hqPanel(a) : '') +
       '<div class="section-t">Lines</div>' + table([{ t: 'Expense', v: function (l) { return esc(l[0]); } }, { t: 'Amount', cls: 'right num', v: function (l) { return money(l[1]); } }], ad.lines) +
       '<div class="row" style="margin:10px 2px"><span class="muted">Total requested</span><div class="spacer"></div><b>' + money(tot) + '</b></div>' +
-      '<div class="section-t">Register</div><dl class="kv"><dt>BD office ref.</dt><dd>' + (ad.reg ? '<button class="btn sm" data-act="openReg" data-id="' + esc(ad.reg) + '">' + esc(ad.reg) + '</button>' : '<span class="muted">Created when Management approves</span>') + '</dd><dt>Received from HQ</dt><dd>' + (ad.received ? money(ad.received) : '-') + '</dd></dl>' +
+      '<div class="section-t">Register</div><dl class="kv"><dt>BD office ref.</dt><dd>' + (ad.reg ? '<button class="btn sm" data-act="openReg" data-id="' + esc(ad.reg) + '">' + esc(ad.reg) + '</button>' : '<span class="muted">Created when Management sends it to HQ</span>') + '</dd><dt>Received from HQ</dt><dd>' + (ad.received ? money(ad.received) : '-') + '</dd></dl>' +
       (ad.received ? '<div class="section-t">Settlement</div><dl class="kv"><dt>Salaries and bank payments</dt><dd>' + money(ad.other || 0) + '</dd>' + rc.map(function (r) { return '<dt>' + r.id + '</dt><dd>' + money(rcTotal(r)) + ' <span class="small muted">' + esc(r.items[0].d) + '</span></dd>'; }).join('') + '<dt>Used</dt><dd><b>' + money(advUsed(ad)) + '</b> of ' + money(ad.received) + '</dd><dt>Balance</dt><dd><b>' + money(ad.received - advUsed(ad)) + '</b> to carry forward or return</dd></dl>' : '') +
       '</div><div class="df">' + acts + '</div></div>');
   }
@@ -1703,16 +1795,6 @@
   function afterDecide(a, stepName, d, rm) {
     if (a.type === 'Project') { projectAfterDecide(a, stepName, d, rm); return; }
     if (a.type === 'Distribution') { distAfterDecide(a, stepName, d, rm); return; }
-    if (a.type !== 'Advance') return;
-    var ad = byId(S.advances, a.adv); if (!ad) return;
-    if (a.status === 'Pending' && a.chain[a.step] === 'HQ Approval' && !ad.reg) {
-      ad.reg = regRef('Finance', ad.dept, today());
-      S.register.unshift({ kind: 'Finance', particular: 'Advance Request for Monthly Regular Expenses (' + monthName(ad.month) + ')', dept: ad.dept, date: today(), ref: ad.reg, about: ['Advance', ad.id], status: 'Sent to Headquarter', ext: '', hq: '', link: ad.id + '.pdf', history: [[today(), 'Submitted to Coordination Office'], [today(), 'Sent to Headquarter']] });
-      toast('Register entry ' + ad.reg + ' created (Sent to Headquarter)');
-    }
-    var r = ad.reg && byId(S.register, ad.reg, 'ref');
-    if (r && a.status === 'Approved' && r.status !== 'Approved by Headquarter') { r.status = 'Approved by Headquarter'; r.history.push([today(), r.status]); ad.received = advTotal(ad); }
-    if (r && a.status === 'Rejected' && r.status !== 'Not Approved') { r.status = 'Not Approved'; r.history.push([today(), r.status]); }
   }
 
   // ---------- Close-out ----------
@@ -1777,7 +1859,7 @@
   ACT.newAdv = function () {
     var nm = new Date(today() + 'T00:00:00'); nm.setMonth(nm.getMonth() + 1); var mv = nm.toISOString().slice(0, 7);
     var defs = ['Staff salaries', 'Honorarium (imam / teachers)', 'Office rent and utilities', 'Field transport', 'Programme running costs', 'Other'];
-    form('New advance request', 'Monthly regular expenses for one department. Goes to Finance, Management and then HQ.',
+    form('New advance request', 'Monthly regular expenses for one department. Finance and Management approve, then Management sends it to HQ.',
       fieldH('Department', '<select class="select" name="dept">' + opts(S.departments.map(function (d) { return [d.code, d.code + ' - ' + d.name]; }), 'WFD') + '</select>') +
       fieldH('For month', '<input class="input" type="month" name="month" value="' + mv + '">') +
       '<div class="full">' + itemRows(6, [{ t: 'Expense', f: function (i) { return '<input class="input sm" name="l' + i + '" value="' + defs[i] + '">'; } }, { t: 'Amount (BDT)', w: '160px', f: function (i) { return '<input class="input sm" type="number" min="0" name="a' + i + '">'; } }]) + '</div>', 'Submit for approval',
