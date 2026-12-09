@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v38', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v39', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -365,20 +365,14 @@
     });
     h += '</div></div>';
     }
-    // Budget by program: Management and Finance Manager
-    if (isFin() || isAdmin()) {
-      var tb = S.programs.reduce(function (s, p) { return s + p.budget; }, 0), cols = ['#008dd2', '#17915a', '#e0a020', '#5b5bd6', '#d6463a', '#0b2a43'], acc = 0, stops = [];
-      S.programs.forEach(function (p, i) { var a = acc; acc += p.budget / tb * 100; stops.push(cols[i] + ' ' + a + '% ' + acc + '%'); });
-      h += '<div class="card"><div class="card-h"><h3>Budget by program</h3></div><div class="card-b row" style="gap:18px;align-items:center"><div class="donut" style="background:conic-gradient(' + stops.join(',') + ')"><div><span><b>' + short(tb).replace('৳ ', '') + '</b><span class="small muted">total</span></span></div></div><div style="display:grid;gap:8px;font-size:12.5px">' +
-        S.programs.map(function (p, i) { return '<div><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + cols[i] + ';margin-right:6px"></i>' + esc(p.name) + '<div class="muted small" style="margin-left:16px">' + short(p.budget) + '</div></div>'; }).join('') + '</div></div></div>';
-    }
-    // Money in and out: anyone with Cash Receipts access, except Management
-    if (canSee('receipts') && !isAdmin()) h += cashCard();
     // Open tasks beside Project progress (Moderator) or Budget vs actual (Finance Manager)
     if (!isAdmin()) {
       var mine = S.tasks.filter(function (t) { return t.col !== 'Done' && tkOK(t); });
       h += '<div class="card"><div class="card-h"><h3>Open tasks</h3><div class="spacer"></div><a href="#/tasks" class="small">Board</a></div>' + dmore('mine', mine, 3, function (t) { return '<div class="list-item" data-act="go" data-href="#/tasks"><div style="flex:1"><div class="t1">' + esc(t.title) + '</div><div class="t2">' + (t.purpose ? esc(t.purpose) + ' · ' : '') + esc(ownersOf(t).join(', ')) + ' · due ' + date(t.due) + '</div></div>' + badge(t.col) + '</div>'; }) + '</div>';
     }
+
+    // Money in and out: anyone with Cash Receipts access, except Management
+    if (canSee('receipts') && !isAdmin()) h += cashCard();
 
     // Approval queue
     h += '<div class="card"><div class="card-h"><h3>Waiting for your approval</h3><div class="spacer"></div><a href="#/approvals" class="small">View all</a></div>';
@@ -562,6 +556,8 @@
 
   PAGES.programs = function () {
     var h = head('Departments & Programs', 'Six departments of the Bangladesh Coordination Office: BCO, CND, WFD, EDU, RAD and MPC. Every project, requisition and register entry carries a department code.', isAdmin() ? '<button class="btn primary" data-act="toast" data-msg="New program form (demo)">' + ic('plus') + 'New program</button>' : '');
+    var tb = S.programs.reduce(function (x, g) { return x + g.budget; }, 0), ts = S.programs.reduce(function (x, g) { return x + g.spent; }, 0), tp = pct(ts, tb);
+    h += '<div class="grid g3" style="margin-bottom:16px">' + kpi('coins', '', 'Total budget', short(tb), S.programs.length + ' programs', '#/programs') + kpi('wallet', 'warn', 'Total spent', short(ts), short(tb - ts) + ' left', '#/programs') + kpi('check', tp > 90 ? 'bad' : 'ok', 'Used', tp + '%', 'of the total budget', '#/programs') + '</div>';
     h += '<div class="grid g2">' + S.programs.map(function (g) {
       var ps = VP().filter(function (p) { return p.program === g.id; }), b = pct(g.spent, g.budget);
       var dp = S.departments.filter(function (d) { return d.code === g.dept; })[0];
