@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v39', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v40', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -689,7 +689,7 @@
     var whs = S.stock.map(function (s) { return s.wh; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
     var list = S.stock.filter(function (s) { return !wh || s.wh === wh; });
     var h = head('Stores & Stock', 'Multi-warehouse, camp-wise stock with expiry and minimum-stock alerts.', '<button class="btn" data-act="toast" data-msg="Stock ledger exported to Excel (demo)">' + ic('down') + 'Ledger</button>' + (isAdmin() ? '<button class="btn primary" data-act="toast" data-msg="Stock transfer form (demo)">' + ic('swap') + 'Transfer stock</button>' : ''));
-    h += '<div class="grid g4" style="margin-bottom:16px">' + kpi('box', '', 'Stock items', S.stock.length, whs.length + ' warehouses / stores', '#/inventory') + kpi('alert', 'bad', 'Below minimum', S.stock.filter(function (s) { return s.qty < s.min; }).length, 'reorder needed', '#/inventory') + kpi('clock', 'warn', 'Expiring in 30 days', S.stock.filter(function (s) { return s.expiry !== '-' && daysTo(s.expiry) <= 30; }).length, 'use or redistribute', '#/inventory') + kpi('truck', 'ok', 'Pending GRN', S.procurement.filter(function (p) { return p.stage === 'GRN'; }).length, 'goods to receive', '#/procurement') + '</div>';
+    h += '<div class="grid g4" style="margin-bottom:16px">' + kpi('box', '', 'Stock items', S.stock.length, whs.length + ' warehouses / stores', '#/inventory') + kpi('alert', 'bad', 'Below minimum', S.stock.filter(function (s) { return s.qty < s.min; }).length, 'reorder needed', '#/inventory') + kpi('clock', 'warn', 'Expiring in 30 days', S.stock.filter(function (s) { return s.expiry !== '-' && daysTo(s.expiry) <= 30; }).length, 'use or redistribute', '#/inventory') + kpi('truck', 'ok', 'Pending GRN', S.procurement.filter(function (p) { return p.stage === 'GRN'; }).length, 'goods to receive', canSee('procurement') ? '#/procurement' : '#/inventory') + '</div>';
     h += '<div class="card"><div class="toolbar"><select class="select" data-act="filter" data-k="wh"><option value="">All warehouses</option>' + whs.map(function (w) { return '<option ' + (w === wh ? 'selected' : '') + '>' + w + '</option>'; }).join('') + '</select></div>' + table([
       { t: 'Item', v: function (s) { return '<b>' + esc(s.item) + '</b><div class="small muted">' + s.sku + '</div>'; } },
       { t: 'Warehouse', v: function (s) { return esc(s.wh); } },
@@ -724,8 +724,6 @@
         { t: 'Debit', cls: 'right num', v: function (v) { return v.debit ? money(v.debit) : '-'; } },
         { t: 'Credit', cls: 'right num', v: function (v) { return v.credit ? money(v.credit) : '-'; } }
       ], S.vouchers) + '</div>';
-    } else {
-      h += '<div class="grid g4">' + S.accounts.map(function (a) { return kpi(a.type === 'Bank' ? 'coins' : 'wallet', a.type === 'Bank' ? '' : 'ok', a.name, short(a.balance), a.type, '#/finance'); }).join('') + '</div>';
     }
     return h;
   };
@@ -1255,7 +1253,7 @@
     overlay('<div class="drawer"><div class="dh"><div style="flex:1"><div class="small muted">' + r.id + ' · ' + r.cat + ' requisition · ' + S.reqTemplates[r.cat].dept + '</div><h3 style="margin-top:4px">' + esc(r.subject) + '</h3><div style="margin-top:8px">' + badge(st) + '</div></div><button class="btn sm ghost" data-act="close" aria-label="Close">' + ic('x') + '</button></div>' +
       '<div class="db"><div class="section-t" style="margin-top:0">Signature chain (as on the paper form)</div>' + chainSteps(reqLabels(r), reqNames(r), a) +
       (a && a.remark ? '<div class="notice warn" style="margin-top:12px">' + ic('alert') + '<span><b>' + esc(a.status) + ':</b> ' + esc(a.remark) + '</span></div>' : '') +
-      '<div class="section-t">Details</div><dl class="kv"><dt>Date</dt><dd>' + date(r.date) + '</dd><dt>Requested by</dt><dd>' + esc(r.requester) + ', ' + esc(r.reqTitle) + (r.school ? '<div class="small muted">' + esc(r.school) + '</div>' : '') + '</dd><dt>Project</dt><dd>' + (r.project ? '<a href="#/project/' + r.project + '">' + esc(pname(r.project)) + '</a>' : '-') + '</dd><dt>Approval</dt><dd>' + (a ? a.id : '-') + '</dd>' + (r.pr ? '<dt>Purchase request</dt><dd><a href="#/procurement">' + r.pr + '</a></dd>' : '') + '</dl>' +
+      '<div class="section-t">Details</div><dl class="kv"><dt>Date</dt><dd>' + date(r.date) + '</dd><dt>Requested by</dt><dd>' + esc(r.requester) + ', ' + esc(r.reqTitle) + (r.school ? '<div class="small muted">' + esc(r.school) + '</div>' : '') + '</dd><dt>Project</dt><dd>' + (r.project ? '<a href="#/project/' + r.project + '">' + esc(pname(r.project)) + '</a>' : '-') + '</dd><dt>Approval</dt><dd>' + (a ? a.id : '-') + '</dd>' + (r.pr ? '<dt>Purchase request</dt><dd>' + (canSee('procurement') ? '<a href="#/procurement">' + r.pr + '</a>' : r.pr) + '</dd>' : '') + '</dl>' +
       '<div class="section-t">Why it is needed</div><p style="margin:0">' + esc(r.reason) + '</p>' +
       '<div class="section-t">Item details</div>' + table([{ t: 'Sl.', v: function (x, i) { return i + 1; } }, { t: 'Particular', v: function (x) { return esc(x.p); } }, { t: 'Quantity', v: function (x) { return esc(x.q); } }, { t: 'Remarks', v: function (x) { return esc(x.r) || '-'; } }], r.items) +
       '</div><div class="df">' + acts + '</div></div>');
@@ -2562,7 +2560,7 @@
   ACT.newAdv = function () {
     var nm = new Date(today() + 'T00:00:00'); nm.setMonth(nm.getMonth() + 1); var mv = nm.toISOString().slice(0, 7);
     var defs = ['Staff salaries', 'Honorarium (imam / teachers)', 'Office rent and utilities', 'Field transport', 'Programme running costs', 'Other'];
-    form('New advance request', 'Monthly regular expenses for one department. Finance and Management approve, then Management sends it to HQ.',
+    form('New advance request', 'Regular expenses for one department, for one month or several. Finance and Management approve, then Management sends it to HQ.',
       fieldH('Department', '<select class="select" name="dept">' + opts(S.departments.map(function (d) { return [d.code, d.code + ' - ' + d.name]; }), 'WFD') + '</select>') +
       fieldH('For months (pick one or more)', '<div class="mpick">' + (function () { var m = today().slice(0, 7), out = ''; for (var i = 0; i < 12; i++) { out += '<label class="mchip"><input type="checkbox" name="m_' + m + '"' + (m === mv ? ' checked' : '') + '> ' + mShort(m) + ' ' + m.slice(2, 4) + '</label>'; m = nextM(m); } return out; })() + '</div><div class="small muted" style="margin-top:4px">Write each amount for the whole period; the per-month share is shown on the request.</div>', true) +
       '<div class="full">' + itemRows(6, [{ t: 'Expense', f: function (i) { return '<input class="input sm" name="l' + i + '" value="' + defs[i] + '">'; } }, { t: 'Amount (BDT)', w: '160px', f: function (i) { return '<input class="input sm" type="number" min="0" name="a' + i + '">'; } }]) + '</div>', 'Submit for approval',
