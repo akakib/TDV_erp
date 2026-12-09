@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v36', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v37', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -96,7 +96,6 @@
     { sec: 'Funding' },
     { id: 'projects', label: 'Projects', icon: 'folder', roles: 'am' },
     { id: 'programs', label: 'Departments & Programs', icon: 'layers', roles: 'am' },
-    { id: 'advances', label: 'Advance Requests (HQ)', icon: 'coins', roles: 'am' },
     { sec: 'Correspondence' },
     { id: 'register', label: 'Document Register', icon: 'shield', roles: 'am' },
     { id: 'documents', label: 'Document Library', icon: 'file', roles: 'am' },
@@ -106,10 +105,11 @@
     { id: 'inventory', label: 'Stores & Stock', icon: 'box', roles: 'am' },
     { id: 'assets', label: 'Vehicles & Assets', icon: 'car', roles: 'am' },
     { sec: 'Finance' },
+    { id: 'advances', label: 'Advance Requests', icon: 'coins', roles: 'am' },
     { id: 'receipts', label: 'Cash Receipts', icon: 'wallet', roles: 'am' },
     { id: 'finance', label: 'Accounts & Budgets', icon: 'coins', roles: 'a' },
     { id: 'procurement', label: 'Procurement', icon: 'cart', roles: 'am' },
-    { id: 'payroll', label: 'Payroll', icon: 'wallet', roles: 'a' },
+    { id: 'payroll', label: 'Payroll', icon: 'wallet', roles: 'a', hide: true }, // a tab in Cash Receipts, with its own access
     { sec: 'Field & Delivery' },
     { id: 'distributions', label: 'Distributions', icon: 'box', roles: 'am' },
     { id: 'visits', label: 'Visit schedule', icon: 'map', roles: 'am' },
@@ -232,6 +232,7 @@
     if (r.page === 'reports') r.page = 'dashboard';
     if (r.page === 'field') r.page = 'visits';
     if (r.page === 'closeout') r.page = 'dashboard';
+    if (r.page === 'payroll') { r.page = 'receipts'; ui.tab.cash = 'pay'; }
     var html;
     scanNotifs();
     if (!canSee(r.page)) html = lockPage(r.page);
@@ -252,8 +253,8 @@
   function shell(active, body) {
     var u = me(), q = myQueue().length, nav = '';
     NAV.forEach(function (n) {
-      if (n.sec) { var vis = false; for (var j = NAV.indexOf(n) + 1; j < NAV.length && !NAV[j].sec; j++) if (canSee(NAV[j].id)) vis = true; if (vis) nav += '<h6>' + n.sec + '</h6>'; return; }
-      if (!canSee(n.id)) return;
+      if (n.sec) { var vis = false; for (var j = NAV.indexOf(n) + 1; j < NAV.length && !NAV[j].sec; j++) if (canSee(NAV[j].id) && !NAV[j].hide) vis = true; if (vis) nav += '<h6>' + n.sec + '</h6>'; return; }
+      if (!canSee(n.id) || n.hide) return;
       nav += '<a href="#/' + n.id + '" class="' + (active === n.id ? 'on' : '') + '">' + ic(n.icon) + '<span>' + n.label + '</span>' + (n.count ? (function () { var c = n.count === 'req' ? myQueue().filter(function (a) { return a.type === 'Requisition'; }).length : n.count === 'co' ? S.closeouts.filter(function (x) { return coStatus(x) === 'Overdue'; }).length : q; return c ? '<span class="cnt">' + c + '</span>' : ''; })() : '') + '</a>';
     });
     return '<div class="shell">' +
@@ -628,11 +629,12 @@
     return h;
   };
 
-  PAGES.payroll = function () {
+  function payrollBody() {
     var gross = function (p) { return p.basic + p.allow + p.ot; };
     var tot = S.payroll.reduce(function (s, p) { return s + gross(p) - p.deduct; }, 0);
-    var h = head('Payroll - November 2026', 'Salaries are charged to projects. Posting the payroll takes the net pay off Cash Receipts and adds it to each project\'s Staff cost.', '<button class="btn" data-act="toast" data-msg="Payslips generated as PDF (demo)">' + ic('file') + 'Payslips</button><button class="btn primary" data-act="runPayroll">Run payroll</button>');
-    h += '<div class="grid g4" style="margin-bottom:16px">' + kpi('users', '', 'Employees', S.payroll.length, 'national staff', '#/payroll') + kpi('wallet', 'ok', 'Net payable', short(tot), 'this month', '#/payroll') + kpi('clock', 'warn', 'Overtime', money(S.payroll.reduce(function (s, p) { return s + p.ot; }, 0)), 'approved hours', '#/payroll') + kpi('coins', '', 'Status', S.payrollRun ? 'Posted' : 'Draft', S.payrollRun ? 'posted to finance' : 'not yet posted', '#/payroll') + '</div>';
+    var ped = access('payroll') === 'edit';
+    var h = '<div class="row wrap" style="margin-bottom:12px"><div><b>Payroll - November 2026</b><div class="small muted">Salaries are charged to projects. Posting takes the net pay off the balance (Money out shows only the total per project) and adds it to each project Staff cost line.</div></div><div class="spacer"></div><button class="btn" data-act="toast" data-msg="Payslips generated as PDF (demo)">' + ic('file') + 'Payslips</button>' + (ped && !S.payrollRun ? '<button class="btn primary" data-act="runPayroll">' + ic('coins') + 'Post payroll</button>' : '') + '</div>';
+    h += '<div class="grid g4" style="margin-bottom:16px">' + kpi('users', '', 'Employees', S.payroll.length, 'national staff', '#/receipts') + kpi('wallet', 'ok', 'Net payable', short(tot), 'this month', '#/receipts') + kpi('clock', 'warn', 'Overtime', money(S.payroll.reduce(function (s, p) { return s + p.ot; }, 0)), 'approved hours', '#/receipts') + kpi('coins', '', 'Status', S.payrollRun ? 'Posted' : 'Draft', S.payrollRun ? 'posted to finance' : 'not yet posted', '#/receipts') + '</div>';
     h += '<div class="card">' + table([
       { t: 'Employee', v: function (p) { return '<b>' + esc(p.name) + '</b><div class="small muted">' + p.id + '</div>'; } },
       { t: 'Charged to', v: function (p) { return '<span class="tag">' + p.project + '</span>'; } },
@@ -643,7 +645,7 @@
       { t: 'Net pay', cls: 'right num', v: function (p) { return '<b>' + money(gross(p) - p.deduct) + '</b>'; } }
     ], S.payroll) + '</div>';
     return h;
-  };
+  }
 
   var STAGES = ['PR', 'RFQ', 'Quotation', 'PO', 'GRN', 'Invoice', 'Payment', 'Paid'];
   PAGES.procurement = function () {
@@ -1471,7 +1473,7 @@
   PAGES.receipts = function () {
     var ed = access('receipts') === 'edit', fm = ui.filter.cashM || '', every = cashAll(), allM = every.map(function (c) { return c.date.slice(0, 7); }).filter(function (m, i, x) { return x.indexOf(m) === i; }).sort().reverse();
     var list = every.filter(function (c) { return !fm || c.date.slice(0, 7) === fm; });
-    var t = tabs('cash', [['sum', 'Summary'], ['in', 'Money in', list.filter(function (c) { return c.dir === 'in'; }).length], ['out', 'Money out', list.filter(function (c) { return c.dir === 'out'; }).length], ['f250', 'Form 250 receipts', S.receipts.length]], 'sum');
+    var t = tabs('cash', [['sum', 'Summary'], ['in', 'Money in', list.filter(function (c) { return c.dir === 'in'; }).length], ['out', 'Money out', list.filter(function (c) { return c.dir === 'out'; }).length], ['f250', 'Form 250 receipts', S.receipts.length]].concat(canSee('payroll') ? [['pay', 'Payroll', S.payroll.length]] : []), 'sum');
     var h = head('Cash Receipts', 'The cash book: money that came in (HQ advances and other) minus every payment (spending, Form 250, payroll, fuel). The balance is what is in the accounts now.', ed ? '<button class="btn" data-act="cashIn">' + ic('plus') + 'Add money in</button><button class="btn" data-act="cashOut">' + ic('plus') + 'Add spending</button><button class="btn primary" data-act="newReceipt">' + ic('plus') + 'Form 250 receipt</button>' : '');
     h += '<div class="row wrap" style="margin-bottom:12px"><span class="small muted">Month</span><select class="select" data-chg="cashM" style="width:190px"><option value="">All months</option>' + allM.map(function (m) { return '<option value="' + m + '"' + (m === fm ? ' selected' : '') + '>' + monthName(m) + '</option>'; }).join('') + '</select>' + (allPrj(curUser()) ? '' : '<span class="small muted">Only the projects you can open are counted.</span>') + '</div>';
     var tin = cashSum(list, 'in'), tout = cashSum(list, 'out');
@@ -1488,6 +1490,8 @@
         { t: 'Used', v: function (r) { if (!r.i) return '<span class="small muted">no money in</span>'; var u = pct(r.o, r.i); return '<div class="row" style="min-width:110px">' + barHtml(u, burnCls(u)) + '<span class="small">' + u + '%</span></div>'; } }
       ], rows, { empty: 'Nothing recorded for this month.' }) + '</div>' +
         '<div class="card"><div class="card-h"><h3>At a glance</h3></div><div class="card-b">' + cashChart(list) + '</div></div></div>';
+    } else if (t.cur === 'pay') {
+      h += payrollBody();
     } else if (t.cur === 'in' || t.cur === 'out') {
       var dir = t.cur;
       h += '<div class="card">' + table([
