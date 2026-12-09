@@ -360,8 +360,8 @@ window.SEED = {
   // Starting access per role (None / View / Edit per page). Admin always has Edit everywhere.
   // Staff default (Dashboard + own Tasks) is provisional: the owner may change it later.
   roleAccess: {
-    'Moderator': { visits: 'edit', dashboard: 'edit', approvals: 'edit', tasks: 'edit', projects: 'edit', advances: 'none', register: 'edit', documents: 'edit', requisitions: 'edit', procurement: 'none', suppliers: 'edit', inventory: 'edit', assets: 'edit', receipts: 'none', finance: 'none', payroll: 'none', distributions: 'edit', closeout: 'edit', staff: 'edit', attendance: 'edit', communication: 'edit', programs: 'view', org: 'view' },
-    'Finance Manager': { visits: 'view', dashboard: 'edit', approvals: 'edit', tasks: 'edit', projects: 'view', programs: 'view', advances: 'edit', register: 'edit', documents: 'view', requisitions: 'view', procurement: 'edit', suppliers: 'edit', inventory: 'view', assets: 'view', receipts: 'edit', finance: 'edit', distributions: 'view', closeout: 'view', org: 'view', staff: 'view', attendance: 'edit', payroll: 'edit', communication: 'edit', users: 'view' },
+    'Moderator': { visits: 'edit', dashboard: 'edit', approvals: 'edit', tasks: 'edit', projects: 'edit', advances: 'none', register: 'edit', documents: 'edit', requisitions: 'edit', procurement: 'none', suppliers: 'none', inventory: 'edit', assets: 'edit', receipts: 'none', finance: 'none', payroll: 'none', distributions: 'edit', closeout: 'edit', staff: 'edit', attendance: 'edit', communication: 'edit', programs: 'view', org: 'view' },
+    'Finance Manager': { visits: 'none', dashboard: 'edit', approvals: 'edit', tasks: 'edit', projects: 'view', programs: 'view', advances: 'edit', register: 'edit', documents: 'view', requisitions: 'view', procurement: 'edit', suppliers: 'edit', inventory: 'view', assets: 'view', receipts: 'edit', finance: 'edit', distributions: 'view', closeout: 'view', org: 'view', staff: 'view', attendance: 'edit', payroll: 'edit', communication: 'edit', users: 'view' },
     'Staff': { dashboard: 'view', tasks: 'edit' }
   },
 

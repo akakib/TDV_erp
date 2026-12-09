@@ -505,3 +505,8 @@ select.lvs{min-width:92px}select.lvs.lv-edit{color:var(--ok);font-weight:600}sel
 .mpick{display:flex;flex-wrap:wrap;gap:6px}
 .mchip{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid var(--line);border-radius:7px;font-size:12.5px;cursor:pointer}
 .mchip:has(input:checked){border-color:var(--brand);background:var(--brand-50)}
+
+/* Five KPI tiles (Finance Manager dashboard) */
+.g5{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:1100px){.g5{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:860px){.g5{grid-template-columns:minmax(0,1fr)}}

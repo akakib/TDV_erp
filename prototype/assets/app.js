@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v37', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v38', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -334,16 +334,22 @@
       isAdmin() ? '<button class="btn" data-act="toast" data-msg="Dashboard exported to PDF (demo)">' + ic('down') + 'Export</button><button class="btn primary" data-act="newProject">' + ic('plus') + 'New project</button>'
         : (access('receipts') === 'edit' ? '<button class="btn" data-act="newReceipt">' + ic('wallet') + 'Form 250 receipt</button>' : '') + '<button class="btn primary" data-act="newReq">' + ic('plus') + 'Requisition</button>');
 
-    h += '<div class="grid ' + (isAdmin() ? 'g4' : 'g3') + '" style="margin-bottom:16px">';
+    var fin = isFin();
+    h += '<div class="grid ' + (isAdmin() ? 'g2' : fin ? 'g5' : 'g3') + '" style="margin-bottom:16px">';
     if (isAdmin()) {
       h += kpi('folder', '', 'Active projects', active.length, waitp.length + ' awaiting approval (' + short(waitp.reduce(function (s, p) { return s + p.budget; }, 0)) + ')', '#/projects');
-      h += kpi('coins', 'warn', 'Budget used', pct(spent, budget) + '%', short(spent) + ' of ' + short(budget), '#/finance');
       h += kpi('check', 'bad', 'Waiting for you', q.length, S.approvals.filter(function (a) { return a.status === 'Pending'; }).length + ' pending in total', '#/approvals');
-      h += kpi('users', 'ok', 'Beneficiaries reached', bens.toLocaleString('en-IN'), 'across 6 camps', '#/projects');
     } else {
       h += kpi('check', 'bad', 'Approvals for you', q.length, 'first-level approvals', '#/approvals');
       h += kpi('list', 'warn', 'Requisitions to sign', myQueue().filter(function (a) { return a.type === 'Requisition'; }).length, 'Checked by / Controlled by', '#/requisitions');
-      h += kpi('users', 'ok', 'Team present today', S.attendance.filter(function (a) { return a.status === 'Present' || a.status === 'Late'; }).length + '/' + S.attendance.length, '1 on leave, 1 absent', '#/attendance');
+      if (fin) {
+        // Finance Manager: money tiles instead of team attendance
+        var ca = cashAll(), mo = today().slice(0, 7), mout = ca.filter(function (c) { return c.dir === 'out' && c.date.slice(0, 7) === mo; });
+        var atHq = S.advances.filter(function (ad) { return ['At HQ', 'HQ query', 'To send to HQ'].indexOf(advStatus(ad)) > -1; });
+        h += kpi('coins', cashSum(ca, 'in') - cashSum(ca, 'out') < 0 ? 'bad' : 'ok', 'Balance', short(cashSum(ca, 'in') - cashSum(ca, 'out')), 'in the accounts now', '#/receipts');
+        h += kpi('wallet', 'warn', 'Spent this month', short(cashSum(mout, 'out')), mout.length + ' payments in ' + monthName(mo), '#/receipts');
+        h += kpi('coins', '', 'Advances at HQ', atHq.length, short(atHq.reduce(function (x, ad) { return x + advTotal(ad); }, 0)) + ' asked for', '#/advances');
+      } else h += kpi('users', 'ok', 'Team present today', S.attendance.filter(function (a) { return a.status === 'Present' || a.status === 'Late'; }).length + '/' + S.attendance.length, '1 on leave, 1 absent', '#/attendance');
     }
     h += '</div><div class="grid g3">';
 
@@ -359,21 +365,15 @@
     });
     h += '</div></div>';
     }
-    // Tasks beside Project progress (Admin only)
-    if (isAdmin()) {
-      var open = S.tasks.filter(function (t) { return t.col !== 'Done' && tkOK(t); }).sort(function (x, y) { return (x.due || '9') < (y.due || '9') ? -1 : 1; });
-      h += '<div class="card"><div class="card-h"><h3>Tasks</h3><span class="small muted">' + open.length + ' open</span><div class="spacer"></div><a href="#/tasks" class="small">View all</a></div>' + (open.length ? dmore('tasks', open, 4, function (t) { return '<div class="list-item" data-act="go" data-href="#/tasks"><div style="flex:1;min-width:0"><div class="t1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(t.title) + '</div><div class="t2">' + (t.purpose ? esc(t.purpose) + ' · ' : '') + esc(ownersOf(t).join(', ')) + (t.due ? ' · due ' + date(t.due) : '') + ' ' + dueTag(t.due, false, true) + '</div></div>' + badge(t.col) + '</div>'; }) : '<div class="empty">No open tasks.</div>') + '</div>';
-    }
-
-    // Budget by program: Finance Manager only
-    if (isFin()) {
+    // Budget by program: Management and Finance Manager
+    if (isFin() || isAdmin()) {
       var tb = S.programs.reduce(function (s, p) { return s + p.budget; }, 0), cols = ['#008dd2', '#17915a', '#e0a020', '#5b5bd6', '#d6463a', '#0b2a43'], acc = 0, stops = [];
       S.programs.forEach(function (p, i) { var a = acc; acc += p.budget / tb * 100; stops.push(cols[i] + ' ' + a + '% ' + acc + '%'); });
       h += '<div class="card"><div class="card-h"><h3>Budget by program</h3></div><div class="card-b row" style="gap:18px;align-items:center"><div class="donut" style="background:conic-gradient(' + stops.join(',') + ')"><div><span><b>' + short(tb).replace('৳ ', '') + '</b><span class="small muted">total</span></span></div></div><div style="display:grid;gap:8px;font-size:12.5px">' +
         S.programs.map(function (p, i) { return '<div><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + cols[i] + ';margin-right:6px"></i>' + esc(p.name) + '<div class="muted small" style="margin-left:16px">' + short(p.budget) + '</div></div>'; }).join('') + '</div></div></div>';
     }
-    // Money in and out: anyone with Cash Receipts access
-    if (canSee('receipts')) h += cashCard();
+    // Money in and out: anyone with Cash Receipts access, except Management
+    if (canSee('receipts') && !isAdmin()) h += cashCard();
     // Open tasks beside Project progress (Moderator) or Budget vs actual (Finance Manager)
     if (!isAdmin()) {
       var mine = S.tasks.filter(function (t) { return t.col !== 'Done' && tkOK(t); });
@@ -385,8 +385,17 @@
     h += q.length ? dmore('apr', q, 3, function (a) { return '<div class="list-item" data-act="openApproval" data-id="' + a.id + '"><span class="avatar sm">' + initials(a.requester) + '</span><div style="min-width:0;flex:1"><div class="t1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(a.title) + '</div><div class="t2">' + a.type + ' · ' + esc(a.requester) + (a.amount ? ' · ' + money(a.amount) : '') + '</div></div>' + (a.priority === 'High' ? badge('High') : '') + '</div>'; }) : '<div class="empty">All caught up.</div>';
     h += '</div>';
 
-    // Delayed activities + stock alerts
-    if (progView) h += reportsCard();
+    // Advances: Finance Manager
+    if (fin) {
+      var advL = S.advances.map(function (ad) { var st = advStatus(ad); return { ad: ad, st: st === 'Received' && advIn(ad) < ad.received ? 'Not in Cash Receipts' : st }; }).filter(function (x) { return ['Draft', 'In approval', 'To send to HQ', 'At HQ', 'HQ query', 'Not in Cash Receipts'].indexOf(x.st) > -1; });
+      var advO = { 'Not in Cash Receipts': 0, 'HQ query': 1, 'At HQ': 2, 'To send to HQ': 3, 'In approval': 4, 'Draft': 5 };
+      advL.sort(function (x, y) { return advO[x.st] - advO[y.st]; });
+      h += '<div class="card"><div class="card-h"><h3>Advances</h3><div class="spacer"></div><a href="#/advances" class="small">View all</a></div>' + (advL.length ? dmore('adv', advL, 3, function (x) { return '<div class="list-item" data-act="openAdv" data-id="' + x.ad.id + '"><div style="flex:1;min-width:0"><div class="t1">' + x.ad.id + ' · ' + esc(x.ad.dept) + ' · ' + esc(advLabel(x.ad)) + '</div><div class="t2">' + money(advTotal(x.ad)) + (x.st === 'Not in Cash Receipts' ? ' · ' + money(x.ad.received - advIn(x.ad)) + ' to record' : '') + '</div></div><span class="badge ' + (x.st === 'Not in Cash Receipts' || x.st === 'HQ query' ? 'warn' : x.st === 'Draft' ? '' : 'violet') + '">' + x.st + '</span></div>'; }) : '<div class="card-b muted small">No open advance.</div>') + '</div>';
+    }
+    // Reports: Management only
+    if (isAdmin()) h += reportsCard();
+    // Program and correspondence cards: not on the Finance Manager dashboard
+    if (!fin) {
     h += '<div class="card"><div class="card-h"><h3>Delayed activities</h3></div>' + dmore('del', delayed, 3, function (a) { return '<div class="list-item" data-act="go" data-href="#/project/' + a.project + '"><div style="flex:1"><div class="t1">' + esc(a.name) + '</div><div class="t2">' + esc(pname(a.project)) + ' · due ' + date(a.due) + ' · ' + esc(ownersOf(a).join(', ')) + '</div></div>' + badge('Delayed') + '</div>'; }) + '</div>';
 
     // HQ follow-up: Management sends and records HQ's decision
@@ -395,12 +404,13 @@
 
     // External approvals (CiC / RRRC / HQ) from the document register
     var ext = S.register.filter(function (r) { return regOpen(r) && (!r.about || r.about[0] !== 'Project' || pOK(r.about[1])); });
-    h += '<div class="card"><div class="card-h"><h3>Waiting outside the office</h3><div class="spacer"></div><a href="#/register" class="small">Register</a></div>' + (ext.length ? dmore('ext', ext, 3, function (r) { return '<div class="list-item" data-act="openReg" data-id="' + esc(r.ref) + '"><div style="flex:1;min-width:0"><div class="t1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.particular) + '</div><div class="t2">' + esc(r.ref) + ' · ' + daysSince(r.history[r.history.length - 1][0]) + ' days</div></div>' + regBadge(r.status) + '</div>'; }) : '<div class="empty">Nothing pending at CiC, RRRC or HQ.</div>') + '</div>';
+    if (!isAdmin()) h += '<div class="card"><div class="card-h"><h3>Waiting outside the office</h3><div class="spacer"></div><a href="#/register" class="small">Register</a></div>' + (ext.length ? dmore('ext', ext, 3, function (r) { return '<div class="list-item" data-act="openReg" data-id="' + esc(r.ref) + '"><div style="flex:1;min-width:0"><div class="t1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.particular) + '</div><div class="t2">' + esc(r.ref) + ' · ' + daysSince(r.history[r.history.length - 1][0]) + ' days</div></div>' + regBadge(r.status) + '</div>'; }) : '<div class="empty">Nothing pending at CiC, RRRC or HQ.</div>') + '</div>';
 
     // Close-out deadlines
     var cos = coSorted().filter(function (x) { return !x.c.submitted && pOK(x.c.project, 'closeout'); });
     h += '<div class="card"><div class="card-h"><h3>Close-out deadlines</h3></div>' + (cos.length ? dmore('co', cos, 3, function (x) { var n = coNext(x.c); return '<div class="list-item" data-act="goCo" data-p="' + x.c.project + '"><div style="flex:1;min-width:0"><div class="t1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(pname(x.c.project)) + '</div><div class="t2">' + esc(n[0]) + ' · ' + date(n[1]) + '</div></div>' + badge(coStatus(x.c)) + '</div>'; }) : '<div class="empty">No open close-outs.</div>') + '</div>';
 
+    }
     h += '</div>';
     return h;
   };
