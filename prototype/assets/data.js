@@ -17,7 +17,7 @@ window.SEED = {
 
   projects: [
     { id: 'PRJ-2026-053', name: 'Winter Support for Host Community Elders', program: 'PRG-04', camps: ['Palong Khali', 'Whykong', 'Jaliapalong'], budget: 3258500, spent: 0, status: 'Pending approval', progress: 0, start: '2026-11-20', end: '2026-12-14', manager: 'Shahadat Hossain', beneficiaries: 0, target: 2000, risk: 'Low',
-      ppf: { country: 'Bangladesh', region: 'Cox\'s Bazar', type: 'Emergency / Relief',
+      ppf: { region: 'Cox\'s Bazar', type: 'Emergency / Relief',
       need: 'Night temperature in Ukhiya and Teknaf drops to 9°C in January. Elderly people and widows in host communities next to the camps have no warm bedding.',
       pressing: 'Blankets and warm clothes for people over 60, widows and people with disabilities.', aid: '2,000 double blankets and 2,000 shawls, one each per household, distributed with Union Parishad lists.', improve: 'Fewer cold-related illnesses among the elderly during the coldest 8 weeks.',
       cats: ['Local Community', 'Disabled'], bens: [{ t: 'Elders', pct: 60, q: 1200 }, { t: 'Widows', pct: 25, q: 500 }, { t: 'Disabled', pct: 15, q: 300 }], families: 2000, male: 900, female: 1100, children: 0,
@@ -29,7 +29,7 @@ window.SEED = {
       prepared: { n: 'Shahadat Hossain', p: 'Welfare Coordinator', d: '2026-11-02' } },
       history: [['2026-11-02', 'Project created', 'Shahadat Hossain'], ['2026-11-03', 'Submitted for approval', 'Shahadat Hossain']] },
     { id: 'PRJ-2026-054', name: 'Scholarship for CBIU / IIUC Students', program: 'PRG-03', camps: ['CBIU, Cox\'s Bazar', 'IIUC, Chattogram'], budget: 2660700, spent: 0, status: 'Deferred', progress: 0, start: '2027-01-01', end: '2027-12-31', manager: 'Nusrat Jahan', beneficiaries: 0, target: 40, risk: 'Low',
-      ppf: { country: 'Bangladesh', region: 'Cox\'s Bazar', type: 'Education',
+      ppf: { region: 'Cox\'s Bazar', type: 'Education',
       need: 'Students from poor families in Ukhiya drop out of university because of fees.', pressing: 'Semester fees and books.', aid: 'Monthly scholarship for 40 students for 12 months.', improve: 'Students finish their degree.',
       cats: ['Students'], bens: [{ t: 'Students', pct: 100, q: 40 }], families: 40, male: 22, female: 18, children: 0,
       locations: [{ v: 'CBIU, Cox\'s Bazar', gps: '21.4272, 92.0058', date: '2027-01-15', n: 25 }, { v: 'IIUC, Chattogram', gps: '22.4950, 91.7190', date: '2027-01-15', n: 15 }],
@@ -49,7 +49,7 @@ window.SEED = {
     { id: 'PRJ-2026-044', name: 'Nutrition Screening for Under-5', program: 'PRG-04', camps: ['Camp 4', 'Camp 15'], budget: 10000000, spent: 0, status: 'Draft', progress: 0, start: '2027-01-01', end: '2027-12-31', manager: 'Rafiqul Islam', beneficiaries: 0, target: 4500, risk: 'Medium' },
     { id: 'PRJ-2026-019', name: 'Water Network Extension', program: 'PRG-02', camps: ['Camp 13'], budget: 7400000, spent: 3900000, status: 'On hold', progress: 38, start: '2026-03-01', end: '2026-12-31', manager: 'Kamal Hossain', beneficiaries: 2100, target: 6000, risk: 'High' },
     { id: 'PRJ-2026-047', name: 'Mosque & Madrasah Repair (Camp 15, Teknaf)', program: 'PRG-05', camps: ['Camp 15', 'Teknaf'], budget: 6198500, spent: 2100000, status: 'Ongoing', progress: 35, start: '2026-09-01', end: '2027-02-28', manager: 'Mawlana Abdul Karim', beneficiaries: 3400, target: 9000, risk: 'Medium',
-      ppf: { country: 'Bangladesh', region: 'Cox\'s Bazar', type: 'Construction',
+      ppf: { region: 'Cox\'s Bazar', type: 'Construction',
       need: 'Eight mosques and two madrasahs were damaged by landslides and the October storm.', pressing: 'Roof and wall repair before the monsoon.', aid: 'Repair of 10 buildings with CI sheet, cement and rod.', improve: 'Safe prayer and learning space for around 9,000 people.',
       cats: ['Refugees', 'Local Community', 'Students'], bens: [{ t: 'Students', pct: 20, q: 1800 }, { t: 'Imams', pct: 1, q: 10 }, { t: 'Others', pct: 79, q: 7190 }], families: 1900, male: 4300, female: 3100, children: 1600,
       locations: [{ v: 'Camp 15 (blocks C, D, F)', gps: '21.1690, 92.1530', date: '2026-09-15', n: 5200 }, { v: 'Teknaf Sadar', gps: '20.8640, 92.2980', date: '2026-10-20', n: 3800 }],

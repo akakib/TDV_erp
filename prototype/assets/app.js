@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v40', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v41', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -1296,7 +1296,7 @@
   function ppfOf(p) {
     if (p.ppf) return p.ppf;
     var g = byId(S.programs, p.program) || {};
-    return { missing: true, country: 'Bangladesh', region: 'Cox\'s Bazar', type: g.name || '-', need: '', pressing: '', aid: '', improve: '', cats: [], bens: [], families: 0, male: 0, female: 0, children: 0,
+    return { missing: true, region: 'Cox\'s Bazar', type: g.name || '-', need: '', pressing: '', aid: '', improve: '', cats: [], bens: [], families: 0, male: 0, female: 0, children: 0,
       locations: p.camps.map(function (c) { return { v: c, gps: '', date: p.start, n: 0 }; }), plan: [], currency: 'BDT', rate: 1, budget: [{ i: 'Approved project budget', c: 'Direct', u: p.budget, q: 1 }], docs: {}, prepared: { n: p.manager, p: 'Project manager', d: p.start } };
   }
   function hist(p, text) { (p.history = p.history || []).push([today(), text, me().name]); }
@@ -1322,7 +1322,7 @@
     var t = tabs('ppfsub', [['s2', 'Proposed project'], ['ben', 'Beneficiaries & locations'], ['plan', 'Implementation plan'], ['s3', 'Budget'], ['s4', 'Documents & feedback'], ['s5', 'Prepared by & official use']]);
     h += t.html;
     if (t.cur === 's2') {
-      h += box('Proposed project', '<dl class="kv"><dt>Country</dt><dd>' + esc(x.country) + '</dd><dt>Region</dt><dd>' + esc(x.region) + '</dd><dt>Project name</dt><dd>' + esc(p.name) + '</dd><dt>Project type</dt><dd>' + esc(x.type) + '</dd></dl>' + para('Situation and need', x.need) + para('Greatest / most pressing needs', x.pressing) + para('Aid / services provided', x.aid) + para('How the situation will improve', x.improve));
+      h += box('Proposed project', '<dl class="kv"><dt>Region</dt><dd>' + esc(x.region) + '</dd><dt>Project name</dt><dd>' + esc(p.name) + '</dd><dt>Project type</dt><dd>' + esc(x.type) + '</dd></dl>' + para('Situation and need', x.need) + para('Greatest / most pressing needs', x.pressing) + para('Aid / services provided', x.aid) + para('How the situation will improve', x.improve));
     } else if (t.cur === 'ben') {
       var tb = ppfBen(x);
       h += '<div class="grid g2">' + box('Beneficiary selection', '<div class="row wrap" style="margin-bottom:12px">' + BEN_CATS.map(function (c) { var on = x.cats.indexOf(c) > -1; return '<span class="tag" style="' + (on ? 'background:var(--brand-50);border-color:var(--brand-100);color:var(--brand-700)' : 'opacity:.5') + '">' + (on ? '✓ ' : '') + c + '</span>'; }).join('') + '</div>' +
@@ -1360,7 +1360,7 @@
     h += sec('1', 'Project', '', '<div class="form-grid">' + txt('name', 'Project name', 'e.g. Winter Support for Host Community Elders', true, true) +
       fieldH('Program *', '<select class="select" name="program">' + opts(S.programs.map(function (g) { return [g.id, g.name]; })) + '</select>') + fieldH('Project type *', '<select class="select" name="type">' + opts(PPF_TYPES) + '</select>') +
       txt('camps', 'Camps', 'Camp 4, Camp 15', false, true) + fieldH('Project manager *', picker('manager', staffItems(), { value: me().name, req: true, what: 'the project manager', ph: 'Search staff' })) +
-      fieldH('Country *', '<select class="select" name="country">' + opts(['Bangladesh', 'Myanmar', 'Nepal', 'Sri Lanka']) + '</select>') + fieldH('Region *', '<select class="select" name="region">' + opts(['Cox\'s Bazar', 'Chattogram', 'Dhaka', 'Sylhet', 'Rajshahi', 'Khulna', 'Barishal', 'Rangpur', 'Mymensingh']) + '</select>') + '</div>');
+      fieldH('Region *', '<select class="select" name="region">' + opts(['Cox\'s Bazar', 'Chattogram', 'Dhaka', 'Sylhet', 'Rajshahi', 'Khulna', 'Barishal', 'Rangpur', 'Mymensingh']) + '</select>') + '</div>');
     h += sec('2', 'Proposed project', '', '<div class="form-grid">' + area('need', 'What is the situation and need for the project?', 'Describe the situation affecting people in the area') + area('pressing', 'What are the greatest / most pressing needs?') + area('aid', 'What aid / services will be provided?', 'Details of the aid or service') + area('improve', 'How will the situation improve in the targeted areas?') + '</div>');
     h += sec('', 'Beneficiaries', 'Orphans, disabled, refugees, IDPs, asylum seekers, local community and students are the priority groups. In an emergency the immediate needs of the local population come first.',
       '<div class="row wrap" style="gap:6px 16px;margin-bottom:14px">' + BEN_CATS.map(function (c) { return '<label class="row chkline"><input type="checkbox" class="chk" name="cat" value="' + esc(c) + '"> ' + c + '</label>'; }).join('') + '</div><div class="grid g2"><div>' +
@@ -1400,7 +1400,7 @@
     var plan = rows('tPlan', function (g) { return g('ps') ? { s: g('ps'), from: g('pf'), to: g('pt'), e: g('pe') } : null; });
     if (!draft && (!budget.length || !plan.length)) { toast('Add at least one budget item and one implementation stage'); return; }
     var docs = {}; checked('doc').forEach(function (k) { docs[k] = true; });
-    var x = { country: v.country, region: v.region, type: v.type, need: v.need, pressing: v.pressing, aid: v.aid, improve: v.improve, cats: checked('cat'),
+    var x = { region: v.region, type: v.type, need: v.need, pressing: v.pressing, aid: v.aid, improve: v.improve, cats: checked('cat'),
       bens: BEN_TYPES.map(function (t, i) { return { t: t, pct: +v['bp' + i] || 0, q: +v['bq' + i] || 0 }; }).filter(function (b) { return b.q; }), families: +v.families || 0, male: +v.male || 0, female: +v.female || 0, children: +v.children || 0,
       locations: rows('tLoc', function (g) { return g('lv') ? { v: g('lv'), gps: g('lg'), date: g('ld'), n: +g('ln') || 0 } : null; }), plan: plan, currency: v.currency, rate: +v.rate || 1, budget: budget, docs: docs,
       prepared: { n: v.s1n, p: v.s1p, d: v.s1d } };
