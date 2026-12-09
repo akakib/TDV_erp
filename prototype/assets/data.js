@@ -94,6 +94,7 @@ window.SEED = {
   ],
 
   approvals: [
+    { id: 'APR-1199', type: 'Advance', adv: 'ADV-2026-013', title: 'ADV-2026-013: EDU regular expenses, Jan-Mar 2027', project: '-', requester: 'Mawlana Abdul Karim', amount: 2349000, date: '2026-11-08', chain: ['Finance Manager', 'Management'], step: 0, status: 'Pending', budgetLine: 'Education running costs', docs: [], priority: 'Normal' },
     { id: 'APR-1194', type: 'Advance', adv: 'ADV-2026-012', title: 'ADV-2026-012: RAD monthly expenses, December 2026', project: '-', requester: 'Mawlana Abdul Karim', amount: 320000, date: '2026-11-07', chain: ['Finance Manager', 'Management'], step: 0, status: 'Pending', budgetLine: 'Religious Affairs running costs', docs: [], priority: 'Normal' },
     { id: 'APR-1191', type: 'Advance', adv: 'ADV-2026-011', title: 'ADV-2026-011: WFD monthly expenses, December 2026', project: '-', requester: 'Shahadat Hossain', amount: 1920000, date: '2026-11-05', chain: ['Finance Manager', 'Management'], step: 2, status: 'Approved', budgetLine: 'Welfare running costs', docs: ['BD-WFD-20261105-002.pdf'], priority: 'Normal', log: [['Finance Manager', 'Farhana Yasmin', '2026-11-05'], ['Management', 'Afzalur Rahman', '2026-11-06']], hq: { status: 'Sent', reg: 'BD-WFD-20261105-002', sent: '2026-11-06', log: [['2026-11-06', 'Approved by Management. Needs to go to HQ', 'Afzalur Rahman', [], ''], ['2026-11-06', 'Sent to HQ under BD-WFD-20261105-002', 'Afzalur Rahman', ['ADV-2026-011.pdf'], 'Sent by email to the Ankara finance desk']] } },
     { id: 'APR-1158', type: 'Advance', adv: 'ADV-2026-009', title: 'ADV-2026-009: WFD monthly expenses, November 2026', project: '-', requester: 'Shahadat Hossain', amount: 1850000, date: '2026-10-23', chain: ['Finance Manager', 'Management'], step: 2, status: 'Approved', budgetLine: 'Welfare running costs', docs: ['BD-WFD-20261023-001.pdf'], priority: 'Normal', log: [['Finance Manager', 'Farhana Yasmin', '2026-10-23'], ['Management', 'Afzalur Rahman', '2026-10-24']], hq: { status: 'Approved', reg: 'BD-WFD-20261023-001', sent: '2026-10-24', decided: { date: '2026-10-30', ref: 'TDV-MLY-2026-5521' }, log: [['2026-10-24', 'Approved by Management. Needs to go to HQ', 'Afzalur Rahman', [], ''], ['2026-10-24', 'Sent to HQ under BD-WFD-20261023-001', 'Afzalur Rahman', ['ADV-2026-009.pdf'], ''], ['2026-10-30', 'HQ approved (TDV-MLY-2026-5521)', 'Afzalur Rahman', ['HQ-approval-ADV-2026-009.pdf'], 'Funds transferred to the WFD account']] } },
@@ -427,7 +428,27 @@ window.SEED = {
   ],
 
   // Monthly advance requests to HQ (TDF REFERENCE - FINANCE)
+  // Cash book: money in (HQ advances split by project, other income) and money out typed in by Finance.
+  // Form 250 receipts, fuel and posted payroll are added to the cash book by the system.
+  cash: [
+    { id: 'CB-011', dir: 'out', date: '2026-11-07', project: 'PRJ-2026-038', amount: 28000, kind: 'Spending', payee: 'Cox Movers', line: 'Transport & logistics', note: 'Truck hire Camp 26 · Cash', by: 'Farhana Yasmin' },
+    { id: 'CB-010', dir: 'out', date: '2026-11-06', project: 'PRJ-2026-047', amount: 310000, kind: 'Spending', payee: 'Teknaf Builders', line: 'Contingency', note: 'Roof beams and materials · Bank transfer', by: 'Farhana Yasmin' },
+    { id: 'CB-009', dir: 'out', date: '2026-11-05', project: 'PRJ-2026-038', amount: 185000, kind: 'Spending', payee: 'Karnaphuli Traders', line: 'Food items', note: 'Blankets and kits, balance · Cheque', by: 'Farhana Yasmin' },
+    { id: 'CB-008', dir: 'out', date: '2026-11-04', project: 'PRJ-2026-014', amount: 420000, kind: 'Spending', payee: 'Bay Agro Traders', line: 'Food items', note: 'Rice and lentils, lot 2 part payment · Bank transfer', by: 'Farhana Yasmin' },
+    { id: 'CB-007', dir: 'out', date: '2026-10-30', project: '', amount: 210000, kind: 'Spending', payee: 'Hill View Properties', line: '', note: 'Office rent November · Bank transfer', by: 'Farhana Yasmin' },
+    { id: 'CB-014', dir: 'in', date: '2026-10-15', project: 'PRJ-2026-021', amount: 350000, kind: 'HQ advance', ref: 'HQ project fund TRF-26-1088', note: 'Tube-well repairs', by: 'Farhana Yasmin' },
+    { id: 'CB-013', dir: 'in', date: '2026-10-12', project: 'PRJ-2026-033', amount: 280000, kind: 'HQ advance', ref: 'HQ project fund TRF-26-1081', note: 'Learning centre running costs', by: 'Farhana Yasmin' },
+    { id: 'CB-012', dir: 'in', date: '2026-10-10', project: 'PRJ-2026-049', amount: 150000, kind: 'HQ advance', ref: 'HQ project fund TRF-26-1079', note: 'Soap training materials', by: 'Farhana Yasmin' },
+    { id: 'CB-006', dir: 'in', date: '2026-11-03', project: 'PRJ-2026-052', amount: 240000, kind: 'HQ advance', ref: 'HQ transfer TRF-26-1140', note: 'Imam honorarium Nov-Dec', by: 'Farhana Yasmin' },
+    { id: 'CB-005', dir: 'in', date: '2026-11-02', project: 'PRJ-2026-047', amount: 1200000, kind: 'HQ advance', ref: 'HQ project fund TRF-26-1131', note: 'Repair works, first part', by: 'Farhana Yasmin' },
+    { id: 'CB-004', dir: 'in', date: '2026-10-28', project: '', amount: 300000, kind: 'HQ advance', adv: 'ADV-2026-009', ref: 'HQ transfer TRF-26-1102', note: 'November 2026 (office rent and running costs)', by: 'Farhana Yasmin' },
+    { id: 'CB-003', dir: 'in', date: '2026-10-28', project: 'PRJ-2026-038', amount: 600000, kind: 'HQ advance', adv: 'ADV-2026-009', ref: 'HQ transfer TRF-26-1102', note: 'November 2026', by: 'Farhana Yasmin' },
+    { id: 'CB-002', dir: 'in', date: '2026-10-28', project: 'PRJ-2026-014', amount: 950000, kind: 'HQ advance', adv: 'ADV-2026-009', ref: 'HQ transfer TRF-26-1102', note: 'November 2026', by: 'Farhana Yasmin' },
+    { id: 'CB-001', dir: 'in', date: '2026-10-01', project: '', amount: 2400000, kind: 'Other income', ref: 'Balance brought forward', note: 'Bank and cash on 1 October 2026', by: 'Farhana Yasmin' }
+  ],
+
   advances: [
+    { id: 'ADV-2026-013', dept: 'EDU', month: '2027-01', months: ['2027-01', '2027-02', '2027-03'], date: '2026-11-08', lines: [['Scholarship payments (40 students, 3 months)', 1800000], ['Learning centre teacher honorarium', 540000], ['Bank charges', 9000]], apr: 'APR-1199', reg: '', received: 0, other: 0 },
     { id: 'ADV-2026-012', dept: 'RAD', month: '2026-12', date: '2026-11-07', lines: [['Imam and muezzin honorarium (12 persons)', 240000], ['Mosque cleaning and utilities', 45000], ['Field transport', 35000]], apr: 'APR-1194', reg: '', received: 0, other: 0 },
     { id: 'ADV-2026-011', dept: 'WFD', month: '2026-12', date: '2026-11-05', lines: [['Staff salaries', 1180000], ['Office rent and utilities', 210000], ['Field transport', 260000], ['Programme running costs', 270000]], apr: 'APR-1191', reg: 'BD-WFD-20261105-002', received: 0, other: 0 },
     { id: 'ADV-2026-009', dept: 'WFD', month: '2026-11', date: '2026-10-23', lines: [['Staff salaries', 1150000], ['Office rent and utilities', 210000], ['Field transport', 220000], ['Programme running costs', 270000]], apr: 'APR-1158', reg: 'BD-WFD-20261023-001', received: 1850000, other: 1240000 },

@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v35', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v36', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -106,7 +106,7 @@
     { id: 'inventory', label: 'Stores & Stock', icon: 'box', roles: 'am' },
     { id: 'assets', label: 'Vehicles & Assets', icon: 'car', roles: 'am' },
     { sec: 'Finance' },
-    { id: 'receipts', label: 'Cash Receipts (Form 250)', icon: 'wallet', roles: 'am' },
+    { id: 'receipts', label: 'Cash Receipts', icon: 'wallet', roles: 'am' },
     { id: 'finance', label: 'Accounts & Budgets', icon: 'coins', roles: 'a' },
     { id: 'procurement', label: 'Procurement', icon: 'cart', roles: 'am' },
     { id: 'payroll', label: 'Payroll', icon: 'wallet', roles: 'a' },
@@ -371,6 +371,8 @@
       h += '<div class="card"><div class="card-h"><h3>Budget by program</h3></div><div class="card-b row" style="gap:18px;align-items:center"><div class="donut" style="background:conic-gradient(' + stops.join(',') + ')"><div><span><b>' + short(tb).replace('৳ ', '') + '</b><span class="small muted">total</span></span></div></div><div style="display:grid;gap:8px;font-size:12.5px">' +
         S.programs.map(function (p, i) { return '<div><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + cols[i] + ';margin-right:6px"></i>' + esc(p.name) + '<div class="muted small" style="margin-left:16px">' + short(p.budget) + '</div></div>'; }).join('') + '</div></div></div>';
     }
+    // Money in and out: anyone with Cash Receipts access
+    if (canSee('receipts')) h += cashCard();
     // Open tasks beside Project progress (Moderator) or Budget vs actual (Finance Manager)
     if (!isAdmin()) {
       var mine = S.tasks.filter(function (t) { return t.col !== 'Done' && tkOK(t); });
@@ -486,11 +488,11 @@
       h += coTab(p);
     } else if (t.cur === 'budget') {
       var lines = [['Food items', .62], ['Transport & logistics', .1], ['Staff cost', .14], ['Monitoring & evaluation', .04], ['Admin overhead (7%)', .07], ['Contingency', .03]];
-      var lineAct = function (l, i) { return Math.round(p.spent * l[1] * (i === 1 ? 1.25 : .97)) + (i === 1 ? fuelOf(p.id) : 0); };
+      var lineAct = function (l, i) { return Math.round(p.spent * l[1] * (i === 1 ? 1.25 : .97)) + (i === 1 ? fuelOf(p.id) : 0) + cashLineOut(p.id, l[0]); };
       h += '<div class="card">' + table([
         { t: 'Budget line', v: function (l) { return '<b>' + l[0] + '</b>'; } },
         { t: 'Budget', cls: 'right num', v: function (l) { return money(Math.round(p.budget * l[1])); } },
-        { t: 'Actual', cls: 'right num', v: function (l, i) { return money(lineAct(l, i)) + (i === 1 && fuelOf(p.id) ? '<div class="small muted">incl. fuel ' + money(fuelOf(p.id)) + '</div>' : ''); } },
+        { t: 'Actual', cls: 'right num', v: function (l, i) { return money(lineAct(l, i)) + (i === 1 && fuelOf(p.id) ? '<div class="small muted">incl. fuel ' + money(fuelOf(p.id)) + '</div>' : '') + (cashLineOut(p.id, l[0]) ? '<div class="small muted">incl. ' + money(cashLineOut(p.id, l[0])) + ' from Cash Receipts</div>' : ''); } },
         { t: 'Variance', cls: 'right num', v: function (l, i) { var v = Math.round(p.budget * l[1]) - lineAct(l, i); return '<span style="color:' + (v < 0 ? 'var(--bad)' : 'var(--ok)') + '">' + money(v) + '</span>'; } },
         { t: 'Used', v: function (l, i) { var u = Math.round(lineAct(l, i) / (p.budget * l[1]) * 100); return '<div class="row">' + barHtml(u, burnCls(u)) + '<span class="small">' + u + '%</span></div>'; } },
         { t: 'Status', v: function (l) { var a = lineReq(p.id, l[0]); return a ? '<span data-act="openApproval" data-id="' + a.id + '" style="cursor:pointer">' + badge(lineSt(a)) + '<div class="small muted">' + a.type + ' · ' + a.id + ' · ' + date(a.date) + '</div></span>' : '<span class="muted small">No request</span>'; } }
@@ -629,7 +631,7 @@
   PAGES.payroll = function () {
     var gross = function (p) { return p.basic + p.allow + p.ot; };
     var tot = S.payroll.reduce(function (s, p) { return s + gross(p) - p.deduct; }, 0);
-    var h = head('Payroll - November 2026', 'Salaries are charged to projects, so payroll posts straight into project budgets.', '<button class="btn" data-act="toast" data-msg="Payslips generated as PDF (demo)">' + ic('file') + 'Payslips</button><button class="btn primary" data-act="runPayroll">Run payroll</button>');
+    var h = head('Payroll - November 2026', 'Salaries are charged to projects. Posting the payroll takes the net pay off Cash Receipts and adds it to each project\'s Staff cost.', '<button class="btn" data-act="toast" data-msg="Payslips generated as PDF (demo)">' + ic('file') + 'Payslips</button><button class="btn primary" data-act="runPayroll">Run payroll</button>');
     h += '<div class="grid g4" style="margin-bottom:16px">' + kpi('users', '', 'Employees', S.payroll.length, 'national staff', '#/payroll') + kpi('wallet', 'ok', 'Net payable', short(tot), 'this month', '#/payroll') + kpi('clock', 'warn', 'Overtime', money(S.payroll.reduce(function (s, p) { return s + p.ot; }, 0)), 'approved hours', '#/payroll') + kpi('coins', '', 'Status', S.payrollRun ? 'Posted' : 'Draft', S.payrollRun ? 'posted to finance' : 'not yet posted', '#/payroll') + '</div>';
     h += '<div class="card">' + table([
       { t: 'Employee', v: function (p) { return '<b>' + esc(p.name) + '</b><div class="small muted">' + p.id + '</div>'; } },
@@ -694,8 +696,8 @@
   BADGE.bad.push('Low stock');
 
   PAGES.finance = function () {
-    var t = tabs('fin', [['bva', 'Budget vs actual'], ['vouchers', 'Vouchers'], ['cash', 'Cash & bank']]);
-    var h = head('Accounts & Budgets', 'Project, department and program dimensions on every posting.', '<button class="btn" data-act="toast" data-msg="Financial report exported (demo)">' + ic('down') + 'Export</button><button class="btn primary" data-act="toast" data-msg="New voucher form (demo)">' + ic('plus') + 'New voucher</button>');
+    var t = tabs('fin', [['bva', 'Budget vs actual'], ['vouchers', 'Vouchers']]);
+    var h = head('Accounts & Budgets', 'Project, department and program dimensions on every posting. Cash in hand and bank balance are in Cash Receipts.', (canSee('receipts') ? '<a class="btn" href="#/receipts">' + ic('wallet') + 'Open Cash Receipts</a>' : '') + '<button class="btn" data-act="toast" data-msg="Financial report exported (demo)">' + ic('down') + 'Export</button><button class="btn primary" data-act="toast" data-msg="New voucher form (demo)">' + ic('plus') + 'New voucher</button>');
     h += t.html;
     if (t.cur === 'bva') {
       h += '<div class="card">' + table([
@@ -1059,7 +1061,7 @@
       var p = project(el.dataset.id); p.status = 'Completed'; p.progress = 100; p.completed = today(); hist(p, 'Project completed. ' + ppfNo(p) + ' is ready as PDF');
       audit('Completed project', p.id); save(); ui.tab.prj = 'ppf'; render(); toast(p.id + ' completed. ' + ppfNo(p) + ' is ready to download');
     },
-    runPayroll: function () { S.payrollRun = true; audit('Posted payroll', 'November 2026'); save(); render(); toast('Payroll posted to finance and charged to projects'); },
+    runPayroll: function () { if (S.payrollRun) { toast('November 2026 payroll is already posted'); return; } S.payrollRun = true; var by = {}; S.payroll.forEach(function (p) { by[p.project] = (by[p.project] || 0) + p.basic + p.allow + p.ot - p.deduct; }); S.cash = S.cash || []; Object.keys(by).forEach(function (pid) { S.cash.unshift({ id: nextId('CB-', S.cash, 'id', 3), dir: 'out', date: today(), project: pid, amount: by[pid], kind: 'Payroll', line: 'Staff cost', payee: 'Salaries', note: 'November 2026', by: me().name }); }); audit('Posted payroll', 'November 2026'); save(); render(); toast('Payroll posted: money out in Cash Receipts and Staff cost on each project'); },
     toggleUser: function (el) { var u = S.sysUsers[+el.dataset.i]; u.status = u.status === 'Active' ? 'Disabled' : 'Active'; audit(u.status === 'Active' ? 'Enabled user' : 'Disabled user', u.email); save(); render(); toast(u.name + ' ' + u.status.toLowerCase()); },
     permOld: function (el) { S.perms[el.dataset.r][+el.dataset.m] = el.checked ? 1 : 0; audit('Changed permission', el.dataset.r + ' / ' + S.permModules[+el.dataset.m]); save(); toast('Permission updated for ' + el.dataset.r); },
     pickChain: function (el) { ui.filter.chain = +el.dataset.i; render(); },
@@ -1441,9 +1443,62 @@
   // ---------- Payment receipts (Form 250) ----------
   var UNITS = { Pc: 'Adet / Pcs', Kg: 'Kilogram / Kg', Lt: 'Litre / Lt' };
   function rcTotal(r) { return r.items.reduce(function (s, i) { return s + i.q * i.p; }, 0); }
+  // ---------- Cash Receipts: the cash book. Money in (HQ advances, other) minus money out (spending, Form 250, payroll, fuel) ----------
+  var CASH_LINES = ['Food items', 'Transport & logistics', 'Staff cost', 'Monitoring & evaluation', 'Admin overhead (7%)', 'Contingency'];
+  function cashAll() {
+    var L = (S.cash || []).map(function (c) { return c; });
+    S.receipts.forEach(function (r) { L.push({ id: r.id, dir: 'out', date: r.date, project: r.project, amount: rcTotal(r), kind: 'Form 250', payee: r.name, note: r.items[0].d, line: '', rc: r.id }); });
+    (S.fuel || []).forEach(function (f) { L.push({ id: f.id, dir: 'out', date: f.date, project: f.project, amount: f.amount, kind: 'Fuel', payee: f.vehicle, note: f.litres + ' litres', line: 'Transport & logistics' }); });
+    return L.filter(function (c) { return allPrj(curUser()) || (c.project && pOK(c.project)); }).sort(function (x, y) { return x.date < y.date ? 1 : x.date > y.date ? -1 : 0; });
+  }
+  function cashSum(list, dir) { return list.filter(function (c) { return c.dir === dir; }).reduce(function (x, c) { return x + c.amount; }, 0); }
+  function cashLineOut(pid, line) { return (S.cash || []).filter(function (c) { return c.dir === 'out' && c.project === pid && c.line === line; }).reduce(function (x, c) { return x + c.amount; }, 0); }
+  function cashKind(k) { return '<span class="badge ' + ({ 'HQ advance': 'ok', 'Other income': 'info', 'Spending': 'warn', 'Form 250': 'violet', 'Payroll': 'info', 'Fuel': '' }[k] || '') + '">' + esc(k) + '</span>'; }
+  function cashChart(list) {
+    var by = {}; list.filter(function (c) { return c.dir === 'out'; }).forEach(function (c) { var k = c.project || 'Office'; by[k] = (by[k] || 0) + c.amount; });
+    var rows = Object.keys(by).map(function (k) { return [k, by[k]]; }).sort(function (x, y) { return y[1] - x[1]; });
+    if (rows.length > 5) { var rest = rows.slice(5).reduce(function (x, r) { return x + r[1]; }, 0); rows = rows.slice(0, 5).concat([['Other', rest]]); }
+    var tin = cashSum(list, 'in'), tout = cashSum(list, 'out'), bal = tin - tout, cols = ['#008dd2', '#17915a', '#e0a020', '#5b5bd6', '#d6463a', '#0b2a43'], acc = 0, stops = [];
+    rows.forEach(function (r, i) { var a0 = acc; acc += tout ? r[1] / tout * 100 : 0; stops.push(cols[i] + ' ' + a0 + '% ' + acc + '%'); });
+    var mx = Math.max(tin, tout, 1), bar = function (lbl, v, col) { return '<div style="margin-bottom:10px"><div class="row small"><span>' + lbl + '</span><span class="spacer"></span><b class="num">' + short(v) + '</b></div><div style="height:10px;background:#eef3f7;border-radius:5px;margin-top:4px"><div style="height:10px;border-radius:5px;width:' + Math.max(0, Math.round(v / mx * 100)) + '%;background:' + col + '"></div></div></div>'; };
+    return '<div class="row" style="gap:22px;align-items:center;flex-wrap:wrap"><div class="donut" style="background:' + (stops.length ? 'conic-gradient(' + stops.join(',') + ')' : '#eef3f7') + '"><div><span><b>' + short(bal).replace('৳ ', '') + '</b><span class="small muted">balance</span></span></div></div>' +
+      '<div style="display:grid;gap:7px;font-size:12.5px;min-width:170px">' + (rows.length ? rows.map(function (r, i) { return '<div><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + cols[i] + ';margin-right:6px"></i>' + esc(r[0] === 'Office' ? 'Office (no project)' : r[0] === 'Other' ? 'Other projects' : pname(r[0])) + '<div class="muted small" style="margin-left:16px">spent ' + short(r[1]) + '</div></div>'; }).join('') : '<span class="muted">No spending yet</span>') + '</div>' +
+      '<div style="flex:1;min-width:200px">' + bar('Money in', tin, 'var(--ok)') + bar('Money out', tout, 'var(--bad)') + bar('Balance', Math.max(bal, 0), 'var(--brand)') + '</div></div>';
+  }
+  function cashCard() {
+    return '<div class="card span2"><div class="card-h"><h3>Money in and out</h3><div class="spacer"></div><a href="#/receipts" class="small">Cash Receipts</a></div><div class="card-b">' + cashChart(cashAll()) + '</div></div>';
+  }
   PAGES.receipts = function () {
+    var ed = access('receipts') === 'edit', fm = ui.filter.cashM || '', every = cashAll(), allM = every.map(function (c) { return c.date.slice(0, 7); }).filter(function (m, i, x) { return x.indexOf(m) === i; }).sort().reverse();
+    var list = every.filter(function (c) { return !fm || c.date.slice(0, 7) === fm; });
+    var t = tabs('cash', [['sum', 'Summary'], ['in', 'Money in', list.filter(function (c) { return c.dir === 'in'; }).length], ['out', 'Money out', list.filter(function (c) { return c.dir === 'out'; }).length], ['f250', 'Form 250 receipts', S.receipts.length]], 'sum');
+    var h = head('Cash Receipts', 'The cash book: money that came in (HQ advances and other) minus every payment (spending, Form 250, payroll, fuel). The balance is what is in the accounts now.', ed ? '<button class="btn" data-act="cashIn">' + ic('plus') + 'Add money in</button><button class="btn" data-act="cashOut">' + ic('plus') + 'Add spending</button><button class="btn primary" data-act="newReceipt">' + ic('plus') + 'Form 250 receipt</button>' : '');
+    h += '<div class="row wrap" style="margin-bottom:12px"><span class="small muted">Month</span><select class="select" data-chg="cashM" style="width:190px"><option value="">All months</option>' + allM.map(function (m) { return '<option value="' + m + '"' + (m === fm ? ' selected' : '') + '>' + monthName(m) + '</option>'; }).join('') + '</select>' + (allPrj(curUser()) ? '' : '<span class="small muted">Only the projects you can open are counted.</span>') + '</div>';
+    var tin = cashSum(list, 'in'), tout = cashSum(list, 'out');
+    h += '<div class="grid g3" style="margin-bottom:16px">' + kpi('down', 'ok', 'Money in', short(tin), fm ? monthName(fm) : 'all time', '#/receipts') + kpi('wallet', 'bad', 'Money out', short(tout), fm ? monthName(fm) : 'all time', '#/receipts') + kpi('coins', tin - tout < 0 ? 'bad' : '', fm ? 'Net for the month' : 'Balance', short(tin - tout), fm ? 'in minus out' : 'in the accounts now', '#/receipts') + '</div>';
+    h += t.html;
+    if (t.cur === 'sum') {
+      var ps = {}; list.forEach(function (c) { var k = c.project || ''; ps[k] = ps[k] || { p: k, i: 0, o: 0 }; ps[k][c.dir === 'in' ? 'i' : 'o'] += c.amount; });
+      var rows = Object.keys(ps).map(function (k) { return ps[k]; }).sort(function (x, y) { return y.i - x.i; });
+      h += '<div class="grid g3"><div class="card span2"><div class="card-h"><h3>By project</h3><div class="spacer"></div><span class="small muted">Where the money came in for, and where it went</span></div>' + table([
+        { t: 'Project', v: function (r) { return r.p ? '<b>' + esc(pname(r.p)) + '</b><div class="small muted">' + r.p + '</div>' : '<b>Office</b><div class="small muted">not tied to a project</div>'; } },
+        { t: 'Money in', cls: 'right num', v: function (r) { return money(r.i); } },
+        { t: 'Money out', cls: 'right num', v: function (r) { return money(r.o); } },
+        { t: 'Balance', cls: 'right num', v: function (r) { return '<b style="color:' + (r.i - r.o < 0 ? 'var(--bad)' : 'inherit') + '">' + money(r.i - r.o) + '</b>'; } },
+        { t: 'Used', v: function (r) { if (!r.i) return '<span class="small muted">no money in</span>'; var u = pct(r.o, r.i); return '<div class="row" style="min-width:110px">' + barHtml(u, burnCls(u)) + '<span class="small">' + u + '%</span></div>'; } }
+      ], rows, { empty: 'Nothing recorded for this month.' }) + '</div>' +
+        '<div class="card"><div class="card-h"><h3>At a glance</h3></div><div class="card-b">' + cashChart(list) + '</div></div></div>';
+    } else if (t.cur === 'in' || t.cur === 'out') {
+      var dir = t.cur;
+      h += '<div class="card">' + table([
+        { t: 'Date', v: function (c) { return '<b>' + date(c.date) + '</b><div class="small muted">' + esc(c.id) + '</div>'; } },
+        { t: dir === 'in' ? 'Source' : 'Type', v: function (c) { return cashKind(c.kind) + (c.adv ? '<div class="small muted" style="margin-top:3px">' + c.adv + '</div>' : ''); } },
+        { t: 'Project', v: function (c) { return c.project ? esc(pname(c.project)) : '<span class="muted">Office</span>'; } },
+        dir === 'in' ? { t: 'Reference', v: function (c) { return esc(c.ref || '-') + (c.note ? '<div class="small muted">' + esc(c.note) + '</div>' : ''); } } : { t: 'Paid to / for', v: function (c) { return esc(c.payee || '-') + '<div class="small muted">' + esc(c.line ? c.line + (c.note ? ' · ' + c.note : '') : c.note || '') + '</div>'; } },
+        { t: 'Amount', cls: 'right num', v: function (c) { return '<b style="color:' + (dir === 'in' ? 'var(--ok)' : 'var(--bad)') + '">' + (dir === 'in' ? '+ ' : '- ') + money(c.amount) + '</b>'; } }
+      ], list.filter(function (c) { return c.dir === dir; }), { empty: dir === 'in' ? 'No money came in this month.' : 'Nothing spent this month.' }) + '</div>';
+    } else {
     var month = S.receipts.filter(function (r) { return r.date.slice(0, 7) === today().slice(0, 7); });
-    var h = head('Cash Receipts (Form 250)', 'Gider (Ödeme) Makbuzu. Used only when an invoice (fatura) cannot be obtained for goods, work or services paid in cash.', '<button class="btn primary" data-act="newReceipt">' + ic('plus') + 'New receipt</button>');
     h += '<div class="notice" style="margin-bottom:14px">' + ic('alert') + '<span>Every receipt needs the payee\'s signature and two TDV employees in charge. The amount is written in words automatically, and the printout matches the bilingual Turkish / English Form 250.</span></div>';
     h += '<div class="grid g4" style="margin-bottom:16px">' + kpi('wallet', '', 'Paid this month', money(month.reduce(function (s, r) { return s + rcTotal(r); }, 0)), month.length + ' receipts', '#/receipts') + kpi('refresh', 'ok', 'Monthly recurring', S.receipts.filter(function (r) { return r.recurring; }).length, 'e.g. imam honorarium', '#/receipts') + kpi('clock', 'warn', 'Not posted to finance', S.receipts.filter(function (r) { return r.status !== 'Posted'; }).length, 'Admin posts them', '#/receipts') + kpi('file', '', 'All receipts', S.receipts.length, 'this year', '#/receipts') + '</div>';
     h += '<div class="card">' + table([
@@ -1454,6 +1509,7 @@
       { t: 'Amount', cls: 'right num', v: function (r) { return money(rcTotal(r)); } },
       { t: 'Status', v: function (r) { return badge(r.status); } }
     ], S.receipts, { rowAct: 'openReceipt', rowKey: 'id' }) + '</div>';
+    }
     return h;
   };
   function openReceipt(id) {
@@ -1610,6 +1666,43 @@
         audit('Created Form 250', id); save(); location.hash = '#/receipts'; render(); toast(id + ' saved: ' + words(items.reduce(function (s, x) { return s + x.q * x.p; }, 0)) + ' taka');
       });
     var m = document.querySelector('#mform'); if (m) m.style.width = '760px';
+  };
+  function cashPrjOpts() { return '<option value="">Office (no project)</option>' + VP().filter(function (p) { return ['Ongoing', 'Completed', 'Sent to HQ', 'To send to HQ'].indexOf(p.status) > -1; }).map(function (p) { return '<option value="' + p.id + '">' + p.id + ' - ' + esc(p.name) + '</option>'; }).join(''); }
+  ACT.cashIn = function () {
+    form('Add money in', 'Money that came into the accounts. HQ advances are best recorded from the advance itself (Record money received).',
+      fieldH('Date', '<input class="input" type="date" name="date" value="' + today() + '" required>') +
+      fieldH('Source', '<select class="select" name="kind"><option>Other income</option><option>HQ advance</option></select>') +
+      fieldH('Project', '<select class="select" name="project">' + cashPrjOpts() + '</select>') +
+      fieldH('Amount (BDT)', '<input class="input" type="number" min="1" name="amount" required>') +
+      fieldH('Bank / reference', '<input class="input" name="ref" placeholder="e.g. Islami Bank deposit 4471">') +
+      fieldH('Note', '<input class="input" name="note" placeholder="e.g. Refund from supplier">'), 'Add money in',
+      function (v) { var id = nextId('CB-', S.cash = S.cash || [], 'id', 3); S.cash.unshift({ id: id, dir: 'in', date: v.date, project: v.project, amount: +v.amount, kind: v.kind, ref: v.ref, note: v.note, by: me().name }); audit('Money in', id + ' ' + money(+v.amount)); save(); ui.tab.cash = 'in'; render(); toast(money(+v.amount) + ' added to Cash Receipts'); });
+  };
+  ACT.cashOut = function () {
+    form('Add spending', 'A payment from the accounts. It is taken off the balance and added to the project budget line (Actual).',
+      fieldH('Date', '<input class="input" type="date" name="date" value="' + today() + '" required>') +
+      fieldH('Project', '<select class="select" name="project">' + cashPrjOpts() + '</select>') +
+      fieldH('Budget line', '<select class="select" name="line">' + opts(CASH_LINES) + '</select>') +
+      fieldH('Paid to', '<input class="input" name="payee" required placeholder="Person or company">') +
+      fieldH('Amount (BDT)', '<input class="input" type="number" min="1" name="amount" required>') +
+      fieldH('Paid by', '<select class="select" name="method"><option>Bank transfer</option><option>Cheque</option><option>Cash</option></select>') +
+      fieldH('Receipt / invoice', '<input class="input" type="file" name="file">') +
+      fieldH('Note', '<input class="input" name="note" placeholder="What it was for">'), 'Add spending',
+      function (v) { var id = nextId('CB-', S.cash = S.cash || [], 'id', 3); S.cash.unshift({ id: id, dir: 'out', date: v.date, project: v.project, amount: +v.amount, kind: 'Spending', line: v.project ? v.line : '', payee: v.payee, note: (v.note || '') + (v.method ? (v.note ? ' · ' : '') + v.method : ''), file: v.file, by: me().name }); audit('Money out', id + ' ' + money(+v.amount)); save(); ui.tab.cash = 'out'; render(); toast(money(+v.amount) + ' taken off the balance'); });
+  };
+  ACT.advReceive = function (el) {
+    var ad = byId(S.advances, el.dataset.id), left = ad.received - advIn(ad), ps = VP().filter(function (p) { return projDept(p.id) === ad.dept && p.status === 'Ongoing'; });
+    closeOverlay();
+    form('Record money received', ad.id + ' · ' + esc(advLabel(ad)) + '. HQ approved ' + money(ad.received) + (advIn(ad) ? ', ' + money(advIn(ad)) + ' already recorded' : '') + '. Split what arrived between the projects it is for.',
+      fieldH('Date received', '<input class="input" type="date" name="date" value="' + today() + '" required>') +
+      fieldH('Bank reference', '<input class="input" name="ref" required placeholder="e.g. HQ transfer TRF-26-1182">') +
+      '<div class="full"><table class="t"><thead><tr><th>For</th><th style="width:170px">Amount (BDT)</th></tr></thead><tbody>' + ps.map(function (p, i) { return '<tr><td><b>' + esc(p.name) + '</b><div class="small muted">' + p.id + '</div></td><td><input class="input sm" type="number" min="0" name="a_' + p.id + '"' + (i === 0 ? ' value="' + left + '"' : '') + '></td></tr>'; }).join('') + '<tr><td><b>Office</b><div class="small muted">not tied to a project</div></td><td><input class="input sm" type="number" min="0" name="a_office"' + (ps.length ? '' : ' value="' + left + '"') + '></td></tr></tbody></table></div>', 'Record money in',
+      function (v) {
+        var rows = Object.keys(v).filter(function (k) { return /^a_/.test(k) && +v[k] > 0; }); if (!rows.length) { toast('Enter at least one amount'); return; }
+        S.cash = S.cash || []; var tot = 0;
+        rows.forEach(function (k) { var id = nextId('CB-', S.cash, 'id', 3), pid = k === 'a_office' ? '' : k.slice(2); tot += +v[k]; S.cash.unshift({ id: id, dir: 'in', date: v.date, project: pid, amount: +v[k], kind: 'HQ advance', adv: ad.id, ref: v.ref, note: advLabel(ad), by: me().name }); });
+        audit('Advance money received', ad.id + ' ' + money(tot)); save(); ui.tab.cash = 'in'; location.hash = '#/receipts'; render(); toast(money(tot) + ' from ' + ad.id + ' added to Cash Receipts');
+      });
   };
   ACT.openReceipt = function (el) { openReceipt(el.dataset.id || el.dataset.i); };
   ACT.printReceipt = function (el) { var r = byId(S.receipts, el.dataset.id); if (r) printView('Form 250 · ' + r.id, f250(r)); };
@@ -1787,7 +1880,7 @@
   }
   function hqRegFor(a) {
     var p = a.project && project(a.project), dp = (p && projDept(p.id)) || 'BCO';
-    if (a.type === 'Advance') { var ad = byId(S.advances, a.adv); return { kind: 'Finance', particular: 'Advance Request for Monthly Regular Expenses (' + monthName(ad.month) + ')', dept: ad.dept, about: ['Advance', ad.id], link: ad.id + '.pdf' }; }
+    if (a.type === 'Advance') { var ad = byId(S.advances, a.adv); return { kind: 'Finance', particular: 'Advance Request for Regular Expenses (' + advLabel(ad) + ')', dept: ad.dept, about: ['Advance', ad.id], link: ad.id + '.pdf' }; }
     if (a.type === 'Project') return { kind: 'Official', particular: 'Project approval request - ' + p.name, dept: dp, about: ['Project', p.id] };
     if (a.type === 'Purchase' || a.type === 'Budget') return { kind: 'Finance', particular: (a.type === 'Budget' ? 'Budget revision request - ' : 'Purchase approval request - ') + a.title, dept: dp, about: p ? ['Project', p.id] : null };
     if (a.type === 'Requisition') return { kind: 'Official', particular: a.title, dept: dp, about: ['Requisition', a.req] };
@@ -2336,41 +2429,58 @@
   // ---------- Advance requests ----------
   function advTotal(ad) { return ad.lines.reduce(function (s, l) { return s + (+l[1] || 0); }, 0); }
   function advStatus(ad) { var a = apr(ad.apr); if (!a) return 'Draft'; if (a.status === 'Pending') return 'In approval'; if (a.status !== 'Approved') return a.status; var h = a.hq ? a.hq.status : 'To send'; return { 'To send': 'To send to HQ', Sent: 'At HQ', Query: 'HQ query', Approved: 'Received', Rejected: 'Rejected by HQ' }[h]; }
-  function advReceipts(ad) { return S.receipts.filter(function (r) { return r.date.slice(0, 7) === ad.month && projDept(r.project) === ad.dept; }); }
+  function advReceipts(ad) { var ms = advMonths(ad); return S.receipts.filter(function (r) { return ms.indexOf(r.date.slice(0, 7)) > -1 && projDept(r.project) === ad.dept; }); }
+  // An advance can cover any set of months: consecutive ones show as a range (Jan-Mar 2027), others as a list (Jan, Aug 2027)
+  function advMonths(ad) { return (ad.months && ad.months.length ? ad.months : [ad.month]).slice().sort(); }
+  var MSH = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function mShort(m) { return MSH[+m.slice(5, 7) - 1]; }
+  function nextM(m) { var y = +m.slice(0, 4), k = +m.slice(5, 7) + 1; if (k > 12) { k = 1; y++; } return y + '-' + ('0' + k).slice(-2); }
+  function monthsLabel(ms) {
+    ms = ms.slice().sort(); if (!ms.length) return '-'; if (ms.length === 1) return monthName(ms[0]);
+    var runs = [], cur = [ms[0]];
+    for (var i = 1; i < ms.length; i++) { if (ms[i] === nextM(ms[i - 1])) cur.push(ms[i]); else { runs.push(cur); cur = [ms[i]]; } } runs.push(cur);
+    var oneYear = ms[0].slice(0, 4) === ms[ms.length - 1].slice(0, 4);
+    return runs.map(function (r) { var a = mShort(r[0]) + (oneYear ? '' : ' ' + r[0].slice(0, 4)), b = mShort(r[r.length - 1]) + (oneYear ? '' : ' ' + r[r.length - 1].slice(0, 4)); return r.length === 1 ? a : r.length === 2 ? a + ', ' + b : a + '-' + b; }).join(', ') + (oneYear ? ' ' + ms[0].slice(0, 4) : '');
+  }
+  function advLabel(ad) { return monthsLabel(advMonths(ad)); }
+  function advPerMonth(ad) { return Math.round(advTotal(ad) / advMonths(ad).length); }
+  function advIn(ad) { return (S.cash || []).filter(function (c) { return c.dir === 'in' && c.adv === ad.id; }).reduce(function (x, c) { return x + c.amount; }, 0); }
   function advUsed(ad) { return advReceipts(ad).reduce(function (s, r) { return s + rcTotal(r); }, 0) + (ad.other || 0); }
   PAGES.advances = function () {
-    var all = S.advances;
+    var fm = ui.filter.advM || '', allM = [].concat.apply([], S.advances.map(advMonths)).filter(function (m, i, x) { return x.indexOf(m) === i; }).sort();
+    var all = S.advances.filter(function (ad) { return !fm || advMonths(ad).indexOf(fm) > -1; });
     var h = head('Advance Requests', 'Monthly advance requests for regular expenses, sent from each department to TDV Headquarter. When Management sends it to HQ, the BD- finance register entry is created, and spending is matched against the advance.', '<button class="btn primary" data-act="newAdv">' + ic('plus') + 'New advance request</button>');
     h += '<div class="grid g4" style="margin-bottom:16px">' + kpi('clock', 'warn', 'In approval', all.filter(function (a) { return advStatus(a) === 'In approval'; }).length, 'Finance and Management', '#/advances') + kpi('mega', '', 'At Headquarter', all.filter(function (a) { return advStatus(a) === 'At HQ'; }).length, short(all.filter(function (a) { return advStatus(a) === 'At HQ'; }).reduce(function (s, a) { return s + advTotal(a); }, 0)) + ' requested', '#/advances') + kpi('coins', 'ok', 'Received', short(all.reduce(function (s, a) { return s + (a.received || 0); }, 0)), 'from HQ', '#/advances') + kpi('wallet', '', 'Spent from advances', short(all.filter(function (a) { return a.received; }).reduce(function (s, a) { return s + advUsed(a); }, 0)), 'payments and Form 250', '#/advances') + '</div>';
-    h += '<div class="card">' + table([
+    h += '<div class="card"><div class="toolbar"><span class="small muted">Month</span><select class="select" data-chg="advM" style="width:180px"><option value="">All months</option>' + allM.map(function (m) { return '<option value="' + m + '"' + (m === fm ? ' selected' : '') + '>' + monthName(m) + '</option>'; }).join('') + '</select><span class="small muted">' + (fm ? all.length + ' advances cover ' + monthName(fm) + '; amounts show that month\'s share' : all.length + ' advances') + '</span></div>' + table([
       { t: 'Request', v: function (a) { return '<b>' + a.id + '</b><div class="small muted">' + date(a.date) + '</div>'; } },
-      { t: 'For month', v: function (a) { return monthName(a.month); } },
+      { t: 'For months', v: function (a) { var n = advMonths(a).length; return '<b>' + esc(advLabel(a)) + '</b>' + (n > 1 ? '<div class="small muted">' + n + ' months · ' + short(advPerMonth(a)) + ' a month</div>' : ''); } },
       { t: 'Dept', v: function (a) { return '<span class="tag">' + a.dept + '</span>'; } },
-      { t: 'Amount', cls: 'right num', v: function (a) { return money(advTotal(a)); } },
+      { t: 'Amount', cls: 'right num', v: function (a) { return money(advTotal(a)) + (fm && advMonths(a).length > 1 ? '<div class="small muted">' + money(advPerMonth(a)) + ' in ' + mShort(fm) + '</div>' : ''); } },
       { t: 'Register ref.', cls: 'num', v: function (a) { return a.reg ? esc(a.reg) : '<span class="muted small">when sent to HQ</span>'; } },
       { t: 'Used', v: function (a) { if (!a.received) return '-'; var u = pct(advUsed(a), a.received); return '<div class="row" style="min-width:120px">' + barHtml(u, burnCls(u)) + '<span class="small">' + u + '%</span></div>'; } },
       { t: 'Status', v: function (a) { var x = apr(a.apr); return badge(advStatus(a)) + (x && canAct(x) ? ' <span class="badge info">Your turn</span>' : ''); } }
-    ], all, { rowAct: 'openAdv', rowKey: 'id' }) + '</div>';
+    ], all, { rowAct: 'openAdv', rowKey: 'id', empty: 'No advance covers this month.' }) + '</div>';
     return h;
   };
   function openAdv(id) {
     var ad = byId(S.advances, id); if (!ad) return; var a = apr(ad.apr), d = dept(ad.dept) || {}, tot = advTotal(ad), rc = advReceipts(ad);
     var acts = '<button class="btn" data-act="printAdv" data-id="' + ad.id + '">' + ic('print') + 'Request letter</button>';
     if (a && canAct(a)) acts += '<button class="btn primary" data-act="openApproval" data-id="' + a.id + '">' + ic('check') + 'Review</button>';
-    overlay('<div class="drawer"><div class="dh"><div style="flex:1"><div class="small muted">' + ad.id + ' · ' + esc(d.name || ad.dept) + '</div><h3 style="margin-top:4px">Monthly regular expenses, ' + monthName(ad.month) + '</h3><div style="margin-top:8px">' + badge(advStatus(ad)) + '</div></div><button class="btn sm ghost" data-act="close" aria-label="Close">' + ic('x') + '</button></div><div class="db">' +
+    if (ad.received && access('receipts') === 'edit' && advIn(ad) < ad.received) acts += '<button class="btn primary" data-act="advReceive" data-id="' + ad.id + '">' + ic('coins') + 'Record money received</button>';
+    overlay('<div class="drawer"><div class="dh"><div style="flex:1"><div class="small muted">' + ad.id + ' · ' + esc(d.name || ad.dept) + '</div><h3 style="margin-top:4px">Regular expenses, ' + esc(advLabel(ad)) + '</h3><div style="margin-top:8px">' + badge(advStatus(ad)) + '</div></div><button class="btn sm ghost" data-act="close" aria-label="Close">' + ic('x') + '</button></div><div class="db">' +
       (a ? '<div class="section-t" style="margin-top:0">Approval</div>' + chainSteps([['Prepared by', d.title || 'Department']].concat(a.chain.map(function (c) { return [c === 'HQ Approval' ? 'Decision' : 'Approval', c]; })), [d.head].concat(a.chain.map(function (c, i) { return a.log && a.log[i] ? a.log[i][1] : ''; })), a) : '') +
       (a && a.remark ? '<div class="notice warn" style="margin-top:12px">' + ic('alert') + '<span><b>' + esc(a.status) + ':</b> ' + esc(a.remark) + '</span></div>' : '') +
       (a ? hqPanel(a) : '') +
-      '<div class="section-t">Lines</div>' + table([{ t: 'Expense', v: function (l) { return esc(l[0]); } }, { t: 'Amount', cls: 'right num', v: function (l) { return money(l[1]); } }], ad.lines) +
+      '<div class="section-t">Lines</div>' + table([{ t: 'Expense', v: function (l) { return esc(l[0]); } }, { t: 'Amount (whole period)', cls: 'right num', v: function (l) { return money(l[1]); } }].concat(advMonths(ad).length > 1 ? [{ t: 'Per month', cls: 'right num', v: function (l) { return '<span class="muted">' + money(Math.round(l[1] / advMonths(ad).length)) + '</span>'; } }] : []), ad.lines) +
       '<div class="row" style="margin:10px 2px"><span class="muted">Total requested</span><div class="spacer"></div><b>' + money(tot) + '</b></div>' +
-      '<div class="section-t">Register</div><dl class="kv"><dt>BD office ref.</dt><dd>' + (ad.reg ? '<button class="btn sm" data-act="openReg" data-id="' + esc(ad.reg) + '">' + esc(ad.reg) + '</button>' : '<span class="muted">Created when Management sends it to HQ</span>') + '</dd><dt>Received from HQ</dt><dd>' + (ad.received ? money(ad.received) : '-') + '</dd></dl>' +
+      '<div class="section-t">Register</div><dl class="kv"><dt>BD office ref.</dt><dd>' + (ad.reg ? '<button class="btn sm" data-act="openReg" data-id="' + esc(ad.reg) + '">' + esc(ad.reg) + '</button>' : '<span class="muted">Created when Management sends it to HQ</span>') + '</dd><dt>Approved by HQ</dt><dd>' + (ad.received ? money(ad.received) : '-') + '</dd><dt>In Cash Receipts</dt><dd>' + (advIn(ad) ? '<b>' + money(advIn(ad)) + '</b> <a class="small" href="#/receipts">open</a>' : '<span class="muted">Not recorded yet</span>') + '</dd></dl>' +
       (ad.received ? '<div class="section-t">Settlement</div><dl class="kv"><dt>Salaries and bank payments</dt><dd>' + money(ad.other || 0) + '</dd>' + rc.map(function (r) { return '<dt>' + r.id + '</dt><dd>' + money(rcTotal(r)) + ' <span class="small muted">' + esc(r.items[0].d) + '</span></dd>'; }).join('') + '<dt>Used</dt><dd><b>' + money(advUsed(ad)) + '</b> of ' + money(ad.received) + '</dd><dt>Balance</dt><dd><b>' + money(ad.received - advUsed(ad)) + '</b> to carry forward or return</dd></dl>' : '') +
       '</div><div class="df">' + acts + '</div></div>');
   }
   function advLetter(ad) {
     var d = dept(ad.dept) || {}, tot = advTotal(ad), a = apr(ad.apr);
     function sg(label, role, i) { var lg = a && a.log && a.log[i]; return '<div class="sg"><div class="sl">' + (lg ? '<span class="dsig">✓ Signed in ERP · ' + date(lg[2]) + '</span>' : '') + '</div><div class="sk">' + label + '</div><b>' + esc(lg ? lg[1] : (S.people[role] || role)) + '</b><span>' + esc(role) + '</span></div>'; }
-    return letterhead(ad.reg || ad.id, ad.date, ad.dept) + '<p>To<br>Türkiye Diyanet Vakfı<br>Headquarter, Ankara</p><p class="subj">Subject: Advance Request for Monthly Regular Expenses, ' + monthName(ad.month) + '</p><p>Dear Sir,</p><p>We kindly request an advance for the regular expenses of the ' + esc(d.name || ad.dept) + ' for ' + monthName(ad.month) + ', as detailed below.</p>' +
+    return letterhead(ad.reg || ad.id, ad.date, ad.dept) + '<p>To<br>Türkiye Diyanet Vakfı<br>Headquarter, Ankara</p><p class="subj">Subject: Advance Request for Regular Expenses, ' + advLabel(ad) + '</p><p>Dear Sir,</p><p>We kindly request an advance for the regular expenses of the ' + esc(d.name || ad.dept) + ' for ' + monthName(ad.month) + ', as detailed below.</p>' +
       '<table class="pt"><thead><tr><th style="width:46px">Sl.</th><th>Expense</th><th style="width:160px">Amount (BDT)</th></tr></thead><tbody>' + ad.lines.map(function (l, i) { return '<tr><td>' + (i + 1) + '</td><td>' + esc(l[0]) + '</td><td class="r">' + Number(l[1]).toLocaleString('en-IN') + '</td></tr>'; }).join('') + '<tr class="tot"><td colspan="2" class="r">Total</td><td class="r">' + tot.toLocaleString('en-IN') + '</td></tr></tbody></table>' +
       '<p><b>In words:</b> ' + words(tot) + ' taka only.</p><div class="signs" style="grid-template-columns:1fr 1fr">' + sg('Checked by', 'Finance Manager', 0) + sg('Approved by', 'Management', 1) + '</div><div class="pfoot">Printed from TDV ERP · ' + ad.id + (a ? ' · approval ' + a.id : '') + '</div>';
   }
@@ -2444,14 +2554,16 @@
     var defs = ['Staff salaries', 'Honorarium (imam / teachers)', 'Office rent and utilities', 'Field transport', 'Programme running costs', 'Other'];
     form('New advance request', 'Monthly regular expenses for one department. Finance and Management approve, then Management sends it to HQ.',
       fieldH('Department', '<select class="select" name="dept">' + opts(S.departments.map(function (d) { return [d.code, d.code + ' - ' + d.name]; }), 'WFD') + '</select>') +
-      fieldH('For month', '<input class="input" type="month" name="month" value="' + mv + '">') +
+      fieldH('For months (pick one or more)', '<div class="mpick">' + (function () { var m = today().slice(0, 7), out = ''; for (var i = 0; i < 12; i++) { out += '<label class="mchip"><input type="checkbox" name="m_' + m + '"' + (m === mv ? ' checked' : '') + '> ' + mShort(m) + ' ' + m.slice(2, 4) + '</label>'; m = nextM(m); } return out; })() + '</div><div class="small muted" style="margin-top:4px">Write each amount for the whole period; the per-month share is shown on the request.</div>', true) +
       '<div class="full">' + itemRows(6, [{ t: 'Expense', f: function (i) { return '<input class="input sm" name="l' + i + '" value="' + defs[i] + '">'; } }, { t: 'Amount (BDT)', w: '160px', f: function (i) { return '<input class="input sm" type="number" min="0" name="a' + i + '">'; } }]) + '</div>', 'Submit for approval',
       function (v) {
         var lines = []; for (var i = 0; i < 6; i++) if (+v['a' + i]) lines.push([v['l' + i], +v['a' + i]]);
         if (!lines.length) { toast('Enter at least one amount'); return; }
+        var months = Object.keys(v).filter(function (k) { return /^m_\d{4}-\d{2}$/.test(k) && v[k]; }).map(function (k) { return k.slice(2); }).sort();
+        if (!months.length) { toast('Pick at least one month'); return; }
         var id = nextId('ADV-2026-', S.advances, 'id', 3), aid = nextId('APR-', S.approvals), d = dept(v.dept);
-        S.advances.unshift({ id: id, dept: v.dept, month: v.month, date: today(), lines: lines, apr: aid, reg: '', received: 0, other: 0 });
-        S.approvals.unshift({ id: aid, type: 'Advance', adv: id, title: id + ': ' + v.dept + ' monthly expenses, ' + monthName(v.month), project: '-', requester: me().name, amount: lines.reduce(function (s, l) { return s + l[1]; }, 0), date: today(), chain: S.chains.filter(function (c) { return c.name.indexOf('Advance') === 0; })[0].steps.slice(), step: 0, status: 'Pending', budgetLine: (d ? d.name : v.dept) + ' running costs', docs: [], priority: 'Normal' });
+        S.advances.unshift({ id: id, dept: v.dept, month: months[0], months: months, date: today(), lines: lines, apr: aid, reg: '', received: 0, other: 0 });
+        S.approvals.unshift({ id: aid, type: 'Advance', adv: id, title: id + ': ' + v.dept + ' regular expenses, ' + monthsLabel(months), project: '-', requester: me().name, amount: lines.reduce(function (s, l) { return s + l[1]; }, 0), date: today(), chain: S.chains.filter(function (c) { return c.name.indexOf('Advance') === 0; })[0].steps.slice(), step: 0, status: 'Pending', budgetLine: (d ? d.name : v.dept) + ' running costs', docs: [], priority: 'Normal' });
         audit('Created advance request', id); save(); location.hash = '#/advances'; render(); toast(id + ' sent to Finance Manager');
       });
   };
@@ -2462,6 +2574,8 @@
     S.register.unshift({ kind: 'Official', particular: 'Project Completion Report - ' + (p ? p.name : c.project) + ' (' + c.stage + ')', dept: dp, date: today(), ref: ref, about: ['Project', c.project], status: 'Sent to Headquarter', ext: '', hq: '', link: 'PCR-' + c.project + '.pdf', history: [[today(), 'Submitted to Coordination Office'], [today(), 'Sent to Headquarter']] });
     c.submitted = today(); c.reg = ref; audit('Sent close-out pack', c.project + ' → ' + ref); save(); render(); toast('Pack sent to HQ as ' + ref);
   };
+  CHG.cashM = function (el) { ui.filter.cashM = el.value; render(); };
+  CHG.advM = function (el) { ui.filter.advM = el.value; render(); };
   CHG.coItem = function (el) { var c = S.closeouts[+el.dataset.i]; c.items[el.dataset.k] = el.checked; save(); render(); };
   CHG.holder = function (el) { var old = S.people[el.dataset.role]; S.people[el.dataset.role] = el.value; audit('Changed role holder', el.dataset.role + ': ' + old + ' → ' + el.value); save(); render(); toast(el.dataset.role + ' is now ' + el.value + '. Chains did not change.'); };
 
