@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v41', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v42', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -244,7 +244,7 @@
     else html = PAGES.dashboard(r);
     if (canSee(r.page) && access(r.page) === 'view' && !(r.page === 'user' && isFinV())) html = '<div class="ro"><div class="notice" style="margin-bottom:14px">' + ic('eye') + '<span><b>View only.</b> You can look at ' + esc(navLabel(pageKey(r.page))) + ' but not change it. Management can give you Edit access.</span></div>' + html + '</div>';
     app.innerHTML = shell(pageKey(r.page), html);
-    if (r.page === 'project' && r.id === 'new') ppfCalc();
+    if (r.page === 'project' && r.id === 'new') { if (ui.editPrj && project(ui.editPrj)) ppfFill(project(ui.editPrj)); ppfCalc(); }
     renderPops();
     window.scrollTo(0, 0);
     if (ui.openApr) { var oa = ui.openApr; ui.openApr = null; openApproval(oa); }
@@ -431,7 +431,7 @@
 
   PAGES.projects = function () {
     var q = (ui.filter.prjQ || '').toLowerCase();
-    var VPL = VP(), groups = { all: VPL, await: VPL.filter(function (p) { return PRJ_WAIT.indexOf(p.status) > -1; }), Ongoing: VPL.filter(function (p) { return p.status === 'Ongoing'; }), Completed: VPL.filter(function (p) { return p.status === 'Completed'; }), hq: VPL.filter(function (p) { return prjHqOpen(p).length; }) };
+    var VPL = VP(), groups = { all: VPL, await: VPL.filter(function (p) { return PRJ_WAIT.indexOf(p.status) > -1 || p.status === 'Deferred'; }), Ongoing: VPL.filter(function (p) { return p.status === 'Ongoing'; }), Completed: VPL.filter(function (p) { return p.status === 'Completed'; }), hq: VPL.filter(function (p) { return prjHqOpen(p).length; }) };
     var t = tabs('prjl', [['all', 'All', groups.all.length], ['await', 'Awaiting approval', groups.await.length], ['Ongoing', 'Ongoing', groups.Ongoing.length], ['hq', 'With HQ', groups.hq.length], ['Completed', 'Completed', groups.Completed.length]], 'all');
     var list = groups[t.cur].filter(function (p) { return !q || (p.name + p.id + p.camps.join(' ')).toLowerCase().indexOf(q) > -1; });
     var h = head('Projects', 'Every transaction links back to a project and camp. New projects are approved inside the office, then Management sends them to HQ.', '<button class="btn" data-act="toast" data-msg="Project list exported to Excel (demo)">' + ic('down') + 'Excel</button><button class="btn primary" data-act="newProject">' + ic('plus') + 'New project</button>');
@@ -456,7 +456,10 @@
     var px = pv(id); if (!px.any) return head(esc(p.name) + ' ' + badge(p.status), p.id, '', '<a href="#/projects">Projects</a> / ' + p.id) + '<div class="empty">' + ic('lock') + '<div style="margin-top:8px"><b>You cannot open this project.</b></div><div class="small">Admin, Moderator or Finance Manager can give you access to the whole project or only some parts of it.</div></div>';
     var t = tabs('prj', [['overview', 'Overview'], ['remarks', 'Remarks', rmOf(id).length], ['activities', 'Activities', S.activities.filter(function (x) { return x.project === id; }).length], ['dist', 'Beneficiaries & distribution'], ['docs', 'Documents'], ['ppf', 'Project Proposal (PPF)'], ['history', 'Approvals & HQ', prjHqAll(p.id).length || null]].concat(coOf(id).length || p.status === 'Completed' ? [['closeout', 'Close-out', coOf(id).filter(function (x) { return !x.c.submitted; }).length || null]] : [], [['budget', 'Budget']]).filter(function (x) { return (px.lv[x[0]] || 'none') !== 'none'; }));
     var actions = '';
-    if (p.status === 'Draft') actions += '<button class="btn primary" data-act="submitProject" data-id="' + p.id + '">' + ic('check') + 'Submit for approval</button>';
+    var pEd = access('projects') === 'edit' || p.manager === me().name;
+    if (p.status === 'Draft') actions += (pEd ? '<button class="btn" data-act="editProject" data-id="' + p.id + '">' + ic('edit') + 'Edit</button>' : '') + '<button class="btn primary" data-act="submitProject" data-id="' + p.id + '">' + ic('check') + 'Submit for approval</button>';
+    if (p.status === 'Deferred' && pEd) actions += '<button class="btn primary" data-act="submitProject" data-id="' + p.id + '">' + ic('check') + 'Resubmit</button>';
+    if (p.status === 'Rejected' && pEd) actions += '<button class="btn" data-act="copyProject" data-id="' + p.id + '">' + ic('plus') + 'Copy as new draft</button>';
     if (p.status === 'Pending approval' && a) actions += '<button class="btn" data-act="openApproval" data-id="' + a.id + '">' + ic('check') + 'Open approval</button>';
     if ((p.status === 'To send to HQ' || p.status === 'HQ query') && isAdmin() && a) actions += '<button class="btn primary" data-act="hqSend" data-id="' + a.id + '">' + ic('mega') + (p.status === 'HQ query' ? 'Reply and send to HQ' : 'Send to HQ') + '</button>';
     if (p.status === 'Sent to HQ' && isAdmin()) actions += a && a.hq ? '<button class="btn primary" data-act="hqRecord" data-id="' + a.id + '">' + ic('mega') + 'Record HQ decision</button>' : '<button class="btn primary" data-act="hqDecision" data-id="' + p.id + '">' + ic('mega') + 'Record HQ decision</button>';
@@ -465,12 +468,13 @@
     if (!allPrj(curUser()) && !px.full) actions = '';
     var h = head(esc(p.name) + ' ' + badge(p.status) + prjHqBadge(p), p.id + ' · ' + esc(prog ? prog.name : '') + ' · ' + esc(ppfOf(p).type), actions, '<a href="#/projects">Projects</a> / ' + p.id);
     var note = '';
-    if (p.status === 'Draft') note = ['info', 'Draft. Submit it for approval when the details are ready.'];
+    if (p.status === 'Draft') note = a && a.status === 'Returned' ? ['warn', '<b>Returned by ' + esc(a.chain[a.step] === 'Program Coordinator' ? 'Programme Coordinator' : a.chain[a.step]) + ':</b> ' + esc(a.remark || '') + ' Use Edit to fix the details, then submit it again.'] : ['info', 'Draft. Submit it for approval when the details are ready.'];
+    if (p.status === 'Deferred') note = ['warn', '<b>Deferred' + (a && a.remark ? ':</b> ' + esc(a.remark) : '.</b>') + ' Resubmit it when it is ready to be looked at again; approval starts from the first step.'];
+    if (p.status === 'Rejected') note = ['warn', '<b>Rejected' + (a && a.remark ? ':</b> ' + esc(a.remark) : '.</b>') + ' This project is closed. Copy as new draft starts a new project with the same details.'];
     if (p.status === 'Pending approval' && a) note = ['warn', 'Waiting for <b>' + esc(curStep(a)) + '</b> (' + (a.step + 1) + ' of ' + a.chain.length + '). After Management approves, Management sends it to HQ.'];
     if (p.status === 'To send to HQ') note = ['violet', 'Approved inside the office. <b>Management</b> now sends it to HQ.'];
     if (p.status === 'HQ query' && a && a.hq) note = ['warn', '<b>HQ asked a question:</b> ' + esc((a.hq.log[a.hq.log.length - 1] || [])[4] || '') + ' Management replies and sends it again.'];
     if (p.status === 'Sent to HQ') note = ['violet', 'Approved inside the office and sent to HQ' + (p.hqReg ? ' under <b>' + esc(p.hqReg) + '</b>' : '') + '. Waiting for the HQ decision.'];
-    if ((p.status === 'Deferred' || p.status === 'Rejected') && a && a.remark) note = ['warn', '<b>' + esc(p.status) + ':</b> ' + esc(a.remark)];
     if (note) h += '<div class="notice ' + (note[0] === 'warn' ? 'warn' : '') + '" style="margin-bottom:14px">' + ic(note[0] === 'violet' ? 'mega' : 'clock') + '<span>' + note[1] + '</span></div>';
     h += t.html; var h0 = h.length;
     var b = pct(p.spent, p.budget);
@@ -515,8 +519,8 @@
       h += '<div class="grid g3" style="margin-bottom:16px">' + kpi('users', 'ok', 'Households reached', p.beneficiaries.toLocaleString('en-IN'), 'target ' + p.target.toLocaleString('en-IN'), '#/project/' + id) + kpi('box', '', 'Distributions', d.length, d.filter(function (x) { return x.status === 'Completed'; }).length + ' completed', '#/project/' + id) + kpi('map', 'warn', 'Camps', p.camps.length, p.camps.join(', '), '#/project/' + id) + '</div>';
       h += '<div class="card"><div class="card-h"><h3>Distributions</h3><div class="spacer"></div><button class="btn sm primary" data-act="newDistribution" data-id="' + id + '">' + ic('plus') + 'Plan distribution</button></div>' + distTable(d) + '</div>';
     } else if (t.cur === 'docs') {
-      var docs = S.documents.filter(function (x) { return x.project === id; });
-      h += '<div class="card card-b">' + (docs.length ? docs.map(function (x) { return '<div class="file">' + ic('file') + '<b>' + esc(x.name) + '</b><span class="muted small">' + x.version + ' · ' + esc(x.type) + (x.task ? ' · from task ' + x.task + ', uploaded by ' + esc(x.owner) + ' on ' + date(x.at) : '') + '</span><div class="spacer"></div>' + expBadge(x.expiry) + '</div>'; }).join('') : '<div class="empty">No documents yet.</div>') + '<button class="btn" data-act="toast" data-msg="Upload dialog would open here (demo)">' + ic('plus') + 'Upload document</button></div>';
+      var docs = S.documents.filter(function (x) { return x.project === id && !x.archived; }), arch = S.documents.filter(function (x) { return x.project === id && x.archived; });
+      h += '<div class="card card-b">' + (docs.length ? docs.map(function (x) { return '<div class="file" style="align-items:flex-start">' + ic('file') + '<div style="flex:1;min-width:0"><b>' + esc(x.name) + '</b> ' + docMeta(x) + '</div>' + expBadge(x.expiry) + docBtns(x) + '</div>'; }).join('') : '<div class="empty">No documents yet.</div>') + (docUpOK(id) ? '<button class="btn" data-act="docUp" data-p="' + id + '">' + ic('plus') + 'Upload document</button>' : '') + '</div>' + (arch.length ? '<div class="card card-b" style="margin-top:14px"><div class="section-t" style="margin-top:0">Archived (' + arch.length + ')</div>' + arch.map(function (x) { return '<div class="file" style="align-items:flex-start;opacity:.85">' + ic('file') + '<div style="flex:1;min-width:0"><b>' + esc(x.name) + '</b> ' + docMeta(x) + docArchNote(x) + '</div>' + docBtns(x) + '</div>'; }).join('') + '</div>' : '');
     } else if (t.cur === 'ppf') {
       h += ppfTab(p);
     } else {
@@ -729,17 +733,20 @@
   };
 
   PAGES.documents = function () {
-    var h = head('Document Library', 'Version control, expiry reminders, access control and archive.', '<button class="btn primary" data-act="toast" data-msg="Upload dialog would open here (demo)">' + ic('plus') + 'Upload</button>');
-    var exp = S.documents.filter(function (d) { return d.expiry !== '-' && daysTo(d.expiry) <= 30; });
+    var act = S.documents.filter(function (d) { return !d.archived; }), arc = S.documents.filter(function (d) { return d.archived; });
+    var lt = tabs('doclib', [['act', 'Files', act.length], ['arc', 'Archived', arc.length]], 'act');
+    var h = head('Document Library', 'Every file of the office and the projects: versions, expiry reminders, who can see it, and the archive of removed files.', access('documents') === 'edit' ? '<button class="btn primary" data-act="docUp">' + ic('plus') + 'Upload</button>' : '');
+    var exp = act.filter(function (d) { return d.expiry !== '-' && daysTo(d.expiry) <= 30; });
     if (exp.length) h += '<div class="notice warn" style="margin-bottom:14px">' + ic('alert') + '<span><b>' + exp.length + ' documents expire within 30 days:</b> ' + exp.map(function (d) { return esc(d.name); }).join(', ') + '.</span></div>';
-    h += '<div class="card">' + table([
-      { t: 'Document', v: function (d) { return '<div class="row">' + ic('file') + '<div><b>' + esc(d.name) + '</b><div class="small muted">' + d.id + ' · ' + d.version + '</div></div></div>'; } },
+    h += lt.html + '<div class="card">' + table([
+      { t: 'Document', v: function (d) { var old = docVers(d).slice(0, -1); return '<div class="row">' + ic('file') + '<div><b>' + esc(d.name) + '</b><div class="small muted">' + d.id + ' · ' + d.version + (old.length ? ' (earlier ' + old.map(function (x) { return x.v; }).join(', ') + ')' : '') + '</div>' + (d.archived ? docArchNote(d) : '') + '</div></div>'; } },
       { t: 'Type', v: function (d) { return '<span class="tag">' + esc(d.type) + '</span>'; } },
       { t: 'Project', v: function (d) { return d.project === '-' ? '-' : esc(pname(d.project)); } },
       { t: 'Owner', v: function (d) { return esc(d.owner); } },
       { t: 'Access', v: function (d) { return esc(d.access); } },
-      { t: 'Expiry', v: function (d) { return expBadge(d.expiry); } }
-    ], S.documents) + '</div>';
+      { t: 'Expiry', v: function (d) { return expBadge(d.expiry); } },
+      { t: '', cls: 'right', v: function (d) { return '<div class="row" style="justify-content:flex-end;gap:6px;flex-wrap:nowrap">' + docBtns(d) + '</div>'; } }
+    ], lt.cur === 'arc' ? arc : act, { empty: lt.cur === 'arc' ? 'No removed files.' : 'No files yet.' }) + '</div>';
     return h;
   };
 
@@ -1075,7 +1082,15 @@
     chainDel: function (el) { S.chains[ui.filter.chain || 0].steps.splice(+el.dataset.i, 1); audit('Changed approval chain', S.chains[ui.filter.chain || 0].name); save(); render(); toast('Step removed'); },
     chainAdd: function () { var v = document.getElementById('chainAdd').value; S.chains[ui.filter.chain || 0].steps.push(v); audit('Changed approval chain', S.chains[ui.filter.chain || 0].name); save(); render(); toast(v + ' added to the chain'); },
 
-    newProject: function () { location.hash = '#/project/new'; },
+    newProject: function () { ui.editPrj = null; location.hash = '#/project/new'; render(); },
+    editProject: function (el) { ui.editPrj = el.dataset.id; location.hash = '#/project/new'; render(); },
+    copyProject: function (el) {
+      var o = project(el.dataset.id), id = nextId('PRJ-' + today().slice(0, 4) + '-', S.projects, 'id', 3);
+      var n = { id: id, name: o.name, program: o.program, camps: o.camps.slice(), budget: o.budget, spent: 0, status: 'Draft', progress: 0, start: o.start, end: o.end, manager: o.manager, beneficiaries: 0, target: o.target, risk: o.risk || 'Low', ppf: JSON.parse(JSON.stringify(ppfOf(o))), history: [], team: [{ n: o.manager, r: 'Project manager', by: me().name, at: today() }] };
+      delete n.ppf.missing; n.ppf.docs = {};
+      hist(n, 'New draft copied from ' + o.id + ' (rejected)'); hist(o, 'Copied to a new draft ' + id);
+      S.projects.unshift(n); audit('Copied project', o.id + ' → ' + id); save(); location.hash = '#/project/' + id; render(); toast(id + ' created as a draft. Edit the details, then submit it.');
+    },
     newPR: function () {
       form('New purchase request', 'Program Coordinator, Finance and Management. Above ৳10,00,000 Management then sends it to HQ.',
         fieldH('Items', '<input class="input" name="item" required placeholder="e.g. Hygiene kits x 1,000">', true) +
@@ -1338,7 +1353,7 @@
         '<div class="card">' + table([{ t: '', v: function (r) { return '<b>' + r[0] + '</b>'; } }, { t: 'Local (BDT)', cls: 'right num', v: function (r) { return money(Math.round(r[1] * x.rate)); } }, { t: 'Project (' + x.currency + ')', cls: 'right num', v: function (r) { return usd(r[1], x.currency); } }], [['Direct project costs', tot.Direct], ['Logistic costs', tot.Logistic], ['Administration costs', tot.Admin], ['Total costs', tot.total]]) + '</div></div>';
       var adm = pct(tot.Admin, tot.total); if (adm > 10) h += '<div class="notice warn" style="margin-top:14px">' + ic('alert') + '<span>Administration costs are ' + adm + '% of the total. Check the TDF limit before approval.</span></div>';
     } else if (t.cur === 's4') {
-      h += '<div class="grid g2">' + box('Documents with the project', ticks(PPF_DOCS, x.docs) + '<div class="section-t">Organisation documents (optional)</div>' + ticks(PPF_FIRST, x.docs)) +
+      h += '<div class="grid g2">' + box('Documents with the project', ppfDocTicks(p, PPF_DOCS) + '<div class="section-t">Organisation documents (optional)</div>' + ppfDocTicks(p, PPF_FIRST)) +
         box('Feedback after completion', coSummary(p)) + '</div>';
     } else {
       var hqs = p.hq ? p.hq.status : '';
@@ -1355,28 +1370,123 @@
     function area(name, label, ph) { return fieldH(label + ' *', '<textarea class="input" name="' + name + '" rows="3" required placeholder="' + esc(ph || '') + '"></textarea>', true); }
     function sec(n, title, sub, body) { return '<div class="card ppf-sec"><div class="card-h"><span class="secn">' + n + '</span><div><h3>' + title + '</h3>' + (sub ? '<div class="small muted">' + sub + '</div>' : '') + '</div></div><div class="card-b">' + body + '</div></div>'; }
     function checks(list, name) { return list.map(function (d) { return '<label class="row chkline"><input type="checkbox" class="chk" name="' + name + '" value="' + esc(d[0]) + '"> ' + esc(d[1]) + '</label>'; }).join(''); }
-    var h = head('New project', 'The details you enter here become the project\'s PPF. Fields marked * are needed to submit for approval; a draft can be saved at any time.', '<a class="btn" href="#/projects">Cancel</a>', '<a href="#/projects">Projects</a> / New');
+    var E = ui.editPrj && project(ui.editPrj), EX = E ? ppfOf(E) : null, back = E ? '#/project/' + E.id : '#/projects';
+    var h = E ? head('Edit project', E.id + ' · ' + esc(E.name) + '. Change what needs fixing, then save it as a draft or submit it for approval again.', '<a class="btn" href="' + back + '">Cancel</a>', '<a href="#/projects">Projects</a> / <a href="' + back + '">' + E.id + '</a> / Edit')
+      : head('New project', 'The details you enter here become the project\'s PPF. Fields marked * are needed to submit for approval; a draft can be saved at any time.', '<a class="btn" href="#/projects">Cancel</a>', '<a href="#/projects">Projects</a> / New');
     h += '<form id="ppfForm" class="ppf">';
     h += sec('1', 'Project', '', '<div class="form-grid">' + txt('name', 'Project name', 'e.g. Winter Support for Host Community Elders', true, true) +
       fieldH('Program *', '<select class="select" name="program">' + opts(S.programs.map(function (g) { return [g.id, g.name]; })) + '</select>') + fieldH('Project type *', '<select class="select" name="type">' + opts(PPF_TYPES) + '</select>') +
-      txt('camps', 'Camps', 'Camp 4, Camp 15', false, true) + fieldH('Project manager *', picker('manager', staffItems(), { value: me().name, req: true, what: 'the project manager', ph: 'Search staff' })) +
+      txt('camps', 'Camps', 'Camp 4, Camp 15', false, true) + fieldH('Project manager *', picker('manager', staffItems(), { value: E ? E.manager : me().name, req: true, what: 'the project manager', ph: 'Search staff' })) +
       fieldH('Region *', '<select class="select" name="region">' + opts(['Cox\'s Bazar', 'Chattogram', 'Dhaka', 'Sylhet', 'Rajshahi', 'Khulna', 'Barishal', 'Rangpur', 'Mymensingh']) + '</select>') + '</div>');
     h += sec('2', 'Proposed project', '', '<div class="form-grid">' + area('need', 'What is the situation and need for the project?', 'Describe the situation affecting people in the area') + area('pressing', 'What are the greatest / most pressing needs?') + area('aid', 'What aid / services will be provided?', 'Details of the aid or service') + area('improve', 'How will the situation improve in the targeted areas?') + '</div>');
     h += sec('', 'Beneficiaries', 'Orphans, disabled, refugees, IDPs, asylum seekers, local community and students are the priority groups. In an emergency the immediate needs of the local population come first.',
       '<div class="row wrap" style="gap:6px 16px;margin-bottom:14px">' + BEN_CATS.map(function (c) { return '<label class="row chkline"><input type="checkbox" class="chk" name="cat" value="' + esc(c) + '"> ' + c + '</label>'; }).join('') + '</div><div class="grid g2"><div>' +
       itemRows(BEN_TYPES.length, [{ t: 'Beneficiary type', f: function (i) { return '<b>' + BEN_TYPES[i] + '</b>'; } }, { t: 'Distribution (%)', w: '120px', f: function (i) { return '<input class="input sm" type="number" min="0" max="100" name="bp' + i + '">'; } }, { t: 'Quantity', w: '120px', f: function (i) { return '<input class="input sm" type="number" min="0" name="bq' + i + '" data-sum="ben">'; } }]) +
       '</div><div class="form-grid" style="align-content:start">' + fieldH('Total beneficiaries (target)', '<input class="input" id="benTotal" readonly value="0">', true) + fieldH('Total no. of families *', '<input class="input" type="number" min="0" name="families" required>') + fieldH('Total male *', '<input class="input" type="number" min="0" name="male" required>') + fieldH('Total female *', '<input class="input" type="number" min="0" name="female" required>') + fieldH('Total children *', '<input class="input" type="number" min="0" name="children" required>') + '</div></div>');
-    h += sec('', 'Project area with GPS location', 'Up to 12 villages / towns. A map is drawn from the GPS points.', '<div id="tLoc">' + itemRows(3, [{ t: 'Name of village / town', f: function () { return '<input class="input sm" name="lv">'; } }, { t: 'GPS location', w: '170px', f: function () { return '<input class="input sm" name="lg" placeholder="21.21, 92.14">'; } }, { t: 'Implementation date', w: '150px', f: function () { return '<input class="input sm" type="date" name="ld">'; } }, { t: 'No. of beneficiaries', w: '130px', f: function () { return '<input class="input sm" type="number" min="0" name="ln">'; } }]) + '</div><button type="button" class="btn sm" data-act="ppfAddRow" data-t="tLoc" data-max="12">' + ic('plus') + 'Add location</button>');
-    h += sec('', 'Implementation plan *', 'How the project will be delivered from start to finish.', '<div id="tPlan">' + itemRows(3, [{ t: 'Stages / actions / outcome', f: function () { return '<input class="input sm" name="ps">'; } }, { t: 'Start date', w: '150px', f: function () { return '<input class="input sm" type="date" name="pf">'; } }, { t: 'End date', w: '150px', f: function () { return '<input class="input sm" type="date" name="pt">'; } }, { t: 'Explanation', f: function () { return '<input class="input sm" name="pe">'; } }]) + '</div><button type="button" class="btn sm" data-act="ppfAddRow" data-t="tPlan" data-max="10">' + ic('plus') + 'Add stage</button>' +
+    h += sec('', 'Project area with GPS location', 'Up to 12 villages / towns. A map is drawn from the GPS points.', '<div id="tLoc">' + itemRows(Math.max(3, EX ? EX.locations.length : 0), [{ t: 'Name of village / town', f: function () { return '<input class="input sm" name="lv">'; } }, { t: 'GPS location', w: '170px', f: function () { return '<input class="input sm" name="lg" placeholder="21.21, 92.14">'; } }, { t: 'Implementation date', w: '150px', f: function () { return '<input class="input sm" type="date" name="ld">'; } }, { t: 'No. of beneficiaries', w: '130px', f: function () { return '<input class="input sm" type="number" min="0" name="ln">'; } }]) + '</div><button type="button" class="btn sm" data-act="ppfAddRow" data-t="tLoc" data-max="12">' + ic('plus') + 'Add location</button>');
+    h += sec('', 'Implementation plan *', 'How the project will be delivered from start to finish.', '<div id="tPlan">' + itemRows(Math.max(3, EX ? EX.plan.length : 0), [{ t: 'Stages / actions / outcome', f: function () { return '<input class="input sm" name="ps">'; } }, { t: 'Start date', w: '150px', f: function () { return '<input class="input sm" type="date" name="pf">'; } }, { t: 'End date', w: '150px', f: function () { return '<input class="input sm" type="date" name="pt">'; } }, { t: 'Explanation', f: function () { return '<input class="input sm" name="pe">'; } }]) + '</div><button type="button" class="btn sm" data-act="ppfAddRow" data-t="tPlan" data-max="10">' + ic('plus') + 'Add stage</button>' +
       '<div class="form-grid" style="margin-top:16px;grid-template-columns:repeat(4,1fr)">' + fieldH('Project start date *', '<input class="input" type="date" name="start" required value="2027-01-01">') + fieldH('Project end date (deadline) *', '<input class="input" type="date" name="end" required value="2027-03-31">') + fieldH('Project duration', '<input class="input" id="ppfDur" readonly>') + fieldH('Feedback report due', '<input class="input" id="ppfFb" readonly title="2 weeks after the project is delivered">') + '</div>');
-    h += sec('3', 'Project budget *', 'Full budget details. Totals and currency conversion are calculated automatically. The project budget is the total in BDT.', '<div id="tBud">' + itemRows(4, [{ t: 'Item', f: function () { return '<input class="input sm" name="bi">'; } }, { t: 'Cost type', w: '130px', f: function () { return '<select class="select sm" name="bc">' + opts(['Direct', 'Logistic', 'Admin']) + '</select>'; } }, { t: 'Unit cost', w: '120px', f: function () { return '<input class="input sm" type="number" min="0" step="0.01" name="bu">'; } }, { t: 'Quantity', w: '110px', f: function () { return '<input class="input sm" type="number" min="0" name="bqq">'; } }, { t: 'Total cost', w: '130px', f: function () { return '<span class="num btot">0.00</span>'; } }]) + '</div><button type="button" class="btn sm" data-act="ppfAddRow" data-t="tBud" data-max="15">' + ic('plus') + 'Add item</button>' +
+    h += sec('3', 'Project budget *', 'Full budget details. Totals and currency conversion are calculated automatically. The project budget is the total in BDT.', '<div id="tBud">' + itemRows(Math.max(4, EX ? EX.budget.length : 0), [{ t: 'Item', f: function () { return '<input class="input sm" name="bi">'; } }, { t: 'Cost type', w: '130px', f: function () { return '<select class="select sm" name="bc">' + opts(['Direct', 'Logistic', 'Admin']) + '</select>'; } }, { t: 'Unit cost', w: '120px', f: function () { return '<input class="input sm" type="number" min="0" step="0.01" name="bu">'; } }, { t: 'Quantity', w: '110px', f: function () { return '<input class="input sm" type="number" min="0" name="bqq">'; } }, { t: 'Total cost', w: '130px', f: function () { return '<span class="num btot">0.00</span>'; } }]) + '</div><button type="button" class="btn sm" data-act="ppfAddRow" data-t="tBud" data-max="15">' + ic('plus') + 'Add item</button>' +
       '<div class="grid g2" style="margin-top:16px"><div class="form-grid">' + fieldH('Project currency', '<select class="select" name="currency">' + opts(['USD', 'EUR', 'GBP']) + '</select>') + fieldH('Local currency', '<input class="input" value="BDT" readonly>') + fieldH('Exchange rate (1 unit = BDT)', '<input class="input" type="number" step="0.01" name="rate" value="122.50">') + fieldH('Rate date', '<input class="input" type="date" name="rdate" value="' + today() + '">') + '</div><div id="ppfSum"></div></div>');
     h += sec('4', 'Documents', 'Tick the documents that come with the project.', '<div class="grid g2"><div>' + checks(PPF_DOCS, 'doc') + '</div><div><div class="section-t" style="margin-top:0">Organisation documents (optional)</div>' + checks(PPF_FIRST, 'doc') + '</div></div>');
     h += sec('5', 'Prepared by', '', '<div class="form-grid" style="grid-template-columns:repeat(3,1fr)">' + txt('s1n', 'Name', '', false, true, me().name) + txt('s1p', 'Position', '', false, true, me().title.split(',')[0]) + fieldH('Date *', '<input class="input" type="date" name="s1d" required value="' + today() + '">') + '</div><label class="row chkline" style="margin-top:14px"><input type="checkbox" class="chk" name="agree" required> I confirm the information above is correct *</label>');
-    h += '<div class="row" style="justify-content:flex-end;gap:8px;margin:18px 0 30px"><a class="btn" href="#/projects">Cancel</a><button class="btn" type="submit" name="mode" value="draft" formnovalidate>Save as draft</button><button class="btn primary" type="submit" name="mode" value="submit">' + ic('check') + 'Submit for approval</button></div></form>';
+    h += '<div class="row" style="justify-content:flex-end;gap:8px;margin:18px 0 30px"><a class="btn" href="' + back + '">Cancel</a><button class="btn" type="submit" name="mode" value="draft" formnovalidate>Save as draft</button><button class="btn primary" type="submit" name="mode" value="submit">' + ic('check') + 'Submit for approval</button></div></form>';
     return h;
   }
 
+  // ---------- Files: upload, new version, remove to the archive, delete for good (Admin) ----------
+  var DOC_TYPES = ['CiC letter', 'RRRC letter', 'Government', 'NGOAB permission', 'Contract', 'Agreement', 'Lease', 'Vehicle', 'Quotation', 'Photos', 'Design / BoQ', 'Organisation', 'Report', 'Other'];
+  var DOC_KTYPE = { quotes: 'Quotation', photos: 'Photos', design: 'Design / BoQ', boq: 'Design / BoQ', reg: 'Organisation', accounts: 'Organisation', trustees: 'Organisation', bank: 'Organisation' };
+  function docPrj(d) { return d.project && d.project !== '-' ? project(d.project) : null; }
+  function docUpOK(pid) { return pid && project(pid) ? (pv(pid).lv.docs || 'none') === 'edit' : access('documents') === 'edit'; }
+  function docCan(d) { var p = docPrj(d); return docUpOK(p ? p.id : '') && (isAdmin() || d.owner === me().name || (p && p.manager === me().name)); }
+  function docVers(d) { return d.versions && d.versions.length ? d.versions : [{ v: d.version, file: d.file || '', by: d.owner, at: d.at || '' }]; }
+  function docLog(d, text) { var p = docPrj(d); if (p) hist(p, text); }
+  function ppfDocKey(p, k, on) { if (!p.ppf) p.ppf = ppfOf(p); delete p.ppf.missing; p.ppf.docs = p.ppf.docs || {}; p.ppf.docs[k] = on; }
+  function docMeta(d) {
+    var vs = docVers(d), old = vs.slice(0, -1);
+    return '<span class="muted small">' + esc(d.version) + ' · ' + esc(d.type) + (d.task ? ' · from task ' + d.task : '') + (d.at ? ' · uploaded by ' + esc(d.owner) + ' on ' + date(d.at) : '') + '</span>' +
+      (old.length ? '<div class="small muted">Earlier: ' + old.map(function (x) { return x.v + (x.at ? ' (' + date(x.at) + ')' : ''); }).join(', ') + '</div>' : '');
+  }
+  function docBtns(d) {
+    if (d.archived) return isAdmin() ? '<button class="btn sm ghost" data-act="docDel" data-id="' + d.id + '">' + ic('x') + 'Delete permanently</button>' : '';
+    return docCan(d) ? '<button class="btn sm" data-act="docRep" data-id="' + d.id + '">' + ic('down') + 'Replace</button><button class="btn sm ghost" data-act="docRem" data-id="' + d.id + '">' + ic('x') + 'Remove</button>' : '';
+  }
+  function docArchNote(d) { return '<div class="small" style="color:var(--bad)">Removed by ' + esc(d.archived.by) + ' on ' + date(d.archived.at) + ': ' + esc(d.archived.why) + '</div>'; }
+  function ppfDocTicks(p, list) {
+    var x = ppfOf(p), up = docUpOK(p.id) && p.status !== 'Rejected';
+    return list.map(function (dd) {
+      var on = !!(x.docs || {})[dd[0]], f = S.documents.filter(function (d) { return d.project === p.id && d.ppfKey === dd[0] && !d.archived; })[0];
+      return '<div class="tick ' + (on ? 'on' : '') + '" style="align-items:flex-start">' + (on ? ic('ok') : ic('x')) + '<span style="flex:1">' + dd[1] + (f ? '<div class="small muted">' + esc(f.file || f.name) + ' · ' + f.version + '</div>' : '') + '</span>' +
+        (!f && up ? '<button class="btn sm" data-act="docUp" data-p="' + p.id + '" data-k="' + dd[0] + '" data-n="' + esc(dd[1]) + '">' + ic('plus') + 'Upload</button>' : '') + '</div>';
+    }).join('');
+  }
+  ACT.docUp = function (el) {
+    var pid = el.dataset.p || '', k = el.dataset.k || '', p = pid ? project(pid) : null;
+    form('Upload file', p ? p.id + ' · ' + esc(p.name) + (k ? '. The tick in the PPF is set when the file is saved.' : '') : 'The file is kept in the Document Library.',
+      fieldH('Name', '<input class="input" name="name" required value="' + esc(el.dataset.n || '') + '">', true) +
+      fieldH('Type', '<select class="select" name="type">' + opts(DOC_TYPES, DOC_KTYPE[k] || 'Other') + '</select>') +
+      (p ? '' : fieldH('Project', '<select class="select" name="project"><option value="-">Office (no project)</option>' + VP().map(function (q) { return '<option value="' + q.id + '">' + q.id + ' - ' + esc(q.name) + '</option>'; }).join('') + '</select>')) +
+      fieldH('Valid until (if it expires)', '<input class="input" type="date" name="expiry">') +
+      fieldH('Who can see it', '<select class="select" name="access">' + opts(['Project team', 'Management', 'Finance', 'Procurement', 'Logistics', 'Everyone']) + '</select>') +
+      fieldH('File', '<input class="input" type="file" name="file" required>', true), 'Upload',
+      function (v) {
+        if (!v.file) { toast('Choose a file to upload'); return; }
+        var id = nextId('DOC-', S.documents, 'id', 3), pr = p ? p.id : (v.project || '-'), d = { id: id, name: v.name.trim() || v.file, file: v.file, type: v.type, project: pr, version: 'v1', versions: [{ v: 'v1', file: v.file, by: me().name, at: today() }], owner: me().name, at: today(), expiry: v.expiry || '-', access: v.access };
+        if (k) { d.ppfKey = k; ppfDocKey(p, k, true); }
+        S.documents.unshift(d); docLog(d, 'File "' + d.name + '" uploaded' + (k ? ' for the PPF' : '')); audit('Uploaded file', id + ' ' + d.name); save(); render(); toast(d.name + ' uploaded' + (k ? ', ticked in the PPF' : ''));
+      });
+  };
+  ACT.docRep = function (el) {
+    var d = byId(S.documents, el.dataset.id), vs = docVers(d), nv = 'v' + (vs.length + 1); closeOverlay();
+    form('Replace file', esc(d.name) + ' · now ' + d.version + '. The new file becomes ' + nv + '; the old one stays in the version history.',
+      fieldH('New file', '<input class="input" type="file" name="file" required>', true) + fieldH('What changed', '<input class="input" name="note" placeholder="e.g. Signed copy">', true), 'Save as ' + nv,
+      function (v) {
+        if (!v.file) { toast('Choose the new file'); return; }
+        d.versions = vs.concat([{ v: nv, file: v.file, by: me().name, at: today(), note: v.note }]); d.version = nv; d.file = v.file; d.at = today();
+        docLog(d, 'File "' + d.name + '" replaced with ' + nv + (v.note ? ': ' + v.note : '')); audit('Replaced file', d.id + ' ' + nv); save(); render(); toast(d.name + ' is now ' + nv);
+      });
+  };
+  ACT.docRem = function (el) {
+    var d = byId(S.documents, el.dataset.id);
+    form('Remove file', esc(d.name) + '. It moves to the archive with all its versions; only Admin can delete it for good.' + (d.ppfKey ? ' The PPF tick for it goes back to a cross.' : ''),
+      fieldH('Why is it removed?', '<textarea class="input" name="why" rows="3" required placeholder="e.g. Wrong file uploaded"></textarea>', true), 'Move to archive',
+      function (v) {
+        if (!(v.why || '').trim()) { toast('Write why the file is removed'); return; }
+        d.archived = { by: me().name, at: today(), why: v.why.trim() };
+        var p = docPrj(d); if (d.ppfKey && p && !S.documents.some(function (x) { return x !== d && x.project === p.id && x.ppfKey === d.ppfKey && !x.archived; })) ppfDocKey(p, d.ppfKey, false);
+        docLog(d, 'File "' + d.name + '" moved to the archive: ' + d.archived.why); audit('Removed file to archive', d.id + ' ' + d.name); save(); render(); toast(d.name + ' moved to the archive');
+      });
+  };
+  ACT.docDel = function (el) {
+    var d = byId(S.documents, el.dataset.id), n = docVers(d).length;
+    if (!isAdmin()) return;
+    form('Delete permanently', esc(d.name) + ' and its ' + n + ' version' + (n > 1 ? 's' : '') + ' are deleted for good. A line with the name, your name, the date and the reason stays in the project history and the Audit Log.',
+      fieldH('Why is it deleted?', '<textarea class="input" name="why" rows="3" required placeholder="e.g. Contains personal data uploaded by mistake"></textarea>', true) +
+      '<label class="row chkline full"><input type="checkbox" class="chk" name="sure" required> I understand this cannot be undone.</label>', 'Delete permanently',
+      function (v) {
+        if (!(v.why || '').trim() || v.sure !== 'on') { toast('Write the reason and tick the box to delete'); return; }
+        S.documents.splice(S.documents.indexOf(d), 1);
+        docLog(d, 'File "' + d.name + '" (' + n + ' version' + (n > 1 ? 's' : '') + ') deleted permanently: ' + v.why.trim()); audit('Deleted file permanently', d.id + ' ' + d.name + ': ' + v.why.trim()); save(); render(); toast(d.name + ' deleted permanently');
+      });
+  };
+
+  // Edit: put a project's saved details back into the form
+  function ppfFill(p) {
+    var f = document.getElementById('ppfForm'), x = ppfOf(p); if (!f) return;
+    function set(n, v) { var el = f.querySelector('[name="' + n + '"]'); if (el && v != null) el.value = v; }
+    function rows(id, list, map) { var trs = f.querySelectorAll('#' + id + ' tbody tr'); list.forEach(function (r, i) { var tr = trs[i]; if (!tr) return; Object.keys(map).forEach(function (n) { var el = tr.querySelector('[name="' + n + '"]'); if (el && r[map[n]] != null) el.value = r[map[n]]; }); }); }
+    set('name', p.name); set('program', p.program); set('type', x.type); set('camps', p.camps.join(', ')); set('region', x.region);
+    ['need', 'pressing', 'aid', 'improve', 'families', 'male', 'female', 'children', 'currency', 'rate'].forEach(function (n) { set(n, x[n]); });
+    f.querySelectorAll('[name="cat"]').forEach(function (c) { c.checked = x.cats.indexOf(c.value) > -1; });
+    (x.bens || []).forEach(function (b) { var i = BEN_TYPES.indexOf(b.t); if (i > -1) { set('bp' + i, b.pct); set('bq' + i, b.q); } });
+    rows('tLoc', x.locations, { lv: 'v', lg: 'gps', ld: 'date', ln: 'n' });
+    rows('tPlan', x.plan, { ps: 's', pf: 'from', pt: 'to', pe: 'e' });
+    rows('tBud', x.budget, { bi: 'i', bc: 'c', bu: 'u', bqq: 'q' });
+    set('start', p.start); set('end', p.end);
+    f.querySelectorAll('[name="doc"]').forEach(function (c) { c.checked = !!(x.docs || {})[c.value]; });
+    if (x.prepared) { set('s1n', x.prepared.n); set('s1p', x.prepared.p); set('s1d', x.prepared.d); }
+  }
   function ppfCalc() {
     var f = document.getElementById('ppfForm'); if (!f) return;
     var b = 0; f.querySelectorAll('[data-sum="ben"]').forEach(function (i) { b += +i.value || 0; }); var bt = document.getElementById('benTotal'); if (bt) bt.value = b.toLocaleString('en-IN');
@@ -1404,7 +1514,18 @@
       bens: BEN_TYPES.map(function (t, i) { return { t: t, pct: +v['bp' + i] || 0, q: +v['bq' + i] || 0 }; }).filter(function (b) { return b.q; }), families: +v.families || 0, male: +v.male || 0, female: +v.female || 0, children: +v.children || 0,
       locations: rows('tLoc', function (g) { return g('lv') ? { v: g('lv'), gps: g('lg'), date: g('ld'), n: +g('ln') || 0 } : null; }), plan: plan, currency: v.currency, rate: +v.rate || 1, budget: budget, docs: docs,
       prepared: { n: v.s1n, p: v.s1p, d: v.s1d } };
-    var tot = ppfTotals(x), id = nextId('PRJ-' + today().slice(0, 4) + '-', S.projects, 'id', 3);
+    var tot = ppfTotals(x), E = ui.editPrj && project(ui.editPrj);
+    if (E) {
+      var c0 = (v.camps || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean), was = E.ppf || {};
+      Object.keys(was.docs || {}).forEach(function (k) { if (was.docs[k] && S.documents.some(function (d) { return d.project === E.id && d.ppfKey === k && !d.archived; })) x.docs[k] = true; });
+      E.name = v.name.trim(); E.program = v.program; E.camps = c0.length ? c0 : E.camps; E.budget = Math.round(tot.local); E.start = v.start; E.end = v.end; E.target = ppfBen(x); E.ppf = x;
+      if (E.manager !== v.manager) { E.manager = v.manager; hist(E, v.manager + ' assigned as project manager'); }
+      hist(E, 'Details edited'); audit('Edited project', E.id); ui.editPrj = null;
+      if (!draft) submitProjectObj(E);
+      save(); location.hash = '#/project/' + E.id; render();
+      toast(draft ? E.id + ' saved' : E.id + ' submitted again, waiting for ' + curStep(prjApproval(E))); return;
+    }
+    var id = nextId('PRJ-' + today().slice(0, 4) + '-', S.projects, 'id', 3);
     var camps = (v.camps || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
     var p = { id: id, name: v.name.trim(), program: v.program, camps: camps.length ? camps : x.locations.map(function (l) { return l.v; }).slice(0, 3), budget: Math.round(tot.local), spent: 0, status: 'Draft', progress: 0, start: v.start, end: v.end, manager: v.manager, beneficiaries: 0, target: ppfBen(x), risk: 'Low', ppf: x, history: [], team: [{ n: v.manager, r: 'Project manager', by: me().name, at: today() }] };
     hist(p, 'Project created'); hist(p, v.manager + ' assigned as project manager');
