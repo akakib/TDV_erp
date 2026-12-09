@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v34', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v35', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -135,12 +135,74 @@
   function ownLevel(u, id) { if (u.base === 'Admin') return 'edit'; return u.custom && u.custom[id] !== undefined ? u.custom[id] : tmplLevel(u.base, id); }
   function accessOf(u, id) {
     id = pageKey(id); if (!NAV.some(function (n) { return n.id === id; })) return 'edit';
+    if (id === 'projects' && !allPrj(u)) { var ps = S.projects.map(function (p) { return prjLv(u, p.id); }); return ps.some(function (x) { return x.edit; }) ? 'edit' : ps.some(function (x) { return x.any; }) ? 'view' : 'none'; }
     var b = ownLevel(u, id); if (u.base === 'Admin') return b;
     (u.temp || []).forEach(function (t) { if (t.m === id && tempActive(t) && LV.indexOf(t.level) > LV.indexOf(b)) b = t.level; });
     return b;
   }
   function access(id) { return accessOf(curUser(), id); }
   function canSee(id) { return access(id) !== 'none'; }
+  // ---------- Project access: per project and per tab ----------
+  // Admin, Moderator and Finance Manager see every project (at their Projects level). Staff see only:
+  // projects they manage (Edit) or are in the team of (View), projects or tabs given to them (u.pacc, may end on a date),
+  // and a project whose request waits at their approval step (View, until they decide). Budget is never automatic for Staff.
+  var PTABS = [['overview', 'Overview'], ['remarks', 'Remarks'], ['activities', 'Activities'], ['dist', 'Beneficiaries & distribution'], ['docs', 'Documents'], ['ppf', 'Project Proposal (PPF)'], ['history', 'Approvals & HQ'], ['closeout', 'Close-out'], ['budget', 'Budget']];
+  function ptabName(k) { var t = PTABS.filter(function (x) { return x[0] === k; })[0]; return t ? t[1] : k; }
+  function allPrj(u) { return u.base !== 'Staff'; }
+  function pgActive(g) { return !g.until || g.until >= today(); }
+  function prjLv(u, pid) {
+    var p = project(pid), lv = {}, why = [];
+    function set(k, l) { if (LV.indexOf(l) > LV.indexOf(lv[k] || 'none')) lv[k] = l; }
+    function all(l, noBudget) { PTABS.forEach(function (t) { if (!(noBudget && t[0] === 'budget')) set(t[0], l); }); }
+    if (p) {
+      if (allPrj(u)) { all(ownLevel(u, 'projects') === 'none' && u.base !== 'Admin' ? 'none' : u.base === 'Admin' ? 'edit' : ownLevel(u, 'projects')); why.push('Role: ' + roleLabel(u)); }
+      else {
+        if (p.manager === u.name) { all('edit', true); why.push('Project manager'); }
+        else if (teamOf(p).some(function (m) { return m.n === u.name; })) { all('view', true); why.push('Project team'); }
+        (u.pacc || []).forEach(function (g) { if (g.p === pid && pgActive(g)) { Object.keys(g.tabs).forEach(function (k) { set(k, g.tabs[k]); }); why.push('Given by ' + g.by + (g.until ? ' until ' + date(g.until) : '')); } });
+        if (S.approvals.some(function (x) { return x.project === pid && x.status === 'Pending' && stepPerson(x) === u.name; })) { all('view', true); why.push('Request waiting for their approval'); }
+      }
+    }
+    var ks = PTABS.map(function (t) { return t[0]; });
+    return { lv: lv, why: why, any: ks.some(function (k) { return lv[k] && lv[k] !== 'none'; }), edit: ks.some(function (k) { return lv[k] === 'edit'; }), full: ks.every(function (k) { return k === 'budget' || lv[k] === 'edit'; }) };
+  }
+  function pv(pid) { return prjLv(curUser(), pid); }
+  function pOK(pid, tab) { if (!pid || !project(pid)) return true; var x = pv(pid); return tab ? (x.lv[tab] || 'none') !== 'none' : x.any; }
+  function VP() { return S.projects.filter(function (p) { return pOK(p.id); }); }
+  // Which tabs the logged-in person may give: Admin all, Moderator all but Budget, Finance Manager only Budget
+  function grantTabs() { var b = curUser().base; return PTABS.filter(function (t) { return b === 'Admin' || (b === 'Moderator' && t[0] !== 'budget') || (b === 'Finance Manager' && t[0] === 'budget'); }).map(function (t) { return t[0]; }); }
+  function canGrantPrj() { return grantTabs().length > 0 && ['Admin', 'Moderator', 'Finance Manager'].indexOf(curUser().base) > -1; }
+  function staffUsers() { return S.sysUsers.filter(function (u) { return u.base === 'Staff' && u.status !== 'Disabled'; }); }
+  function lvSummary(x) {
+    var ks = PTABS.map(function (t) { return t[0]; }), on = ks.filter(function (k) { return x.lv[k] && x.lv[k] !== 'none'; });
+    if (!on.length) return '<span class="muted small">No access</span>';
+    if (ks.filter(function (k) { return k !== 'budget'; }).every(function (k) { return x.lv[k] === 'edit'; })) return lvTag('edit') + ' <span class="small muted">whole project' + (x.lv.budget && x.lv.budget !== 'none' ? '' : ', no Budget') + '</span>';
+    if (ks.filter(function (k) { return k !== 'budget'; }).every(function (k) { return x.lv[k] && x.lv[k] !== 'none'; })) return lvTag(on.some(function (k) { return x.lv[k] === 'edit'; }) ? 'edit' : 'view') + ' <span class="small muted">whole project' + (x.lv.budget && x.lv.budget !== 'none' ? '' : ', no Budget') + '</span>';
+    return on.map(function (k) { return '<span class="tag">' + esc(ptabName(k)) + ' · ' + LVN[x.lv[k]] + '</span>'; }).join(' ');
+  }
+  function grantsOn(pid) { var out = []; S.sysUsers.forEach(function (u) { (u.pacc || []).forEach(function (g, i) { if (g.p === pid) out.push({ u: u, g: g, i: i }); }); }); return out; }
+  function paccCard(p) {
+    if (!canGrantPrj()) return '';
+    var rows = staffUsers().map(function (u) { return { u: u, x: prjLv(u, p.id) }; }).filter(function (r) { return r.x.any; });
+    return '<div class="card" style="margin-top:16px"><div class="card-h"><div><h3>Who else can open this project</h3><div class="small muted">Admin, Moderator and Finance Manager see every project. Staff see only what is listed here.</div></div><div class="spacer"></div><button class="btn sm" data-act="paccNew" data-p="' + p.id + '">' + ic('key') + 'Give access</button></div>' +
+      table([
+        { t: 'Person', v: function (r) { return '<div class="row"><span class="avatar sm">' + initials(r.u.name) + '</span><div><b>' + esc(r.u.name) + '</b><div class="small muted">' + esc(staffTitle(r.u.name) || r.u.email) + '</div></div></div>'; } },
+        { t: 'Can open', v: function (r) { return lvSummary(r.x); } },
+        { t: 'Why', v: function (r) { return '<span class="small">' + esc(r.x.why.join(' · ')) + '</span>'; } },
+        { t: '', cls: 'right', v: function (r) { return (r.u.pacc || []).map(function (g, i) { return g.p === p.id ? '<button class="btn sm ghost" data-act="paccDel" data-u="' + r.u.id + '" data-i="' + i + '">' + ic('x') + 'Remove given access</button>' : ''; }).join(''); } }
+      ], rows, { empty: 'No staff member can open this project yet.' }) + '</div>';
+  }
+  function userPaccCard(u) {
+    if (allPrj(u)) return '<div class="card" style="margin-top:16px"><div class="card-h"><h3>Project access</h3></div><div class="card-b"><p style="margin:0">' + (u.base === 'Admin' ? 'Admin opens and changes every project.' : roleLabel(u) + ' sees every project, at the Projects level in the table below.') + '</p></div></div>';
+    var rows = S.projects.map(function (p) { return { p: p, x: prjLv(u, p.id) }; }).filter(function (r) { return r.x.any; });
+    return '<div class="card" style="margin-top:16px"><div class="card-h"><div><h3>Project access</h3><div class="small muted">Staff see only these projects: as manager or team member, given by Admin / Moderator / Finance Manager (Budget only by Admin or Finance Manager), or while a request waits for their approval.</div></div><div class="spacer"></div>' + (canGrantPrj() ? '<button class="btn sm" data-act="paccNew" data-u="' + u.id + '">' + ic('key') + 'Give project access</button>' : '') + '</div>' +
+      table([
+        { t: 'Project', v: function (r) { return '<b>' + esc(r.p.name) + '</b><div class="small muted">' + r.p.id + ' · ' + esc(r.p.status) + '</div>'; } },
+        { t: 'Can open', v: function (r) { return lvSummary(r.x); } },
+        { t: 'Why', v: function (r) { return '<span class="small">' + esc(r.x.why.join(' · ')) + '</span>'; } },
+        { t: '', cls: 'right', v: function (r) { return canGrantPrj() ? (u.pacc || []).map(function (g, i) { return g.p === r.p.id ? '<button class="btn sm ghost" data-act="paccDel" data-u="' + u.id + '" data-i="' + i + '">' + ic('x') + 'Remove given access</button>' : ''; }).join('') : ''; } }
+      ], rows, { link: function (r) { return '#/project/' + r.p.id; }, empty: u.name + ' cannot open any project yet.' }) + '</div>';
+  }
   function navLabel(id) { var n = NAV.filter(function (x) { return x.id === id; })[0]; return n ? n.label : ''; }
 
   // Who acts on which approval step
@@ -261,12 +323,12 @@
 
   PAGES.dashboard = function () {
     var u = me(), q = myQueue();
-    var active = S.projects.filter(function (p) { return p.status === 'Ongoing'; });
-    var okp = S.projects.filter(function (p) { return PRJ_OK.indexOf(p.status) > -1; }), waitp = S.projects.filter(function (p) { return PRJ_WAIT.indexOf(p.status) > -1; });
+    var active = VP().filter(function (p) { return p.status === 'Ongoing'; });
+    var okp = VP().filter(function (p) { return PRJ_OK.indexOf(p.status) > -1; }), waitp = VP().filter(function (p) { return PRJ_WAIT.indexOf(p.status) > -1; });
     var budget = okp.reduce(function (s, p) { return s + p.budget; }, 0), spent = okp.reduce(function (s, p) { return s + p.spent; }, 0);
     var low = S.stock.filter(function (s) { return s.qty < s.min; });
-    var delayed = S.activities.filter(function (a) { return actStatus(a) === 'Delayed'; });
-    var bens = S.projects.reduce(function (s, p) { return s + p.beneficiaries; }, 0);
+    var delayed = S.activities.filter(function (a) { return actStatus(a) === 'Delayed' && pOK(a.project, 'activities'); });
+    var bens = VP().reduce(function (s, p) { return s + p.beneficiaries; }, 0);
     var h = head('Good morning, ' + esc(u.name.split(' ')[0]), isAdmin() ? 'Country-wide overview for all programs, projects and departments.' : 'Your projects in Cox\'s Bazar camps and what needs your attention today.',
       isAdmin() ? '<button class="btn" data-act="toast" data-msg="Dashboard exported to PDF (demo)">' + ic('down') + 'Export</button><button class="btn primary" data-act="newProject">' + ic('plus') + 'New project</button>'
         : (access('receipts') === 'edit' ? '<button class="btn" data-act="newReceipt">' + ic('wallet') + 'Form 250 receipt</button>' : '') + '<button class="btn primary" data-act="newReq">' + ic('plus') + 'Requisition</button>');
@@ -298,7 +360,7 @@
     }
     // Tasks beside Project progress (Admin only)
     if (isAdmin()) {
-      var open = S.tasks.filter(function (t) { return t.col !== 'Done'; }).sort(function (x, y) { return (x.due || '9') < (y.due || '9') ? -1 : 1; });
+      var open = S.tasks.filter(function (t) { return t.col !== 'Done' && tkOK(t); }).sort(function (x, y) { return (x.due || '9') < (y.due || '9') ? -1 : 1; });
       h += '<div class="card"><div class="card-h"><h3>Tasks</h3><span class="small muted">' + open.length + ' open</span><div class="spacer"></div><a href="#/tasks" class="small">View all</a></div>' + (open.length ? dmore('tasks', open, 4, function (t) { return '<div class="list-item" data-act="go" data-href="#/tasks"><div style="flex:1;min-width:0"><div class="t1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(t.title) + '</div><div class="t2">' + (t.purpose ? esc(t.purpose) + ' · ' : '') + esc(ownersOf(t).join(', ')) + (t.due ? ' · due ' + date(t.due) : '') + ' ' + dueTag(t.due, false, true) + '</div></div>' + badge(t.col) + '</div>'; }) : '<div class="empty">No open tasks.</div>') + '</div>';
     }
 
@@ -311,7 +373,7 @@
     }
     // Open tasks beside Project progress (Moderator) or Budget vs actual (Finance Manager)
     if (!isAdmin()) {
-      var mine = S.tasks.filter(function (t) { return t.col !== 'Done'; });
+      var mine = S.tasks.filter(function (t) { return t.col !== 'Done' && tkOK(t); });
       h += '<div class="card"><div class="card-h"><h3>Open tasks</h3><div class="spacer"></div><a href="#/tasks" class="small">Board</a></div>' + dmore('mine', mine, 3, function (t) { return '<div class="list-item" data-act="go" data-href="#/tasks"><div style="flex:1"><div class="t1">' + esc(t.title) + '</div><div class="t2">' + (t.purpose ? esc(t.purpose) + ' · ' : '') + esc(ownersOf(t).join(', ')) + ' · due ' + date(t.due) + '</div></div>' + badge(t.col) + '</div>'; }) + '</div>';
     }
 
@@ -325,15 +387,15 @@
     h += '<div class="card"><div class="card-h"><h3>Delayed activities</h3></div>' + dmore('del', delayed, 3, function (a) { return '<div class="list-item" data-act="go" data-href="#/project/' + a.project + '"><div style="flex:1"><div class="t1">' + esc(a.name) + '</div><div class="t2">' + esc(pname(a.project)) + ' · due ' + date(a.due) + ' · ' + esc(ownersOf(a).join(', ')) + '</div></div>' + badge('Delayed') + '</div>'; }) + '</div>';
 
     // HQ follow-up: Management sends and records HQ's decision
-    var hqs = S.approvals.filter(hqOpen).sort(function (x, y) { var o = { 'To send': 0, Query: 1, Sent: 2 }; return o[x.hq.status] - o[y.hq.status]; });
+    var hqs = S.approvals.filter(function (a) { return hqOpen(a) && pOK(a.project, 'history'); }).sort(function (x, y) { var o = { 'To send': 0, Query: 1, Sent: 2 }; return o[x.hq.status] - o[y.hq.status]; });
     h += '<div class="card"><div class="card-h"><h3>HQ follow-up</h3><div class="spacer"></div><a href="#/approvals" class="small">Approvals</a></div>' + (hqs.length ? dmore('hq', hqs, 3, function (a) { return '<div class="list-item" data-act="openApproval" data-id="' + a.id + '"><div style="flex:1;min-width:0"><div class="t1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(a.title) + '</div><div class="t2">' + a.id + ' · ' + a.type + (a.hq.status === 'Sent' && a.hq.sent ? ' · sent ' + daysSince(a.hq.sent) + ' days ago' : '') + '</div></div>' + hqBadge(a.hq.status) + '</div>'; }) : '<div class="empty">Nothing to send to HQ or waiting for HQ.</div>') + '</div>';
 
     // External approvals (CiC / RRRC / HQ) from the document register
-    var ext = S.register.filter(regOpen);
+    var ext = S.register.filter(function (r) { return regOpen(r) && (!r.about || r.about[0] !== 'Project' || pOK(r.about[1])); });
     h += '<div class="card"><div class="card-h"><h3>Waiting outside the office</h3><div class="spacer"></div><a href="#/register" class="small">Register</a></div>' + (ext.length ? dmore('ext', ext, 3, function (r) { return '<div class="list-item" data-act="openReg" data-id="' + esc(r.ref) + '"><div style="flex:1;min-width:0"><div class="t1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.particular) + '</div><div class="t2">' + esc(r.ref) + ' · ' + daysSince(r.history[r.history.length - 1][0]) + ' days</div></div>' + regBadge(r.status) + '</div>'; }) : '<div class="empty">Nothing pending at CiC, RRRC or HQ.</div>') + '</div>';
 
     // Close-out deadlines
-    var cos = coSorted().filter(function (x) { return !x.c.submitted; });
+    var cos = coSorted().filter(function (x) { return !x.c.submitted && pOK(x.c.project, 'closeout'); });
     h += '<div class="card"><div class="card-h"><h3>Close-out deadlines</h3></div>' + (cos.length ? dmore('co', cos, 3, function (x) { var n = coNext(x.c); return '<div class="list-item" data-act="goCo" data-p="' + x.c.project + '"><div style="flex:1;min-width:0"><div class="t1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(pname(x.c.project)) + '</div><div class="t2">' + esc(n[0]) + ' · ' + date(n[1]) + '</div></div>' + badge(coStatus(x.c)) + '</div>'; }) : '<div class="empty">No open close-outs.</div>') + '</div>';
 
     h += '</div>';
@@ -362,7 +424,7 @@
 
   PAGES.projects = function () {
     var q = (ui.filter.prjQ || '').toLowerCase();
-    var groups = { all: S.projects, await: S.projects.filter(function (p) { return PRJ_WAIT.indexOf(p.status) > -1; }), Ongoing: S.projects.filter(function (p) { return p.status === 'Ongoing'; }), Completed: S.projects.filter(function (p) { return p.status === 'Completed'; }), hq: S.projects.filter(function (p) { return prjHqOpen(p).length; }) };
+    var VPL = VP(), groups = { all: VPL, await: VPL.filter(function (p) { return PRJ_WAIT.indexOf(p.status) > -1; }), Ongoing: VPL.filter(function (p) { return p.status === 'Ongoing'; }), Completed: VPL.filter(function (p) { return p.status === 'Completed'; }), hq: VPL.filter(function (p) { return prjHqOpen(p).length; }) };
     var t = tabs('prjl', [['all', 'All', groups.all.length], ['await', 'Awaiting approval', groups.await.length], ['Ongoing', 'Ongoing', groups.Ongoing.length], ['hq', 'With HQ', groups.hq.length], ['Completed', 'Completed', groups.Completed.length]], 'all');
     var list = groups[t.cur].filter(function (p) { return !q || (p.name + p.id + p.camps.join(' ')).toLowerCase().indexOf(q) > -1; });
     var h = head('Projects', 'Every transaction links back to a project and camp. New projects are approved inside the office, then Management sends them to HQ.', '<button class="btn" data-act="toast" data-msg="Project list exported to Excel (demo)">' + ic('down') + 'Excel</button><button class="btn primary" data-act="newProject">' + ic('plus') + 'New project</button>');
@@ -384,7 +446,8 @@
     var p = project(id);
     if (!p) return head('Project not found', '', '<a class="btn" href="#/projects">Back</a>');
     var prog = S.programs.filter(function (x) { return x.id === p.program; })[0], a = prjApproval(p);
-    var t = tabs('prj', [['overview', 'Overview'], ['remarks', 'Remarks', rmOf(id).length], ['activities', 'Activities', S.activities.filter(function (x) { return x.project === id; }).length], ['dist', 'Beneficiaries & distribution'], ['docs', 'Documents'], ['ppf', 'Project Proposal (PPF)'], ['history', 'Approvals & HQ', prjHqAll(p.id).length || null]].concat(coOf(id).length || p.status === 'Completed' ? [['closeout', 'Close-out', coOf(id).filter(function (x) { return !x.c.submitted; }).length || null]] : [], [['budget', 'Budget']]));
+    var px = pv(id); if (!px.any) return head(esc(p.name) + ' ' + badge(p.status), p.id, '', '<a href="#/projects">Projects</a> / ' + p.id) + '<div class="empty">' + ic('lock') + '<div style="margin-top:8px"><b>You cannot open this project.</b></div><div class="small">Admin, Moderator or Finance Manager can give you access to the whole project or only some parts of it.</div></div>';
+    var t = tabs('prj', [['overview', 'Overview'], ['remarks', 'Remarks', rmOf(id).length], ['activities', 'Activities', S.activities.filter(function (x) { return x.project === id; }).length], ['dist', 'Beneficiaries & distribution'], ['docs', 'Documents'], ['ppf', 'Project Proposal (PPF)'], ['history', 'Approvals & HQ', prjHqAll(p.id).length || null]].concat(coOf(id).length || p.status === 'Completed' ? [['closeout', 'Close-out', coOf(id).filter(function (x) { return !x.c.submitted; }).length || null]] : [], [['budget', 'Budget']]).filter(function (x) { return (px.lv[x[0]] || 'none') !== 'none'; }));
     var actions = '';
     if (p.status === 'Draft') actions += '<button class="btn primary" data-act="submitProject" data-id="' + p.id + '">' + ic('check') + 'Submit for approval</button>';
     if (p.status === 'Pending approval' && a) actions += '<button class="btn" data-act="openApproval" data-id="' + a.id + '">' + ic('check') + 'Open approval</button>';
@@ -392,6 +455,7 @@
     if (p.status === 'Sent to HQ' && isAdmin()) actions += a && a.hq ? '<button class="btn primary" data-act="hqRecord" data-id="' + a.id + '">' + ic('mega') + 'Record HQ decision</button>' : '<button class="btn primary" data-act="hqDecision" data-id="' + p.id + '">' + ic('mega') + 'Record HQ decision</button>';
     if (p.status === 'Ongoing') { actions += '<button class="btn" data-act="newActivity" data-id="' + p.id + '">' + ic('plus') + 'Activity</button>'; if (isAdmin()) actions += '<button class="btn ok" data-act="completeProject" data-id="' + p.id + '">' + ic('ok') + 'Mark as completed</button>'; }
     if (p.status === 'Completed') actions += '<button class="btn primary" data-act="toast" data-msg="' + ppfNo(p) + '.pdf downloaded in the PPF V3 layout (demo)">' + ic('down') + 'PPF (PDF)</button>';
+    if (!allPrj(curUser()) && !px.full) actions = '';
     var h = head(esc(p.name) + ' ' + badge(p.status) + prjHqBadge(p), p.id + ' · ' + esc(prog ? prog.name : '') + ' · ' + esc(ppfOf(p).type), actions, '<a href="#/projects">Projects</a> / ' + p.id);
     var note = '';
     if (p.status === 'Draft') note = ['info', 'Draft. Submit it for approval when the details are ready.'];
@@ -401,7 +465,7 @@
     if (p.status === 'Sent to HQ') note = ['violet', 'Approved inside the office and sent to HQ' + (p.hqReg ? ' under <b>' + esc(p.hqReg) + '</b>' : '') + '. Waiting for the HQ decision.'];
     if ((p.status === 'Deferred' || p.status === 'Rejected') && a && a.remark) note = ['warn', '<b>' + esc(p.status) + ':</b> ' + esc(a.remark)];
     if (note) h += '<div class="notice ' + (note[0] === 'warn' ? 'warn' : '') + '" style="margin-bottom:14px">' + ic(note[0] === 'violet' ? 'mega' : 'clock') + '<span>' + note[1] + '</span></div>';
-    h += t.html;
+    h += t.html; var h0 = h.length;
     var b = pct(p.spent, p.budget);
     if (t.cur === 'overview') {
       h += prjHqNotice(p);
@@ -415,7 +479,7 @@
         '<dt>Duration</dt><dd>' + date(p.start) + ' to ' + date(p.end) + '</dd><dt>Deadline</dt><dd>' + date(p.end) + ' ' + dueTag(p.end, p.status !== 'Ongoing', true) + (p.status === 'Ongoing' || p.status === 'Draft' ? ' <button class="btn sm ghost" data-act="chgDue" data-k="prj" data-id="' + p.id + '">' + ic('cal') + 'Change</button>' : '') + '</dd><dt>Manager</dt><dd>' + esc(p.manager) + '</dd><dt>HQ decision</dt><dd>' + esc(hqText(p)) + '</dd><dt>PPF</dt><dd>' + ppfNo(p) + '</dd></dl></div></div>' +
         '<div class="card"><div class="card-h"><h3>Monitoring</h3></div><div class="card-b"><div class="section-t" style="margin-top:0">Beneficiary target</div><div class="row">' + barHtml(pct(p.beneficiaries, p.target), 'ok') + '<span class="small num">' + pct(p.beneficiaries, p.target) + '%</span></div>' +
         '<div class="section-t">Budget burn vs time</div><div class="row">' + barHtml(b, burnCls(b)) + '<span class="small num">' + b + '%</span></div>' +
-        '<div class="section-t">Latest updates</div><div class="timeline">' + (p.history && p.history.length ? p.history.slice(-3).reverse().map(function (x) { return '<div><b>' + esc(x[1]) + '</b><div class="small muted">' + date(x[0]) + ' · ' + esc(x[2]) + '</div></div>'; }).join('') : '<div><b>Distribution completed</b> in Camp 8E<div class="small muted">26 Oct 2026 · Sabina Akter</div></div><div><b>PR-0457</b> raised for 3,000 baskets<div class="small muted">06 Nov 2026 · Tanvir Ahmed</div></div><div><b>Monthly report</b> drafted<div class="small muted">06 Nov 2026 · Nadia Rahman</div></div>') + '</div></div></div></div>' + indCard(p) + rmPeek(p) + recBox(p) + teamCard(p);
+        '<div class="section-t">Latest updates</div><div class="timeline">' + (p.history && p.history.length ? p.history.slice(-3).reverse().map(function (x) { return '<div><b>' + esc(x[1]) + '</b><div class="small muted">' + date(x[0]) + ' · ' + esc(x[2]) + '</div></div>'; }).join('') : '<div><b>Distribution completed</b> in Camp 8E<div class="small muted">26 Oct 2026 · Sabina Akter</div></div><div><b>PR-0457</b> raised for 3,000 baskets<div class="small muted">06 Nov 2026 · Tanvir Ahmed</div></div><div><b>Monthly report</b> drafted<div class="small muted">06 Nov 2026 · Nadia Rahman</div></div>') + '</div></div></div></div>' + indCard(p) + rmPeek(p) + recBox(p) + teamCard(p) + paccCard(p);
     } else if (t.cur === 'remarks') {
       h += rmTab(p);
     } else if (t.cur === 'closeout') {
@@ -458,6 +522,7 @@
         { t: 'Status', v: function (x) { return badge(x.status); } }
       ], ap, { rowAct: 'openApproval', rowKey: 'id', empty: 'No approvals for this project yet.' }) + '</div>';
     }
+    if (px.lv[t.cur] === 'view' && access('projects') === 'edit') h = h.slice(0, h0) + '<div class="ro"><div class="notice" style="margin-bottom:14px">' + ic('eye') + '<span><b>View only.</b> You can look at ' + esc(ptabName(t.cur)) + ' but not change it.</span></div>' + h.slice(h0) + '</div>';
     return h;
   }
 
@@ -485,7 +550,7 @@
   PAGES.programs = function () {
     var h = head('Departments & Programs', 'Six departments of the Bangladesh Coordination Office: BCO, CND, WFD, EDU, RAD and MPC. Every project, requisition and register entry carries a department code.', isAdmin() ? '<button class="btn primary" data-act="toast" data-msg="New program form (demo)">' + ic('plus') + 'New program</button>' : '');
     h += '<div class="grid g2">' + S.programs.map(function (g) {
-      var ps = S.projects.filter(function (p) { return p.program === g.id; }), b = pct(g.spent, g.budget);
+      var ps = VP().filter(function (p) { return p.program === g.id; }), b = pct(g.spent, g.budget);
       var dp = S.departments.filter(function (d) { return d.code === g.dept; })[0];
       return '<div class="card"><div class="card-h"><div><h3>' + esc(g.name) + '</h3><div class="small muted">' + (dp ? esc(dp.name) + ' · reports to ' + esc(dp.line === '-' ? 'Management' : dp.line) : '') + '</div></div><div class="spacer"></div><span class="tag">' + (g.dept || '') + '</span></div><div class="card-b"><div class="row" style="margin-bottom:6px"><span class="muted small">Lead: ' + esc(g.lead) + '</span><div class="spacer"></div><span class="small num">' + short(g.spent) + ' / ' + short(g.budget) + '</span></div>' + barHtml(b, burnCls(b)) +
         '<div class="section-t">Projects</div>' + ps.map(function (p) { return '<div class="list-item" style="padding:9px 0" data-act="go" data-href="#/project/' + p.id + '"><div style="flex:1"><div class="t1">' + esc(p.name) + '</div><div class="t2">' + p.id + '</div></div>' + badge(p.status) + '</div>'; }).join('') + '</div></div>';
@@ -495,14 +560,14 @@
 
   PAGES.distributions = function () {
     return head('Distributions', 'A planned distribution is approved by the Program Coordinator, then Management. Only approved (Scheduled) distributions can be completed, which reduces stock and counts toward project targets.', '<button class="btn primary" data-act="newDistribution">' + ic('plus') + 'Plan distribution</button>') +
-      '<div class="card">' + distTable(S.distributions) + '</div>';
+      '<div class="card">' + distTable(S.distributions.filter(function (d) { return pOK(d.project, 'dist'); })) + '</div>';
   };
 
   PAGES.tasks = function () {
     var colsN = ['To do', 'In progress', 'Review', 'Done'];
     var h = head('Tasks', 'Click a card to move it to the next column. Moving a card to Done asks for a document; CiC and RRRC permission tasks need the letter.', '<button class="btn primary" data-act="newTask">' + ic('plus') + 'New task</button>');
     h += '<div class="kanban">' + colsN.map(function (c) {
-      var ts = S.tasks.filter(function (t) { return t.col === c; });
+      var ts = S.tasks.filter(function (t) { return t.col === c && tkOK(t); });
       return '<div class="col"><h4>' + c + '<span>' + ts.length + '</span></h4>' + ts.map(function (t) {
         return '<div class="kcard" data-act="moveTask" data-id="' + t.id + '">' + (t.type && t.type !== 'General' ? '<span class="tag tt">' + TT_NAME[t.type] + '</span>' : '') + '<b>' + esc(t.title) + '</b>' + (t.purpose ? '<div class="kpur">' + esc(t.purpose) + '</div>' : '') + '<div class="row small muted"><span class="avs">' + ownersOf(t).slice(0, 3).map(function (n) { return '<span class="avatar sm" title="' + esc(n) + '">' + initials(n) + '</span>'; }).join('') + '</span><div class="spacer"></div>' + (t.pri === 'High' ? badge('High') : '') + dueTag(t.due, t.col === 'Done') + '<button class="btn sm ghost kdue" data-act="chgDue" data-k="task" data-id="' + t.id + '" title="Change deadline">' + ic('cal') + '</button></div><div class="small muted" style="margin-top:6px">' + esc(pname(t.project)) + '</div><div class="kassign"><span>' + assignLine(t) + '</span><button class="btn sm ghost" data-act="reassign" data-k="task" data-id="' + t.id + '" title="Reassign">' + ic('swap') + '</button></div>' + (t.files && t.files.length ? '<div class="kfiles">' + t.files.map(function (f) { return '<span>' + ic('file') + esc(f) + '</span>'; }).join('') + '</div>' : '') + '</div>';
       }).join('') + '</div>';
@@ -671,7 +736,7 @@
   };
 
   PAGES.visits = function () {
-    var ed = access('visits') === 'edit', up = S.visits.filter(function (v) { return v.status !== 'Completed'; }).sort(function (x, y) { return x.date < y.date ? -1 : 1; }), done = S.visits.filter(function (v) { return v.status === 'Completed'; }).sort(function (x, y) { return x.date < y.date ? 1 : -1; });
+    var ed = access('visits') === 'edit', up = S.visits.filter(function (v) { return v.status !== 'Completed' && (pOK(v.project) || v.by === me().name); }).sort(function (x, y) { return x.date < y.date ? -1 : 1; }), done = S.visits.filter(function (v) { return (pOK(v.project) || v.by === me().name) && v.status === 'Completed'; }).sort(function (x, y) { return x.date < y.date ? 1 : -1; });
     var h = head('Visit schedule', 'Who visits which place, when and why. Upcoming visits first.', ed ? '<button class="btn primary" data-act="newVisit">' + ic('plus') + 'Assign visit</button>' : '');
     var cols = [
       { t: 'Date', v: function (v) { return '<b>' + date(v.date) + '</b> ' + dueTag(v.date, v.status === 'Completed', true); } },
@@ -797,7 +862,7 @@
   PAGES.search = function (r) {
     var q = (r.q || '').toLowerCase();
     var hit = function (s) { return String(s).toLowerCase().indexOf(q) > -1; };
-    var pr = S.projects.filter(function (p) { return hit(p.name + p.id + p.camps.join(' ')); });
+    var pr = VP().filter(function (p) { return hit(p.name + p.id + p.camps.join(' ')); });
     var st = S.staff.filter(function (s) { return hit(s.name + s.title); });
     var ap = S.approvals.filter(function (a) { return hit(a.title + a.id + a.requester); });
     var h = head('Search results', 'for “' + esc(r.q) + '”');
@@ -813,11 +878,11 @@
 
   function fieldH(label, input, full) { return '<div class="field ' + (full ? 'full' : '') + '"><label>' + label + '</label>' + input + '</div>'; }
   function opts(list, sel) { return list.map(function (x) { var v = Array.isArray(x) ? x[0] : x, l = Array.isArray(x) ? x[1] : x; return '<option value="' + esc(v) + '" ' + (v === sel ? 'selected' : '') + '>' + esc(l) + '</option>'; }).join(''); }
-  function projOpts(sel) { return opts(S.projects.filter(function (p) { return p.status !== 'Completed'; }).map(function (p) { return [p.id, p.id + ' - ' + p.name]; }), sel); }
+  function projOpts(sel) { return opts(VP().filter(function (p) { return p.status !== 'Completed'; }).map(function (p) { return [p.id, p.id + ' - ' + p.name]; }), sel); }
 
   // ---------- Searchable picker: projects and people (type to filter, several people allowed) ----------
   function staffItems() { return S.staff.map(function (s) { return [s.name, s.name, s.title + ' · ' + s.dept]; }); }
-  function projItems() { return S.projects.filter(function (p) { return p.status !== 'Completed'; }).map(function (p) { return [p.id, p.name, p.id + ' · ' + p.status]; }); }
+  function projItems() { return VP().filter(function (p) { return p.status !== 'Completed'; }).map(function (p) { return [p.id, p.name, p.id + ' · ' + p.status]; }); }
   function picker(name, items, o) {
     o = o || {}; var vals = [].concat(o.value == null ? [] : o.value).filter(Boolean);
     function lab(v) { var it = items.filter(function (x) { return x[0] === v; })[0]; return it ? it[1] : v; }
@@ -1955,13 +2020,43 @@
       navGroups().map(function (g) {
         return '<tr class="grp"><td colspan="4">' + esc(g.sec) + '</td></tr>' + g.items.map(function (n) {
           var tl = tmplLevel(u.base, n.id), cur = ownLevel(u, n.id), eff = accessOf(u, n.id), cust = !adm && u.custom && u.custom[n.id] !== undefined;
+          if (n.id === 'projects' && !allPrj(u)) return '<tr><td><b>' + esc(n.label) + '</b></td><td colspan="3"><span class="small">Per project, see <b>Project access</b> below. Now: </span>' + lvTag(eff) + '</td></tr>';
           return '<tr><td><b>' + esc(n.label) + '</b></td><td>' + lvTag(tl) + '</td><td>' + (can && !adm && modOK(u, n.id) ? lvSelect('uLevel', 'data-id="' + u.id + '" data-m="' + n.id + '"', cur, vAdm ? null : access(n.id)) : lvTag(cur)) +
             (cust ? ' <span class="badge info">Custom</span>' + (can && modOK(u, n.id) ? ' <button class="btn sm ghost" data-act="uReset" data-id="' + u.id + '" data-m="' + n.id + '">Reset</button>' : '') : '') + '</td><td>' + lvTag(eff) + (eff !== cur ? ' <span class="badge violet">Temporary</span>' : '') + '</td></tr>';
         }).join('');
       }).join('') + '</tbody></table></div></div>';
+    h += userPaccCard(u);
     h += '<div class="card" style="margin-top:16px"><div class="card-h"><h3>Access history</h3></div><div class="card-b"><div class="timeline">' + ((u.log || []).length ? u.log.slice().reverse().map(function (x) { return '<div><b>' + esc(x[1]) + '</b><div class="small muted">' + date(x[0]) + ' · ' + esc(x[2]) + '</div></div>'; }).join('') : '<div class="muted">No changes yet.</div>') + '</div></div></div>';
     return h;
   }
+  ACT.paccNew = function (el) {
+    var gt = grantTabs(), fixedU = el.dataset.u, fixedP = el.dataset.p, onlySome = gt.length < PTABS.length - 1;
+    var who = fixedU ? '<input type="hidden" name="u" value="' + fixedU + '"><b>' + esc(byId(S.sysUsers, fixedU).name) + '</b>' : '<select class="select" name="u">' + staffUsers().map(function (u) { return '<option value="' + u.id + '">' + esc(u.name) + ' (' + esc(staffTitle(u.name) || u.email) + ')</option>'; }).join('') + '</select>';
+    var prj = fixedP ? '<input type="hidden" name="p" value="' + fixedP + '"><b>' + esc(pname(fixedP)) + '</b>' : '<select class="select" name="p">' + S.projects.map(function (p) { return '<option value="' + p.id + '">' + p.id + ' - ' + esc(p.name) + '</option>'; }).join('') + '</select>';
+    var rowsH = '<table class="t perm"><thead><tr><th>Part of the project</th><th>Access</th></tr></thead><tbody>' + PTABS.map(function (t) { var ok = gt.indexOf(t[0]) > -1; return '<tr><td><b>' + esc(t[1]) + '</b>' + (ok ? '' : ' <span class="small muted">(' + (t[0] === 'budget' ? 'only Admin or Finance Manager' : 'not yours to give') + ')</span>') + '</td><td>' + (ok ? '<select class="select sm" name="t_' + t[0] + '"><option value="none">None</option><option value="view">View</option><option value="edit">Edit</option></select>' : '<span class="muted small">-</span>') + '</td></tr>'; }).join('') + '</tbody></table>';
+    form('Give project access', 'Staff see only the projects and parts given to them. Pick View or Edit for each part; everything left at None stays hidden.',
+      fieldH('Person', who) + fieldH('Project', prj) +
+      (onlySome ? '' : fieldH('Quick choice', '<select class="select" data-chg="paccAll"><option value="">Choose part by part</option><option value="view">View the whole project</option><option value="edit">Edit the whole project</option></select>', true)) +
+      '<div class="full">' + rowsH + '</div>' +
+      fieldH('Until (optional)', '<input class="input" type="date" name="until">') + fieldH('Reason', '<input class="input" name="why" placeholder="e.g. Helping with activity records">'),
+      'Give access', function (v) {
+        var u = byId(S.sysUsers, v.u), tb = {}; gt.forEach(function (k) { if (v['t_' + k] && v['t_' + k] !== 'none') tb[k] = v['t_' + k]; });
+        if (!Object.keys(tb).length) { toast('Pick View or Edit for at least one part'); return false; }
+        if (v.until && v.until < today()) { toast('Pick an end date from today on'); return false; }
+        (u.pacc = u.pacc || []).push({ p: v.p, tabs: tb, until: v.until || '', why: (v.why || '').trim(), by: me().name, at: today() });
+        var txt = Object.keys(tb).map(function (k) { return ptabName(k) + ' ' + LVN[tb[k]]; }).join(', ');
+        ulog(u, 'Project access: ' + v.p + ' (' + txt + ')' + (v.until ? ' until ' + date(v.until) : ''));
+        var p = project(v.p); if (p) hist(p, 'Access given to ' + u.name + ': ' + txt);
+        save(); render(); toast(u.name + ' can now open ' + pname(v.p) + ' (' + txt + ')');
+      });
+  };
+  ACT.paccDel = function (el) {
+    var u = byId(S.sysUsers, el.dataset.u), g = u.pacc[+el.dataset.i];
+    var mine = grantTabs(); if (Object.keys(g.tabs).some(function (k) { return mine.indexOf(k) < 0; })) { toast('This access includes parts only ' + (g.tabs.budget ? 'Admin or Finance Manager' : 'Admin or Moderator') + ' can remove'); return; }
+    u.pacc.splice(+el.dataset.i, 1); ulog(u, 'Project access removed: ' + g.p); var p = project(g.p); if (p) hist(p, 'Access removed from ' + u.name);
+    save(); render(); toast('Access removed');
+  };
+  CHG.paccAll = function (el) { if (!el.value) return; var f = el.closest('form') || document; f.querySelectorAll('select[name^="t_"]').forEach(function (x) { if (x.name !== 't_budget') x.value = el.value; }); };
   ACT.openUser = function (el) { location.hash = '#/user/' + (el.dataset.id || el.dataset.i); };
   ACT.uReset = function (el) { var u = byId(S.sysUsers, el.dataset.id), m = el.dataset.m; delete u.custom[m]; ulog(u, navLabel(m) + ' reset to the role default (' + LVN[tmplLevel(u.base, m)] + ')'); save(); render(); toast(u.name + ': ' + navLabel(m) + ' reset'); };
   ACT.uTempAdd = function (el) {
@@ -2158,9 +2253,10 @@
     if (acts.length) return { pct: pct(acts.filter(function (x) { return x.status === 'Done'; }).length, acts.length), src: 'activities completed' };
     return { pct: p.progress || 0, src: 'reported progress' };
   }
+  function tkOK(t) { return !t.project || pOK(t.project) || ownersOf(t).indexOf(me().name) > -1 || t.by === me().name; }
   function progCls(n) { return n >= 90 ? 'ok' : n < 70 ? 'warn' : ''; }
   function progCard() {
-    var all = S.projects.filter(function (p) { return p.status === 'Ongoing'; }), N = 4, list = ui.progAll ? all : all.slice(0, N);
+    var all = VP().filter(function (p) { return p.status === 'Ongoing'; }), N = 4, list = ui.progAll ? all : all.slice(0, N);
     return '<div class="card span2"><div class="card-h"><h3>Project progress</h3><div class="spacer"></div><div class="legend"><span><i style="background:var(--ok)"></i>90% or more</span><span><i style="background:var(--brand)"></i>70 to 89%</span><span><i style="background:var(--warn)"></i>below 70%</span></div></div><div class="card-b">' +
       list.map(function (p) {
         var g = prjProgress(p), ind = indOf(p.id);
@@ -2181,7 +2277,7 @@
       { t: 'Updated', v: function (r) { return date(r.updated); } },
       { t: 'Status', v: function (r) { return badge(r.status); } },
       { t: '', cls: 'right', v: function () { return '<div class="row" style="justify-content:flex-end"><button class="btn sm" data-act="toast" data-msg="PDF downloaded (demo)">PDF</button><button class="btn sm" data-act="toast" data-msg="Excel downloaded (demo)">Excel</button></div>'; } }
-    ], S.reports) + '</div>';
+    ], S.reports.filter(function (r) { return !/^PRJ/.test(r.project || '') || pOK(r.project); })) + '</div>';
   }
   // ---------- Indicators on the project page: Admin and Moderator add and update ----------
   function canInd() { return isAdmin() || curUser().base === 'Moderator'; }
