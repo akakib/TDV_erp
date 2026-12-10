@@ -351,7 +351,7 @@ window.SEED = {
     { name: 'Requisition - Welfare', steps: ['Operation Coordinator', 'Management'], form: 'Requested by Welfare Coordinator' },
     { name: 'Requisition - Religious', steps: ['Program Coordinator', 'Management'], form: 'Requested by Religious Affairs Coordinator' },
     { name: 'Requisition - Education', steps: ['Coordinator / Asst. Coordinator', 'Program Coordinator', 'Management'], form: 'Requested by Headteacher' },
-    { name: 'Requisition - Multipurpose', steps: ['Social and Cultural Development Coordinator', 'Program Coordinator', 'Management'], form: 'Requested by Supervisor' },
+    { name: 'Requisition - Social and Cultural Development', steps: ['Social and Cultural Development Coordinator', 'Program Coordinator', 'Management'], form: 'Requested by Supervisor' },
     { name: 'Purchase request', steps: ['Program Coordinator', 'Finance Manager', 'Management'] },
     { name: 'New project', steps: ['Program Coordinator', 'Management'] },
     { name: 'Advance request (regular expenses)', steps: ['Finance Manager', 'Management'] },
@@ -401,7 +401,7 @@ window.SEED = {
     Welfare: { dept: 'WFD', requester: 'Welfare Coordinator', steps: [['Controlled by', 'Operation Coordinator'], ['Approved by', 'Management']] },
     Religious: { dept: 'RAD', requester: 'Religious Affairs Coordinator', steps: [['Controlled by', 'Program Coordinator'], ['Approved by', 'Management']] },
     Education: { dept: 'EDU', requester: 'Headteacher', steps: [['Checked by', 'Coordinator / Asst. Coordinator'], ['Controlled by', 'Program Coordinator'], ['Approved by', 'Management']] },
-    Multipurpose: { dept: 'SCD', requester: 'Supervisor', steps: [['Checked by', 'Social and Cultural Development Coordinator'], ['Controlled by', 'Program Coordinator'], ['Approved by', 'Management']] }
+    'Social and Cultural Development': { dept: 'SCD', requester: 'Supervisor', steps: [['Checked by', 'Social and Cultural Development Coordinator'], ['Controlled by', 'Program Coordinator'], ['Approved by', 'Management']] }
   },
 
   requisitions: [
@@ -409,7 +409,7 @@ window.SEED = {
     { id: 'REQ-2026-0040', cat: 'Construction', date: '2026-11-04', subject: 'Repair materials for Camp 15 mosque roof', reason: 'The roof was damaged in the October storm. RRRC permission is already received (TDF-RAD-20241124-001).', requester: 'Engr. Tariqul Alam', reqTitle: 'Civil Engineer', project: 'PRJ-2026-047', apr: 'APR-1189', items: [{ p: 'CI sheet (0.36 mm)', q: '180 pcs', r: '' }, { p: 'Cement (50 kg bag)', q: '60 bags', r: 'Portland' }, { p: 'MS rod 12 mm', q: '0.8 ton', r: '' }] },
     { id: 'REQ-2026-0038', cat: 'Religious', date: '2026-10-28', subject: 'Holy Qur\'an and prayer mats for 12 mosques', reason: 'Replacement for worn copies in camp mosques supported by TDV.', requester: 'Mawlana Abdul Karim', reqTitle: 'Religious Affairs Coordinator', project: 'PRJ-2026-047', apr: 'APR-1186', items: [{ p: 'Holy Qur\'an (Arabic, large print)', q: '240 pcs', r: '20 per mosque' }, { p: 'Prayer mat', q: '360 pcs', r: '30 per mosque' }] },
     { id: 'REQ-2026-0036', cat: 'Welfare', date: '2026-10-25', subject: 'Blankets for widows and elders (host community)', reason: 'Winter support list prepared with the Union Parishad; 400 households are not covered by the camp distribution.', requester: 'Shahadat Hossain', reqTitle: 'Welfare Coordinator', project: 'PRJ-2026-038', apr: 'APR-1185', items: [{ p: 'Blanket (double)', q: '400 pcs', r: 'From Ukhiya warehouse stock' }] },
-    { id: 'REQ-2026-0033', cat: 'Multipurpose', date: '2026-10-20', subject: 'Raw materials for Soap Training Center batch 4', reason: 'Batch 4 has 24 trainees from 6 November.', requester: 'Jesmin Ara', reqTitle: 'Supervisor, Soap Training Center', project: 'PRJ-2026-049', apr: 'APR-1184', items: [{ p: 'Caustic soda', q: '50 kg', r: '' }, { p: 'Coconut oil', q: '120 litre', r: '' }, { p: 'Soap moulds', q: '24 pcs', r: 'One per trainee' }] }
+    { id: 'REQ-2026-0033', cat: 'Social and Cultural Development', date: '2026-10-20', subject: 'Raw materials for Soap Training Center batch 4', reason: 'Batch 4 has 24 trainees from 6 November.', requester: 'Jesmin Ara', reqTitle: 'Supervisor, Soap Training Center', project: 'PRJ-2026-049', apr: 'APR-1184', items: [{ p: 'Caustic soda', q: '50 kg', r: '' }, { p: 'Coconut oil', q: '120 litre', r: '' }, { p: 'Soap moulds', q: '24 pcs', r: 'One per trainee' }] }
   ],
 
   receipts: [

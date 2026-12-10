@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v46', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v47', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -1220,7 +1220,7 @@
   }
 
   // ---------- Requisitions ----------
-  var REQ_CATS = ['Construction', 'Welfare', 'Religious', 'Education', 'Multipurpose'];
+  var REQ_CATS = ['Construction', 'Welfare', 'Religious', 'Education', 'Social and Cultural Development'];
   function reqStatus(r) { if (r.pr) return 'Converted'; var a = apr(r.apr); return a ? a.status : 'Draft'; }
   function reqLabels(r) { var t = S.reqTemplates[r.cat]; return [['Requested by', r.reqTitle || t.requester]].concat(t.steps); }
   function reqNames(r) {
@@ -1233,7 +1233,7 @@
     var mine = myQueue().filter(function (a) { return a.type === 'Requisition'; }).map(function (a) { return a.req; });
     var t = tabs('req', [['mine', 'Waiting for me', mine.length], ['Pending', 'In approval', S.requisitions.filter(function (r) { return reqStatus(r) === 'Pending'; }).length], ['Approved', 'Approved'], ['Returned', 'Returned'], ['Converted', 'Sent to procurement'], ['all', 'All']], 'mine');
     var list = S.requisitions.filter(function (r) { var st = reqStatus(r); return (t.cur === 'all' || (t.cur === 'mine' ? mine.indexOf(r.id) > -1 : st === t.cur)) && (!cat || r.cat === cat); });
-    var h = head('Requisitions', 'The five department requisition forms (Construction, Welfare, Religious, Education, Multipurpose). Each one follows its own signature chain and prints in the same letter format.', '<button class="btn primary" data-act="newReq">' + ic('plus') + 'New requisition</button>');
+    var h = head('Requisitions', 'The five department requisition forms (Construction, Welfare, Religious, Education, Social and Cultural Development). Each one follows its own signature chain and prints in the same letter format.', '<button class="btn primary" data-act="newReq">' + ic('plus') + 'New requisition</button>');
     h += '<div class="req-cats">' + REQ_CATS.map(function (c) {
       var tp = S.reqTemplates[c], n = S.requisitions.filter(function (r) { return r.cat === c; }).length;
       return '<button class="req-cat ' + (cat === c ? 'on' : '') + '" data-act="reqFilter" data-v="' + (cat === c ? '' : c) + '"><span class="row"><b>' + c + '</b><div class="spacer"></div><span class="tag">' + tp.dept + '</span></span><span class="small muted">' + [tp.requester].concat(tp.steps.map(function (s) { return s[1]; })).join(' → ') + '</span><span class="small"><b>' + n + '</b> requisitions</span></button>';
@@ -1739,7 +1739,7 @@
       fieldH('Why are these materials needed?', '<textarea class="input" name="reason" rows="2" required></textarea>', true) +
       fieldH('Requested by (name)', '<input class="input" name="requester" required value="' + esc(d0 ? '' : '') + '" placeholder="Name">') +
       fieldH('Designation', '<input class="input" name="reqTitle" id="reqTitle" value="' + esc(S.reqTemplates[cat].requester) + '">') +
-      fieldH('School / centre (Education and Multipurpose)', '<input class="input" name="school" placeholder="e.g. TDV Learning Centre 3, Camp 8E">') +
+      fieldH('School / centre (Education and Social and Cultural Development)', '<input class="input" name="school" placeholder="e.g. TDV Learning Centre 3, Camp 8E">') +
       fieldH('Project', '<select class="select" name="project"><option value="">No project</option>' + projOpts() + '</select>') +
       '<div class="full"><label class="small" style="font-weight:600;color:var(--ink-2)">Item details</label>' + itemRows(5, [{ t: 'Particular', f: function (i) { return '<input class="input sm" name="ip' + i + '"' + (i ? '' : ' required') + '>'; } }, { t: 'Quantity', w: '120px', f: function (i) { return '<input class="input sm" name="iq' + i + '"' + (i ? '' : ' required') + ' placeholder="e.g. 50 pcs">'; } }, { t: 'Remarks', f: function (i) { return '<input class="input sm" name="ir' + i + '">'; } }]) + '</div>',
       'Submit requisition',
