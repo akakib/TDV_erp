@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v47', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v48', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -93,7 +93,7 @@
     { id: 'dashboard', label: 'Dashboard', icon: 'home', roles: 'am' },
     { id: 'approvals', label: 'My Approvals', icon: 'check', roles: 'am', count: true },
     { id: 'tasks', label: 'Tasks', icon: 'kanban', roles: 'am' },
-    { sec: 'Funding' },
+    { sec: 'Projects & Departments' },
     { id: 'projects', label: 'Projects', icon: 'folder', roles: 'am' },
     { id: 'programs', label: 'Departments & Programs', icon: 'layers', roles: 'am' },
     { sec: 'Correspondence' },
