@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v44', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v45', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -146,7 +146,7 @@
   // Admin, Moderator and Finance Manager see every project (at their Projects level). Staff see only:
   // projects they manage (Edit) or are in the team of (View), projects or tabs given to them (u.pacc, may end on a date),
   // and a project whose request waits at their approval step (View, until they decide). Budget is never automatic for Staff.
-  var PTABS = [['overview', 'Overview'], ['remarks', 'Remarks'], ['activities', 'Activities'], ['dist', 'Beneficiaries & distribution'], ['docs', 'Documents'], ['ppf', 'Project Proposal (PPF)'], ['history', 'Approvals & HQ'], ['closeout', 'Close-out'], ['budget', 'Budget']];
+  var PTABS = [['overview', 'Overview'], ['remarks', 'Remarks'], ['activities', 'Activities'], ['dist', 'Beneficiaries & distribution'], ['docs', 'Documents'], ['ppf', 'Project Proposal Form (PPF)'], ['history', 'Approvals & HQ'], ['closeout', 'Close-out'], ['budget', 'Budget']];
   function ptabName(k) { var t = PTABS.filter(function (x) { return x[0] === k; })[0]; return t ? t[1] : k; }
   function allPrj(u) { return u.base !== 'Staff'; }
   function pgActive(g) { return !g.until || g.until >= today(); }
@@ -444,7 +444,7 @@
     if (!p) return head('Project not found', '', '<a class="btn" href="#/projects">Back</a>');
     var prog = S.programs.filter(function (x) { return x.id === p.program; })[0], a = prjApproval(p);
     var px = pv(id); if (!px.any) return head(esc(p.name) + ' ' + badge(p.status), p.id, '', '<a href="#/projects">Projects</a> / ' + p.id) + '<div class="empty">' + ic('lock') + '<div style="margin-top:8px"><b>You cannot open this project.</b></div><div class="small">Admin, Moderator or Finance Manager can give you access to the whole project or only some parts of it.</div></div>';
-    var t = tabs('prj', [['overview', 'Overview'], ['remarks', 'Remarks', rmOf(id).length], ['activities', 'Activities', S.activities.filter(function (x) { return x.project === id; }).length], ['dist', 'Beneficiaries & distribution'], ['docs', 'Documents'], ['ppf', 'Project Proposal (PPF)'], ['history', 'Approvals & HQ', prjHqAll(p.id).length || null]].concat(coOf(id).length || p.status === 'Completed' ? [['closeout', 'Close-out', coOf(id).filter(function (x) { return !x.c.submitted; }).length || null]] : [], [['budget', 'Budget']]).filter(function (x) { return (px.lv[x[0]] || 'none') !== 'none'; }));
+    var t = tabs('prj', [['overview', 'Overview'], ['remarks', 'Remarks', rmOf(id).length], ['activities', 'Activities', S.activities.filter(function (x) { return x.project === id; }).length], ['dist', 'Beneficiaries & distribution'], ['docs', 'Documents'], ['ppf', 'Project Proposal Form (PPF)'], ['history', 'Approvals & HQ', prjHqAll(p.id).length || null]].concat(coOf(id).length || p.status === 'Completed' ? [['closeout', 'Close-out', coOf(id).filter(function (x) { return !x.c.submitted; }).length || null]] : [], [['budget', 'Budget']]).filter(function (x) { return (px.lv[x[0]] || 'none') !== 'none'; }));
     var actions = '';
     var pEd = access('projects') === 'edit' || p.manager === me().name;
     if (p.status === 'Draft') actions += (pEd ? '<button class="btn" data-act="editProject" data-id="' + p.id + '">' + ic('edit') + 'Edit</button>' : '') + (pEd ? '<button class="btn primary" data-act="submitProject" data-id="' + p.id + '">' + ic('check') + 'Submit for approval</button>' : '');
