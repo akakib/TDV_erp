@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v43', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v44', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -447,7 +447,7 @@
     var t = tabs('prj', [['overview', 'Overview'], ['remarks', 'Remarks', rmOf(id).length], ['activities', 'Activities', S.activities.filter(function (x) { return x.project === id; }).length], ['dist', 'Beneficiaries & distribution'], ['docs', 'Documents'], ['ppf', 'Project Proposal (PPF)'], ['history', 'Approvals & HQ', prjHqAll(p.id).length || null]].concat(coOf(id).length || p.status === 'Completed' ? [['closeout', 'Close-out', coOf(id).filter(function (x) { return !x.c.submitted; }).length || null]] : [], [['budget', 'Budget']]).filter(function (x) { return (px.lv[x[0]] || 'none') !== 'none'; }));
     var actions = '';
     var pEd = access('projects') === 'edit' || p.manager === me().name;
-    if (p.status === 'Draft') actions += (pEd ? '<button class="btn" data-act="editProject" data-id="' + p.id + '">' + ic('edit') + 'Edit</button>' : '') + '<button class="btn primary" data-act="submitProject" data-id="' + p.id + '">' + ic('check') + 'Submit for approval</button>';
+    if (p.status === 'Draft') actions += (pEd ? '<button class="btn" data-act="editProject" data-id="' + p.id + '">' + ic('edit') + 'Edit</button>' : '') + (pEd ? '<button class="btn primary" data-act="submitProject" data-id="' + p.id + '">' + ic('check') + 'Submit for approval</button>' : '');
     if (p.status === 'Deferred' && pEd) actions += '<button class="btn primary" data-act="submitProject" data-id="' + p.id + '">' + ic('check') + 'Resubmit</button>';
     if (p.status === 'Rejected' && pEd) actions += '<button class="btn" data-act="copyProject" data-id="' + p.id + '">' + ic('plus') + 'Copy as new draft</button>';
     if (p.status === 'Pending approval' && a) actions += '<button class="btn" data-act="openApproval" data-id="' + a.id + '">' + ic('check') + 'Open approval</button>';
@@ -477,7 +477,7 @@
         kpi('alert', p.risk === 'High' ? 'bad' : 'warn', 'Risk level', p.risk, 'from monitoring', '#/project/' + id) + '</div>';
       h += '<div class="grid g2"><div class="card"><div class="card-h"><h3>Project details</h3></div><div class="card-b"><dl class="kv">' +
         '<dt>Program</dt><dd>' + esc(prog ? prog.name : '-') + '</dd><dt>Project type</dt><dd>' + esc(ppfOf(p).type) + '</dd><dt>Camps</dt><dd>' + p.camps.map(function (c) { return '<span class="tag">' + esc(c) + '</span>'; }).join(' ') + '</dd>' +
-        '<dt>Duration</dt><dd>' + date(p.start) + ' to ' + date(p.end) + '</dd><dt>Deadline</dt><dd>' + date(p.end) + ' ' + dueTag(p.end, p.status !== 'Ongoing', true) + (p.status === 'Ongoing' || p.status === 'Draft' ? ' <button class="btn sm ghost" data-act="chgDue" data-k="prj" data-id="' + p.id + '">' + ic('cal') + 'Change</button>' : '') + '</dd><dt>Manager</dt><dd>' + esc(p.manager) + '</dd><dt>HQ decision</dt><dd>' + esc(hqText(p)) + '</dd><dt>PPF</dt><dd>' + ppfNo(p) + '</dd></dl></div></div>' +
+        '<dt>Duration</dt><dd>' + date(p.start) + ' to ' + date(p.end) + '</dd><dt>Deadline</dt><dd>' + date(p.end) + ' ' + dueTag(p.end, p.status !== 'Ongoing', true) + ((p.status === 'Ongoing' || p.status === 'Draft') && (access('projects') === 'edit' || p.manager === me().name) ? ' <button class="btn sm ghost" data-act="chgDue" data-k="prj" data-id="' + p.id + '">' + ic('cal') + 'Change</button>' : '') + '</dd><dt>Manager</dt><dd>' + esc(p.manager) + '</dd><dt>HQ decision</dt><dd>' + esc(hqText(p)) + '</dd><dt>PPF</dt><dd>' + ppfNo(p) + '</dd></dl></div></div>' +
         '<div class="card"><div class="card-h"><h3>Monitoring</h3></div><div class="card-b"><div class="section-t" style="margin-top:0">Beneficiary target</div><div class="row">' + barHtml(pct(p.beneficiaries, p.target), 'ok') + '<span class="small num">' + pct(p.beneficiaries, p.target) + '%</span></div>' +
         '<div class="section-t">Budget burn vs time</div><div class="row">' + barHtml(b, burnCls(b)) + '<span class="small num">' + b + '%</span></div>' +
         '<div class="section-t">Latest updates</div><div class="timeline">' + (p.history && p.history.length ? p.history.slice(-3).reverse().map(function (x) { return '<div><b>' + esc(x[1]) + '</b><div class="small muted">' + date(x[0]) + ' · ' + esc(x[2]) + '</div></div>'; }).join('') : '<div><b>Distribution completed</b> in Camp 8E<div class="small muted">26 Oct 2026 · Sabina Akter</div></div><div><b>PR-0457</b> raised for 3,000 baskets<div class="small muted">06 Nov 2026 · Tanvir Ahmed</div></div><div><b>Monthly report</b> drafted<div class="small muted">06 Nov 2026 · Nadia Rahman</div></div>') + '</div></div></div></div>' + indCard(p) + rmPeek(p) + recBox(p) + teamCard(p) + paccCard(p);
@@ -942,7 +942,7 @@
   }
   function teamCard(p) {
     var tm = teamOf(p);
-    return '<div class="card" style="margin-top:16px"><div class="card-h"><h3>Project team</h3><span class="small muted">' + tm.length + ' people</span><div class="spacer"></div><button class="btn sm" data-act="changeManager" data-id="' + p.id + '">' + ic('swap') + 'Change manager</button><button class="btn sm primary" data-act="assignPerson" data-id="' + p.id + '">' + ic('plus') + 'Assign person</button></div>' +
+    return '<div class="card" style="margin-top:16px"><div class="card-h"><h3>Project team</h3><span class="small muted">' + tm.length + ' people</span><div class="spacer"></div>' + (access('projects') === 'edit' || p.manager === me().name ? '<button class="btn sm" data-act="changeManager" data-id="' + p.id + '">' + ic('swap') + 'Change manager</button><button class="btn sm primary" data-act="assignPerson" data-id="' + p.id + '">' + ic('plus') + 'Assign person</button>' : '') + '</div>' +
       table([
         { t: 'Name', v: function (m) { return '<div class="row"><span class="avatar sm">' + initials(m.n) + '</span><div><b>' + esc(m.n) + '</b><div class="small muted">' + esc(staffTitle(m.n)) + '</div></div></div>'; } },
         { t: 'Role in project', v: function (m) { return m.r === 'Project manager' ? '<span class="badge info">Project manager</span>' : esc(m.r); } },
