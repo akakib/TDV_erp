@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v42', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v43', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -353,19 +353,9 @@
     }
     h += '</div><div class="grid g3">';
 
-    var progView = isAdmin() || curUser().base === 'Moderator';
-    if (progView) h += progCard();
-    // Budget vs actual (Finance Manager and others)
-    else {
-    h += '<div class="card span2"><div class="card-h"><h3>Budget vs actual by project</h3><div class="spacer"></div><div class="legend"><span><i style="background:var(--brand-100)"></i>Budget</span><span><i style="background:var(--brand)"></i>Spent</span></div></div><div class="card-b bars">';
-    var max = Math.max.apply(null, okp.map(function (p) { return p.budget; }));
-    okp.filter(function (p) { return p.spent > 0; }).forEach(function (p) {
-      var bp = p.budget / max * 100, ap = p.spent / max * 100, over = p.spent / p.budget > .9;
-      h += '<div class="r" data-act="go" data-href="#/project/' + p.id + '" style="cursor:pointer"><span title="' + esc(p.name) + '" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(p.name) + '</span><div class="two"><i class="b" style="width:' + bp + '%"></i><i class="a ' + (over ? 'over' : '') + '" style="width:' + ap + '%"></i></div><span class="v num muted small">' + short(p.spent) + ' / ' + short(p.budget) + '</span></div>';
-    });
-    h += '</div></div>';
-    }
-    // Open tasks beside Project progress (Moderator) or Budget vs actual (Finance Manager)
+    // Project progress on every dashboard (Management, Moderator, Finance Manager)
+    h += progCard();
+    // Open tasks beside Project progress (Moderator, Finance Manager)
     if (!isAdmin()) {
       var mine = S.tasks.filter(function (t) { return t.col !== 'Done' && tkOK(t); });
       h += '<div class="card"><div class="card-h"><h3>Open tasks</h3><div class="spacer"></div><a href="#/tasks" class="small">Board</a></div>' + dmore('mine', mine, 3, function (t) { return '<div class="list-item" data-act="go" data-href="#/tasks"><div style="flex:1"><div class="t1">' + esc(t.title) + '</div><div class="t2">' + (t.purpose ? esc(t.purpose) + ' · ' : '') + esc(ownersOf(t).join(', ')) + ' · due ' + date(t.due) + '</div></div>' + badge(t.col) + '</div>'; }) + '</div>';
