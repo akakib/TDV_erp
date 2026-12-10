@@ -12,7 +12,7 @@ window.SEED = {
     { id: 'PRG-03', dept: 'EDU', name: 'Education & Scholarship', lead: 'Nusrat Jahan', projects: 2, budget: 12400000, spent: 7650000 },
     { id: 'PRG-04', dept: 'WFD', name: 'Emergency & Welfare', lead: 'Shahadat Hossain', projects: 2, budget: 19800000, spent: 8900000 },
     { id: 'PRG-05', dept: 'RAD', name: 'Religious Affairs', lead: 'Mawlana Abdul Karim', projects: 2, budget: 9080000, spent: 4300000 },
-    { id: 'PRG-06', dept: 'MPC', name: 'Multipurpose Center & Skills', lead: 'Rokeya Begum', projects: 1, budget: 3600000, spent: 1450000 }
+    { id: 'PRG-06', dept: 'SCD', name: 'Multipurpose Center & Skills', lead: 'Rokeya Begum', projects: 1, budget: 3600000, spent: 1450000 }
   ],
 
   projects: [
@@ -107,7 +107,7 @@ window.SEED = {
     { id: 'APR-1188', type: 'Project', title: 'New project: Winter Support for Host Community Elders', project: 'PRJ-2026-053', requester: 'Shahadat Hossain', amount: 3258500, date: '2026-11-03', chain: ['Program Coordinator', 'Management'], step: 0, status: 'Pending', budgetLine: 'USD 26,600 (project budget)', docs: ['PRJ-2026-053-PPF.pdf', 'Quotation-1.pdf', 'Quotation-2.pdf', 'Quotation-3.pdf'], priority: 'High' },
     { id: 'APR-1186', type: 'Requisition', req: 'REQ-2026-0038', title: 'REQ-2026-0038: Holy Qur\'an and prayer mats for 12 mosques', project: 'PRJ-2026-047', requester: 'Mawlana Abdul Karim', amount: 0, date: '2026-10-28', chain: ['Program Coordinator', 'Management'], step: 2, status: 'Approved', budgetLine: 'Religious materials', docs: [], priority: 'Normal', log: [['Program Coordinator', 'Rafiqul Islam', '2026-10-29'], ['Management', 'Afzalur Rahman', '2026-10-30']] },
     { id: 'APR-1185', type: 'Requisition', req: 'REQ-2026-0036', title: 'REQ-2026-0036: Blankets for widows and elders', project: 'PRJ-2026-038', requester: 'Shahadat Hossain', amount: 0, date: '2026-10-25', chain: ['Operation Coordinator', 'Management'], step: 0, status: 'Pending', budgetLine: 'NFI', docs: ['UP-list.xlsx'], priority: 'Normal' },
-    { id: 'APR-1184', type: 'Requisition', req: 'REQ-2026-0033', title: 'REQ-2026-0033: Raw materials for Soap Training Center', project: 'PRJ-2026-049', requester: 'Jesmin Ara', amount: 0, date: '2026-10-20', chain: ['Multipurpose Center Coordinator', 'Program Coordinator', 'Management'], step: 1, status: 'Returned', budgetLine: 'Training materials', docs: [], priority: 'Normal', remark: 'Please split coconut oil by supplier and add the trainee list.' },
+    { id: 'APR-1184', type: 'Requisition', req: 'REQ-2026-0033', title: 'REQ-2026-0033: Raw materials for Soap Training Center', project: 'PRJ-2026-049', requester: 'Jesmin Ara', amount: 0, date: '2026-10-20', chain: ['Social and Cultural Development Coordinator', 'Program Coordinator', 'Management'], step: 1, status: 'Returned', budgetLine: 'Training materials', docs: [], priority: 'Normal', remark: 'Please split coconut oil by supplier and add the trainee list.' },
     { id: 'APR-1172', type: 'Project', title: 'New project: Mosque & Madrasah Repair (Camp 15, Teknaf)', project: 'PRJ-2026-047', requester: 'Mawlana Abdul Karim', amount: 6198500, date: '2026-07-22', chain: ['Program Coordinator', 'Management'], step: 2, status: 'Approved', budgetLine: 'USD 50,600 (project budget)', docs: ['PRJ-2026-047-PPF.pdf', 'BOQ.xlsx', 'Architect-design.pdf'], priority: 'Normal', log: [['Program Coordinator', 'Rafiqul Islam', '2026-07-23'], ['Management', 'Afzalur Rahman', '2026-07-25']] },
     { id: 'APR-1166', type: 'Project', title: 'New project: Scholarship for CBIU / IIUC Students', project: 'PRJ-2026-054', requester: 'Nusrat Jahan', amount: 2660700, date: '2026-10-12', chain: ['Program Coordinator', 'Management'], step: 1, status: 'Deferred', budgetLine: 'USD 21,720 (project budget)', docs: ['PRJ-2026-054-PPF.pdf'], priority: 'Normal', remark: 'Defer to the 2027 budget cycle. Re-submit in January with the updated student list.', log: [['Program Coordinator', 'Rafiqul Islam', '2026-10-14']] },
     { id: 'APR-1151', type: 'Purchase', title: 'PR-0449: Rice and lentils for food baskets (lot 2)', project: 'PRJ-2026-014', requester: 'Tanvir Ahmed', amount: 2850000, date: '2026-10-20', chain: ['Program Coordinator', 'Finance Manager', 'Management'], step: 3, status: 'Approved', budgetLine: 'Food items', docs: ['PR-0449.pdf', 'Quotation-comparison-lot2.xlsx'], priority: 'Normal', log: [['Program Coordinator', 'Rafiqul Islam', '2026-10-21'], ['Finance Manager', 'Farhana Yasmin', '2026-10-22'], ['Management', 'Afzalur Rahman', '2026-10-23']], hq: { status: 'Sent', reg: 'BD-WFD-20261024-002', sent: '2026-10-24', log: [['2026-10-23', 'Approved by Management. Needs to go to HQ', 'Afzalur Rahman', [], ''], ['2026-10-24', 'Sent to HQ under BD-WFD-20261024-002', 'Afzalur Rahman', ['PR-0449.pdf', 'Quotation-comparison-lot2.xlsx'], 'Above 10 lakh, sent for HQ approval']] } },
@@ -156,7 +156,7 @@ window.SEED = {
     { id: 'EMP-004', name: 'Engr. Tariqul Alam', dept: 'CND', title: 'Civil Engineer', location: 'Cox\'s Bazar', type: 'National', status: 'Active', joined: '2023-06-01', salary: 125000 },
     { id: 'EMP-005', name: 'Shahadat Hossain', dept: 'WFD', title: 'Welfare Coordinator', location: 'Cox\'s Bazar', type: 'National', status: 'Active', joined: '2022-09-15', salary: 115000 },
     { id: 'EMP-006', name: 'Mawlana Abdul Karim', dept: 'RAD', title: 'Religious Affairs Coordinator', location: 'Teknaf', type: 'National', status: 'Active', joined: '2021-11-01', salary: 98000 },
-    { id: 'EMP-008', name: 'Rokeya Begum', dept: 'MPC', title: 'Multipurpose Center Coordinator', location: 'Ukhiya', type: 'National', status: 'Active', joined: '2024-02-01', salary: 88000 },
+    { id: 'EMP-008', name: 'Rokeya Begum', dept: 'SCD', title: 'Social and Cultural Development Coordinator', location: 'Ukhiya', type: 'National', status: 'Active', joined: '2024-02-01', salary: 88000 },
     { id: 'EMP-039', name: 'Mostafa Kamal', dept: 'Security', title: 'Security Supervisor', location: 'Camp 4', type: 'National', status: 'Active', joined: '2022-12-01', salary: 32000 }
   ],
 
@@ -351,7 +351,7 @@ window.SEED = {
     { name: 'Requisition - Welfare', steps: ['Operation Coordinator', 'Management'], form: 'Requested by Welfare Coordinator' },
     { name: 'Requisition - Religious', steps: ['Program Coordinator', 'Management'], form: 'Requested by Religious Affairs Coordinator' },
     { name: 'Requisition - Education', steps: ['Coordinator / Asst. Coordinator', 'Program Coordinator', 'Management'], form: 'Requested by Headteacher' },
-    { name: 'Requisition - Multipurpose', steps: ['Multipurpose Center Coordinator', 'Program Coordinator', 'Management'], form: 'Requested by Supervisor' },
+    { name: 'Requisition - Multipurpose', steps: ['Social and Cultural Development Coordinator', 'Program Coordinator', 'Management'], form: 'Requested by Supervisor' },
     { name: 'Purchase request', steps: ['Program Coordinator', 'Finance Manager', 'Management'] },
     { name: 'New project', steps: ['Program Coordinator', 'Management'] },
     { name: 'Advance request (regular expenses)', steps: ['Finance Manager', 'Management'] },
@@ -376,13 +376,13 @@ window.SEED = {
     { code: 'WFD', name: 'Welfare Department', head: 'Shahadat Hossain', title: 'Welfare Coordinator', line: 'Operation Coordinator' },
     { code: 'EDU', name: 'Education Department', head: 'Nusrat Jahan', title: 'Education Coordinator', line: 'Program Coordinator' },
     { code: 'RAD', name: 'Religious Affairs Department', head: 'Mawlana Abdul Karim', title: 'Religious Affairs Coordinator', line: 'Program Coordinator' },
-    { code: 'MPC', name: 'Multipurpose Center', head: 'Rokeya Begum', title: 'Multipurpose Center Coordinator', line: 'Program Coordinator' }
+    { code: 'SCD', name: 'Social and Cultural Development Department', head: 'Rokeya Begum', title: 'Social and Cultural Development Coordinator', line: 'Program Coordinator' }
   ],
 
   // Who holds each approval role (printed on forms and shown in the org chart)
   people: {
     'Management': 'Afzalur Rahman', 'Operation Coordinator': 'Hasan Mahmud', 'Program Coordinator': 'Rafiqul Islam',
-    'Information Management Coordinator': 'Sharmin Akter', 'Coordinator / Asst. Coordinator': 'Nusrat Jahan', 'Multipurpose Center Coordinator': 'Rokeya Begum',
+    'Information Management Coordinator': 'Sharmin Akter', 'Coordinator / Asst. Coordinator': 'Nusrat Jahan', 'Social and Cultural Development Coordinator': 'Rokeya Begum',
     'Finance Manager': 'Farhana Yasmin', 'HR Manager': 'Farhana Yasmin', 'HQ Approval': 'TDV Headquarter, Ankara', 'RRRC / CiC': 'RRRC / Camp-in-Charge office'
   },
 
@@ -391,7 +391,7 @@ window.SEED = {
     middle: 'Information Management Coordinator',
     branches: [
       { title: 'Operation Coordinator', units: ['Welfare Coordinator', 'Civil Engineer', 'Purchase & Procurement', 'Ramadan & Qurban', 'Human Resource', 'Emergency (flood, cyclone)', 'Office administrative work'] },
-      { title: 'Program Coordinator', units: ['Education Coordinator', 'Multipurpose Center', 'Religious Affairs Coordinator', 'Interview', 'CBIU / IIUC Scholarship', 'Yetim (orphan) Program', 'Soap Training Center'] }
+      { title: 'Program Coordinator', units: ['Education Coordinator', 'Social and Cultural Development Department', 'Religious Affairs Coordinator', 'Interview', 'CBIU / IIUC Scholarship', 'Yetim (orphan) Program', 'Soap Training Center'] }
     ]
   },
 
@@ -401,7 +401,7 @@ window.SEED = {
     Welfare: { dept: 'WFD', requester: 'Welfare Coordinator', steps: [['Controlled by', 'Operation Coordinator'], ['Approved by', 'Management']] },
     Religious: { dept: 'RAD', requester: 'Religious Affairs Coordinator', steps: [['Controlled by', 'Program Coordinator'], ['Approved by', 'Management']] },
     Education: { dept: 'EDU', requester: 'Headteacher', steps: [['Checked by', 'Coordinator / Asst. Coordinator'], ['Controlled by', 'Program Coordinator'], ['Approved by', 'Management']] },
-    Multipurpose: { dept: 'MPC', requester: 'Supervisor', steps: [['Checked by', 'Multipurpose Center Coordinator'], ['Controlled by', 'Program Coordinator'], ['Approved by', 'Management']] }
+    Multipurpose: { dept: 'SCD', requester: 'Supervisor', steps: [['Checked by', 'Social and Cultural Development Coordinator'], ['Controlled by', 'Program Coordinator'], ['Approved by', 'Management']] }
   },
 
   requisitions: [
@@ -425,7 +425,7 @@ window.SEED = {
     { kind: 'Official', particular: 'Permission for Learning Centre 3 repairs', dept: 'EDU', date: '2026-11-03', ref: 'TDF-EDU-20261103-002', about: ['Project', 'PRJ-2026-033'], status: 'Received by CiC', ext: 'CiC-8E/2026/412', hq: '', link: '', history: [['2026-11-03', 'Submitted to Coordination Office'], ['2026-11-04', 'Received by CiC']] },
     { kind: 'Official', particular: 'Project Completion Report - Qurbani Meat Distribution 2026', dept: 'WFD', date: '2026-07-28', ref: 'TDF-WFD-20260728-002', about: ['Project', 'PRJ-2026-027'], status: 'Approved by Headquarter', ext: '', hq: 'TDV-PCR-2026-0418', link: 'PCR-WFD-2026-QRB.pdf', history: [['2026-07-28', 'Submitted to Coordination Office'], ['2026-07-29', 'Sent to Headquarter'], ['2026-08-12', 'Approved by Headquarter']] },
     { kind: 'Official', particular: 'Ramadan 2027 project proposal', dept: 'BCO', date: '2026-11-05', ref: 'TDF-BCO-20261105-003', about: ['Program', 'PRG-01'], status: 'Sent to Headquarter', ext: '', hq: '', link: '', history: [['2026-11-05', 'Submitted to Coordination Office'], ['2026-11-06', 'Sent to Headquarter']] },
-    { kind: 'Official', particular: 'Soap Training Center batch 4 permission', dept: 'MPC', date: '2026-10-15', ref: 'TDF-MPC-20261015-002', about: ['Requisition', 'REQ-2026-0033'], status: 'Received by RRRC', ext: 'RRRC/CXB/2026/2210', hq: '', link: '', history: [['2026-10-15', 'Submitted to Coordination Office'], ['2026-10-17', 'Received by RRRC']] },
+    { kind: 'Official', particular: 'Soap Training Center batch 4 permission', dept: 'SCD', date: '2026-10-15', ref: 'TDF-SCD-20261015-002', about: ['Requisition', 'REQ-2026-0033'], status: 'Received by RRRC', ext: 'RRRC/CXB/2026/2210', hq: '', link: '', history: [['2026-10-15', 'Submitted to Coordination Office'], ['2026-10-17', 'Received by RRRC']] },
     { kind: 'Finance', particular: 'Advance Request for Monthly Regular Expenses (November 2026)', dept: 'WFD', date: '2026-10-23', ref: 'BD-WFD-20261023-001', about: ['Advance', 'ADV-2026-009'], status: 'Approved by Headquarter', ext: '', hq: 'TDV-MLY-2026-5521', link: 'ADV-WFD-OCT.pdf', history: [['2026-10-23', 'Submitted to Coordination Office'], ['2026-10-24', 'Sent to Headquarter'], ['2026-10-30', 'Approved by Headquarter']] },
     { kind: 'Finance', particular: 'Purchase approval request - PR-0449: Rice and lentils for food baskets (lot 2)', dept: 'WFD', date: '2026-10-24', ref: 'BD-WFD-20261024-002', about: ['Project', 'PRJ-2026-014'], status: 'Sent to Headquarter', ext: '', hq: '', link: 'PR-0449.pdf', history: [['2026-10-24', 'Submitted to Coordination Office'], ['2026-10-24', 'Sent to Headquarter']] },
     { kind: 'Finance', particular: 'Advance Request for Monthly Regular Expenses (December 2026)', dept: 'WFD', date: '2026-11-05', ref: 'BD-WFD-20261105-002', about: ['Advance', 'ADV-2026-011'], status: 'Sent to Headquarter', ext: '', hq: '', link: '', history: [['2026-11-05', 'Submitted to Coordination Office'], ['2026-11-06', 'Sent to Headquarter']] },

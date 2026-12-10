@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v45', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v46', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -206,7 +206,7 @@
   function navLabel(id) { var n = NAV.filter(function (x) { return x.id === id; })[0]; return n ? n.label : ''; }
 
   // Who acts on which approval step
-  var MOD_STEPS = ['Project Coordinator', 'Program Coordinator', 'Operation Coordinator', 'Coordinator / Asst. Coordinator', 'Multipurpose Center Coordinator'];
+  var MOD_STEPS = ['Project Coordinator', 'Program Coordinator', 'Operation Coordinator', 'Coordinator / Asst. Coordinator', 'Social and Cultural Development Coordinator'];
   function curStep(a) { return a.chain[a.step]; }
   var FIN_STEPS = ['Finance Manager', 'HR Manager'];
   function isFin() { return role === 'finance'; }
@@ -549,7 +549,7 @@
   }
 
   PAGES.programs = function () {
-    var h = head('Departments & Programs', 'Six departments of the Bangladesh Coordination Office: BCO, CND, WFD, EDU, RAD and MPC. Every project, requisition and register entry carries a department code.', isAdmin() ? '<button class="btn primary" data-act="toast" data-msg="New program form (demo)">' + ic('plus') + 'New program</button>' : '');
+    var h = head('Departments & Programs', 'Six departments of the Bangladesh Coordination Office: BCO, CND, WFD, EDU, RAD and SCD. Every project, requisition and register entry carries a department code.', isAdmin() ? '<button class="btn primary" data-act="toast" data-msg="New program form (demo)">' + ic('plus') + 'New program</button>' : '');
     var tb = S.programs.reduce(function (x, g) { return x + g.budget; }, 0), ts = S.programs.reduce(function (x, g) { return x + g.spent; }, 0), tp = pct(ts, tb);
     h += '<div class="grid g3" style="margin-bottom:16px">' + kpi('coins', '', 'Total budget', short(tb), S.programs.length + ' programs', '#/programs') + kpi('wallet', 'warn', 'Total spent', short(ts), short(tb - ts) + ' left', '#/programs') + kpi('check', tp > 90 ? 'bad' : 'ok', 'Used', tp + '%', 'of the total budget', '#/programs') + '</div>';
     h += '<div class="grid g2">' + S.programs.map(function (g) {
@@ -834,7 +834,7 @@
 
   PAGES.workflow = function () {
     var sel = ui.filter.chain || 0, c = S.chains[sel];
-    var roles = ['Coordinator / Asst. Coordinator', 'Multipurpose Center Coordinator', 'Operation Coordinator', 'Program Coordinator', 'HR Manager', 'Finance Manager', 'Management'];
+    var roles = ['Coordinator / Asst. Coordinator', 'Social and Cultural Development Coordinator', 'Operation Coordinator', 'Program Coordinator', 'HR Manager', 'Finance Manager', 'Management'];
     var h = head('Approval Workflows', 'Change any approval chain here, without calling a developer.', '');
     h += '<div class="grid g3"><div class="card">' + S.chains.map(function (x, i) { return '<div class="list-item" data-act="pickChain" data-i="' + i + '" style="' + (i == sel ? 'background:var(--brand-50)' : '') + '"><div style="flex:1"><div class="t1">' + esc(x.name) + '</div><div class="t2">' + x.steps.length + ' steps</div></div></div>'; }).join('') + '</div>';
     h += '<div class="card span2"><div class="card-h"><div><h3>' + esc(c.name) + '</h3>' + (c.form ? '<div class="small muted">' + esc(c.form) + ', then:</div>' : '') + '</div></div><div class="card-b"><div class="chain" style="margin-bottom:18px">' + c.steps.map(function (s, i) { return '<div class="step done"><div class="dotc">' + (i + 1) + '</div>' + esc(s) + '</div>'; }).join('') + '</div><div class="chain-edit">' +
@@ -1703,7 +1703,7 @@
   PAGES.org = function () {
     var o = S.org, P = S.people;
     function boxp(title, name, cls) { return '<div class="ob ' + (cls || '') + '"><b>' + esc(title) + '</b>' + (name ? '<span>' + esc(name) + '</span>' : '') + '</div>'; }
-    var unitName = {}; S.staff.forEach(function (s) { unitName[s.title] = s.name; }); unitName['Multipurpose Center'] = P['Multipurpose Center Coordinator']; unitName['Purchase & Procurement'] = 'Tanvir Ahmed';
+    var unitName = {}; S.staff.forEach(function (s) { unitName[s.title] = s.name; }); unitName['Social and Cultural Development Department'] = P['Social and Cultural Development Coordinator']; unitName['Purchase & Procurement'] = 'Tanvir Ahmed';
     var h = head('Organisation', 'Bangladesh Coordination Office, Cox\'s Bazar. Approval chains and permissions follow this structure.', isAdmin() ? '<a class="btn" href="#/workflow">' + ic('list') + 'Approval workflows</a>' : '');
     h += '<div class="card card-b"><div class="orgc"><div class="ol">' + boxp(o.top, P[o.top], 'top') + '</div><div class="ol">' + boxp(o.middle, P[o.middle], 'mid') + '</div><div class="obr">' + o.branches.map(function (b) {
       return '<div class="ocol">' + boxp(b.title, P[b.title], 'br') + '<div class="ounits">' + b.units.map(function (u) { return boxp(u, unitName[u] || ''); }).join('') + '</div></div>';
