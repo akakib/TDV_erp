@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v48', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v49', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -99,8 +99,9 @@
     { sec: 'Correspondence' },
     { id: 'register', label: 'Document Register', icon: 'shield', roles: 'am' },
     { id: 'documents', label: 'Document Library', icon: 'file', roles: 'am' },
-    { sec: 'Requests & Supply' },
+    { sec: 'Requests' },
     { id: 'requisitions', label: 'Requisitions', icon: 'list', roles: 'am', count: 'req' },
+    { sec: 'Logistics' },
     { id: 'suppliers', label: 'Suppliers', icon: 'truck', roles: 'am' },
     { id: 'inventory', label: 'Stores & Stock', icon: 'box', roles: 'am' },
     { id: 'assets', label: 'Vehicles & Assets', icon: 'car', roles: 'am' },
