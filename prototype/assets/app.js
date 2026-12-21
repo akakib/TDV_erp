@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v50', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v51', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -89,36 +89,44 @@
 
   // ---------- Navigation / permissions ----------
   var NAV = [
-    { sec: 'Home' },
-    { id: 'dashboard', label: 'Dashboard', icon: 'home', roles: 'am' },
+    { sec: 'Dashboard', icon: 'home' },
+    { id: 'dashboard', label: 'Executive Overview', icon: 'home', roles: 'am' },
+    { sec: 'My Workspace', icon: 'check' },
     { id: 'approvals', label: 'My Approvals', icon: 'check', roles: 'am', count: true },
-    { id: 'tasks', label: 'Tasks', icon: 'kanban', roles: 'am' },
-    { sec: 'Projects & Departments' },
-    { id: 'projects', label: 'Projects', icon: 'folder', roles: 'am' },
+    { id: 'tasks', label: 'My Tasks', icon: 'kanban', roles: 'am' },
+    { sec: 'Project Management', icon: 'folder' },
     { id: 'programs', label: 'Departments & Programs', icon: 'layers', roles: 'am' },
-    { sec: 'Correspondence' },
-    { id: 'register', label: 'Document Register', icon: 'shield', roles: 'am' },
-    { id: 'documents', label: 'Document Library', icon: 'file', roles: 'am' },
-    { sec: 'Logistics' },
-    { id: 'requisitions', label: 'Requisitions', icon: 'list', roles: 'am', count: 'req' },
-    { id: 'suppliers', label: 'Suppliers', icon: 'truck', roles: 'am' },
-    { id: 'inventory', label: 'Stores & Stock', icon: 'box', roles: 'am' },
-    { id: 'assets', label: 'Vehicles & Assets', icon: 'car', roles: 'am' },
-    { sec: 'Finance' },
+    { id: 'projects', label: 'Projects', icon: 'folder', roles: 'am' },
+    { id: 'activities', label: 'Activities', icon: 'list', roles: 'am' },
+    { id: 'monitoring', label: 'Progress Monitoring', icon: 'chart', roles: 'am' },
+    { id: 'distributions', label: 'Distributions', icon: 'box', roles: 'am' },
+    { id: 'visits', label: 'Field Visits & Schedule', icon: 'map', roles: 'am' },
+    { sec: 'Finance & Procurement', icon: 'coins' },
     { id: 'advances', label: 'Advance Requests', icon: 'coins', roles: 'am' },
     { id: 'receipts', label: 'Cash Receipts', icon: 'wallet', roles: 'am' },
     { id: 'finance', label: 'Accounts & Budgets', icon: 'coins', roles: 'a' },
     { id: 'procurement', label: 'Procurement', icon: 'cart', roles: 'am' },
     { id: 'payroll', label: 'Payroll', icon: 'wallet', roles: 'a', hide: true }, // a tab in Cash Receipts, with its own access
-    { sec: 'Field & Delivery' },
-    { id: 'distributions', label: 'Distributions', icon: 'box', roles: 'am' },
-    { id: 'visits', label: 'Visit schedule', icon: 'map', roles: 'am' },
-    { sec: 'People' },
+    { sec: 'Logistics & Assets', icon: 'truck' },
+    { id: 'requisitions', label: 'Requisitions', icon: 'list', roles: 'am', count: 'req' },
+    { id: 'suppliers', label: 'Suppliers', icon: 'truck', roles: 'am' },
+    { id: 'inventory', label: 'Stores & Stock', icon: 'box', roles: 'am' },
+    { id: 'assets', label: 'Vehicles & Assets', icon: 'car', roles: 'am' },
+    { sec: 'Document Management', icon: 'file' },
+    { id: 'register', label: 'Document Register', icon: 'shield', roles: 'am' },
+    { id: 'documents', label: 'Document Library', icon: 'file', roles: 'am' },
+    { sec: 'Human Resources', icon: 'users' },
     { id: 'org', label: 'Organisation', icon: 'org', roles: 'am' },
     { id: 'staff', label: 'Staff', icon: 'users', roles: 'am' },
     { id: 'attendance', label: 'Attendance & Leave', icon: 'clock', roles: 'am' },
     { id: 'communication', label: 'Communication', icon: 'mega', roles: 'am' },
-    { sec: 'Administration', roles: 'a' },
+    { sec: 'Reports & Analytics', icon: 'chart' },
+    { id: 'rmonthly', label: 'Monthly Reports', icon: 'cal', roles: 'am' },
+    { id: 'rannual', label: 'Annual Reports', icon: 'file', roles: 'am' },
+    { id: 'rproject', label: 'Project Reports', icon: 'folder', roles: 'am' },
+    { id: 'rdept', label: 'Departmental Reports', icon: 'layers', roles: 'am' },
+    { id: 'rfinance', label: 'Financial Reports', icon: 'coins', roles: 'a' },
+    { sec: 'Administration', icon: 'cog', roles: 'a' },
     { id: 'users', label: 'Users & Roles', icon: 'key', roles: 'a' },
     { id: 'workflow', label: 'Approval Workflows', icon: 'list', roles: 'a' },
     { id: 'numbering', label: 'Numbering & Templates', icon: 'print', roles: 'a' },
@@ -252,11 +260,18 @@
 
   function shell(active, body) {
     var u = me(), q = myQueue().length, nav = '';
-    NAV.forEach(function (n) {
-      if (n.sec) { var vis = false; for (var j = NAV.indexOf(n) + 1; j < NAV.length && !NAV[j].sec; j++) if (canSee(NAV[j].id) && !NAV[j].hide) vis = true; if (vis) nav += '<h6>' + n.sec + '</h6>'; return; }
-      if (!canSee(n.id) || n.hide) return;
-      nav += '<a href="#/' + n.id + '" class="' + (active === n.id ? 'on' : '') + '">' + ic(n.icon) + '<span>' + n.label + '</span>' + (n.count ? (function () { var c = n.count === 'req' ? myQueue().filter(function (a) { return a.type === 'Requisition'; }).length : n.count === 'co' ? S.closeouts.filter(function (x) { return coStatus(x) === 'Overdue'; }).length : q; return c ? '<span class="cnt">' + c + '</span>' : ''; })() : '') + '</a>';
+    var navCount = function (n) { if (!n.count) return 0; return n.count === 'req' ? myQueue().filter(function (a) { return a.type === 'Requisition'; }).length : n.count === 'co' ? S.closeouts.filter(function (x) { return coStatus(x) === 'Overdue'; }).length : q; };
+    var link = function (n, cls, label, icon) { var c = navCount(n); return '<a href="#/' + n.id + '" class="' + cls + (active === n.id ? ' on' : '') + '">' + ic(icon || n.icon) + '<span>' + (label || n.label) + '</span>' + (c ? '<span class="cnt">' + c + '</span>' : '') + '</a>'; };
+    ui.navOpen = ui.navOpen || {};
+    navGroups().forEach(function (g) {
+      var items = g.items.filter(function (n) { return canSee(n.id) && !n.hide; }); if (!items.length) return;
+      if (g.items.length === 1) { nav += link(items[0], 'mod-1', g.sec, g.icon); return; }
+      var has = items.some(function (n) { return n.id === active; });
+      if (has && ui.navAt !== active && ui.navOpen[g.sec] === false) delete ui.navOpen[g.sec];
+      var open = ui.navOpen[g.sec] === true || (has && ui.navOpen[g.sec] !== false), cnt = items.reduce(function (t, n) { return t + navCount(n); }, 0);
+      nav += '<div class="mod' + (open ? ' open' : '') + (has ? ' cur' : '') + '"><button class="mod-h" data-act="navMod" data-s="' + esc(g.sec) + '">' + ic(g.icon) + '<span>' + g.sec + '</span>' + (cnt ? '<span class="cnt">' + cnt + '</span>' : '') + '<svg class="svg chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="mod-b">' + items.map(function (n) { return link(n, 'sub'); }).join('') + '</div></div>';
     });
+    ui.navAt = active;
     return '<div class="shell">' +
       '<aside class="side" id="side"><div class="brandbox"><img src="assets/logo.png" alt="TDV logo"><div><b>TDV ERP</b><span>Bangladesh Coordination Office</span></div></div>' +
       '<nav class="nav">' + nav + '</nav><div class="side-foot">Clickable prototype · demo data<br>Top5Way · v0.1</div></aside>' +
@@ -423,11 +438,11 @@
     var q = (ui.filter.prjQ || '').toLowerCase();
     var VPL = VP(), groups = { all: VPL, await: VPL.filter(function (p) { return PRJ_WAIT.indexOf(p.status) > -1 || p.status === 'Deferred'; }), Ongoing: VPL.filter(function (p) { return p.status === 'Ongoing'; }), Completed: VPL.filter(function (p) { return p.status === 'Completed'; }), hq: VPL.filter(function (p) { return prjHqOpen(p).length; }) };
     var t = tabs('prjl', [['all', 'All', groups.all.length], ['await', 'Awaiting approval', groups.await.length], ['Ongoing', 'Ongoing', groups.Ongoing.length], ['hq', 'With HQ', groups.hq.length], ['Completed', 'Completed', groups.Completed.length]], 'all');
-    var list = groups[t.cur].filter(function (p) { return !q || (p.name + p.id + p.camps.join(' ')).toLowerCase().indexOf(q) > -1; });
+    var list = groups[t.cur].filter(function (p) { return !q || (p.name + p.id + prjRef(p) + ptl(ppfOf(p).type) + p.camps.join(' ')).toLowerCase().indexOf(q) > -1; });
     var h = head('Projects', 'Every transaction links back to a project and camp. New projects are approved inside the office, then Management sends them to HQ.', '<button class="btn" data-act="toast" data-msg="Project list exported to Excel (demo)">' + ic('down') + 'Excel</button><button class="btn primary" data-act="newProject">' + ic('plus') + 'New project</button>');
-    h += t.html + '<div class="card"><div class="toolbar"><input class="input" placeholder="Search by name, code or camp" data-act="filterInput" data-k="prjQ" value="' + esc(ui.filter.prjQ || '') + '" style="width:260px"><span class="muted small">' + list.length + ' projects</span></div>';
+    h += t.html + '<div class="card"><div class="toolbar"><input class="input" placeholder="Search by name, code, reference or camp" data-act="filterInput" data-k="prjQ" value="' + esc(ui.filter.prjQ || '') + '" style="width:260px"><span class="muted small">' + list.length + ' projects</span></div>';
     h += table([
-      { t: 'Project', v: function (p) { return '<b>' + esc(p.name) + '</b><div class="small muted">' + p.id + ' · ' + esc(p.camps.join(', ')) + '</div>'; } },
+      { t: 'Project', v: function (p) { return '<b>' + esc(p.name) + '</b><div class="small muted">' + p.id + (prjRef(p) ? ' · <span class="num">' + esc(prjRef(p)) + '</span>' : '') + ' · ' + esc(ptl(ppfOf(p).type)) + ' · ' + esc(p.camps.join(', ')) + '</div>'; } },
       { t: 'Budget', cls: 'right num', v: function (p) { return short(p.budget); } },
       { t: 'Spent', v: function (p) { var b = pct(p.spent, p.budget); return '<div class="row" style="min-width:140px">' + barHtml(b, burnCls(b)) + '<span class="small num">' + b + '%</span></div>'; } },
       { t: 'Progress', v: function (p) { return '<div class="row" style="min-width:120px">' + barHtml(p.progress, 'ok') + '<span class="small num">' + p.progress + '%</span></div>'; } },
@@ -456,7 +471,7 @@
     if (p.status === 'Ongoing') { actions += '<button class="btn" data-act="newActivity" data-id="' + p.id + '">' + ic('plus') + 'Activity</button>'; if (isAdmin()) actions += '<button class="btn ok" data-act="completeProject" data-id="' + p.id + '">' + ic('ok') + 'Mark as completed</button>'; }
     if (p.status === 'Completed') actions += '<button class="btn primary" data-act="toast" data-msg="' + ppfNo(p) + '.pdf downloaded in the PPF V3 layout (demo)">' + ic('down') + 'PPF (PDF)</button>';
     if (!allPrj(curUser()) && !px.full) actions = '';
-    var h = head(esc(p.name) + ' ' + badge(p.status) + prjHqBadge(p), p.id + ' · ' + esc(prog ? prog.name : '') + ' · ' + esc(ppfOf(p).type), actions, '<a href="#/projects">Projects</a> / ' + p.id);
+    var h = head(esc(p.name) + ' ' + badge(p.status) + prjHqBadge(p), p.id + (prjRef(p) ? ' · ' + prjRef(p) : '') + ' · ' + esc(prog ? prog.name : '') + ' · ' + esc(ptl(ppfOf(p).type)), actions, '<a href="#/projects">Projects</a> / ' + p.id);
     var note = '';
     if (p.status === 'Draft') note = a && a.status === 'Returned' ? ['warn', '<b>Returned by ' + esc(a.chain[a.step] === 'Program Coordinator' ? 'Programme Coordinator' : a.chain[a.step]) + ':</b> ' + esc(a.remark || '') + ' Use Edit to fix the details, then submit it again.'] : ['info', 'Draft. Submit it for approval when the details are ready.'];
     if (p.status === 'Deferred') note = ['warn', '<b>Deferred' + (a && a.remark ? ':</b> ' + esc(a.remark) : '.</b>') + ' Resubmit it when it is ready to be looked at again; approval starts from the first step.'];
@@ -476,7 +491,7 @@
         kpi('users', '', 'Beneficiaries', p.beneficiaries.toLocaleString('en-IN'), 'target ' + p.target.toLocaleString('en-IN'), '#/project/' + id) +
         kpi('alert', p.risk === 'High' ? 'bad' : 'warn', 'Risk level', p.risk, 'from monitoring', '#/project/' + id) + '</div>';
       h += '<div class="grid g2"><div class="card"><div class="card-h"><h3>Project details</h3></div><div class="card-b"><dl class="kv">' +
-        '<dt>Program</dt><dd>' + esc(prog ? prog.name : '-') + '</dd><dt>Project type</dt><dd>' + esc(ppfOf(p).type) + '</dd><dt>Camps</dt><dd>' + p.camps.map(function (c) { return '<span class="tag">' + esc(c) + '</span>'; }).join(' ') + '</dd>' +
+        '<dt>Program</dt><dd>' + esc(prog ? prog.name : '-') + '</dd><dt>Project type</dt><dd>' + esc(ptl(ppfOf(p).type)) + '</dd><dt>Reference no.</dt><dd>' + (prjRef(p) ? '<button class="btn sm ghost" data-act="openReg" data-id="' + esc(prjRef(p)) + '">' + esc(prjRef(p)) + '</button>' : '<span class="muted small">given when the letter is registered</span>') + '</dd><dt>Camps</dt><dd>' + p.camps.map(function (c) { return '<span class="tag">' + esc(c) + '</span>'; }).join(' ') + '</dd>' +
         '<dt>Duration</dt><dd>' + date(p.start) + ' to ' + date(p.end) + '</dd><dt>Deadline</dt><dd>' + date(p.end) + ' ' + dueTag(p.end, p.status !== 'Ongoing', true) + ((p.status === 'Ongoing' || p.status === 'Draft') && (access('projects') === 'edit' || p.manager === me().name) ? ' <button class="btn sm ghost" data-act="chgDue" data-k="prj" data-id="' + p.id + '">' + ic('cal') + 'Change</button>' : '') + '</dd><dt>Manager</dt><dd>' + esc(p.manager) + '</dd><dt>HQ decision</dt><dd>' + esc(hqText(p)) + '</dd><dt>PPF</dt><dd>' + ppfNo(p) + '</dd></dl></div></div>' +
         '<div class="card"><div class="card-h"><h3>Monitoring</h3></div><div class="card-b"><div class="section-t" style="margin-top:0">Beneficiary target</div><div class="row">' + barHtml(pct(p.beneficiaries, p.target), 'ok') + '<span class="small num">' + pct(p.beneficiaries, p.target) + '%</span></div>' +
         '<div class="section-t">Budget burn vs time</div><div class="row">' + barHtml(b, burnCls(b)) + '<span class="small num">' + b + '%</span></div>' +
@@ -549,15 +564,145 @@
   }
 
   PAGES.programs = function () {
-    var h = head('Departments & Programs', 'Six departments of the Bangladesh Coordination Office: BCO, CND, WFD, EDU, RAD and SCD. Every project, requisition and register entry carries a department code.', isAdmin() ? '<button class="btn primary" data-act="toast" data-msg="New program form (demo)">' + ic('plus') + 'New program</button>' : '');
-    var tb = S.programs.reduce(function (x, g) { return x + g.budget; }, 0), ts = S.programs.reduce(function (x, g) { return x + g.spent; }, 0), tp = pct(ts, tb);
-    h += '<div class="grid g3" style="margin-bottom:16px">' + kpi('coins', '', 'Total budget', short(tb), S.programs.length + ' programs', '#/programs') + kpi('wallet', 'warn', 'Total spent', short(ts), short(tb - ts) + ' left', '#/programs') + kpi('check', tp > 90 ? 'bad' : 'ok', 'Used', tp + '%', 'of the total budget', '#/programs') + '</div>';
-    h += '<div class="grid g2">' + S.programs.map(function (g) {
+    var h = head('Departments & Programs', 'Six departments of the Bangladesh Coordination Office: BCO, CND, WFD, EDU, RAD and SCD. Pick a department to see its programs and projects. The Multipurpose Center is a program of SCD; its letters are numbered TDF-MPC-….', isAdmin() ? '<button class="btn primary" data-act="toast" data-msg="New program form (demo)">' + ic('plus') + 'New program</button>' : '');
+    var dcnt = function (c) { return VP().filter(function (p) { return projDept(p.id) === c; }).length; };
+    var dt = tabs('dept', [['all', 'All', VP().length]].concat(S.departments.map(function (d) { return [d.code, d.code, dcnt(d.code)]; })), 'all');
+    var progs = S.programs.filter(function (g) { return dt.cur === 'all' || g.dept === dt.cur; });
+    var tb = progs.reduce(function (x, g) { return x + g.budget; }, 0), ts = progs.reduce(function (x, g) { return x + g.spent; }, 0), tp = pct(ts, tb);
+    h += dt.html;
+    if (dt.cur !== 'all') {
+      var dd = dept(dt.cur) || {};
+      h += '<div class="card" style="margin-bottom:16px"><div class="card-b"><div class="row wrap" style="gap:18px"><span class="tag">' + dd.code + '</span><div style="flex:1;min-width:220px"><h3 style="margin:0">' + esc(dd.name) + '</h3><div class="small muted">Head: <b>' + esc(dd.head) + '</b> · ' + esc(dd.title) + (dd.line === '-' ? '' : ' · reports to ' + esc(dd.line)) + '</div></div>' +
+        '<div class="small"><span class="muted">Projects</span> <b class="num">' + dcnt(dt.cur) + '</b></div>' + (progs.length ? '<div class="small"><span class="muted">Budget</span> <b class="num">' + short(tb) + '</b></div><div class="small"><span class="muted">Spent</span> <b class="num">' + short(ts) + ' (' + tp + '%)</b></div>' : '') + '</div></div></div>';
+      if (!dcnt(dt.cur)) return h + '<div class="card"><div class="empty">This department has no projects yet.</div></div>';
+    } else
+      h += '<div class="grid g3" style="margin-bottom:16px">' + kpi('coins', '', 'Total budget', short(tb), S.programs.length + ' programs', '#/programs') + kpi('wallet', 'warn', 'Total spent', short(ts), short(tb - ts) + ' left', '#/programs') + kpi('check', tp > 90 ? 'bad' : 'ok', 'Used', tp + '%', 'of the total budget', '#/programs') + '</div>';
+    h += '<div class="grid g2">' + progs.map(function (g) {
       var ps = VP().filter(function (p) { return p.program === g.id; }), b = pct(g.spent, g.budget);
       var dp = S.departments.filter(function (d) { return d.code === g.dept; })[0];
       return '<div class="card"><div class="card-h"><div><h3>' + esc(g.name) + '</h3><div class="small muted">' + (dp ? esc(dp.name) + ' · reports to ' + esc(dp.line === '-' ? 'Management' : dp.line) : '') + '</div></div><div class="spacer"></div><span class="tag">' + (g.dept || '') + '</span></div><div class="card-b"><div class="row" style="margin-bottom:6px"><span class="muted small">Lead: ' + esc(g.lead) + '</span><div class="spacer"></div><span class="small num">' + short(g.spent) + ' / ' + short(g.budget) + '</span></div>' + barHtml(b, burnCls(b)) +
-        '<div class="section-t">Projects</div>' + ps.map(function (p) { return '<div class="list-item" style="padding:9px 0" data-act="go" data-href="#/project/' + p.id + '"><div style="flex:1"><div class="t1">' + esc(p.name) + '</div><div class="t2">' + p.id + '</div></div>' + badge(p.status) + '</div>'; }).join('') + '</div></div>';
+        '<div class="section-t">Projects</div>' + ps.map(function (p) { return '<div class="list-item" style="padding:9px 0" data-act="go" data-href="#/project/' + p.id + '"><div style="flex:1"><div class="t1">' + esc(p.name) + '</div><div class="t2">' + p.id + (prjRef(p) ? ' · ' + esc(prjRef(p)) : '') + ' · ' + esc(ptl(ppfOf(p).type)) + '</div></div>' + badge(p.status) + '</div>'; }).join('') + (ps.length ? '' : '<div class="small muted" style="padding:9px 0">No projects in this program yet.</div>') + '</div></div>';
     }).join('') + '</div>';
+    return h;
+  };
+
+
+  // ---------- Project Management: Activities and Progress Monitoring ----------
+  function deptSel(key) { var v = ui.filter[key] || ''; return '<select class="select" data-act="filter" data-k="' + key + '"><option value="">All departments</option>' + S.departments.map(function (d) { return '<option value="' + d.code + '" ' + (v === d.code ? 'selected' : '') + '>' + d.code + ' - ' + esc(d.name) + '</option>'; }).join('') + '</select>'; }
+  PAGES.activities = function () {
+    var dp = ui.filter.actDept || '';
+    var all = S.activities.filter(function (a) { return pOK(a.project, 'activities') && (!dp || projDept(a.project) === dp); });
+    var ST = ['Delayed', 'In progress', 'Planned', 'Done'];
+    var t = tabs('acts', [['all', 'All', all.length]].concat(ST.map(function (x) { return [x, x, all.filter(function (a) { return a.status === x; }).length]; })), 'all');
+    var list = all.filter(function (a) { return t.cur === 'all' || a.status === t.cur; }).sort(function (a, b) { return a.due < b.due ? -1 : 1; });
+    var h = head('Activities', 'Activities of every project in one list. Add or update an activity from its project page.');
+    h += t.html + '<div class="card"><div class="toolbar">' + deptSel('actDept') + '<span class="muted small">' + list.length + ' activities</span></div>' + table([
+      { t: 'Activity', v: function (a) { return '<b>' + esc(a.name) + '</b><div class="small muted">' + esc(pname(a.project)) + '</div>'; } },
+      { t: 'Dept', v: function (a) { return '<span class="tag">' + projDept(a.project) + '</span>'; } },
+      { t: 'Owner', v: function (a) { return esc((a.owners || []).join(', ')); } },
+      { t: 'Due', v: function (a) { return date(a.due) + '<div>' + dueTag(a.due, a.status === 'Done', true) + '</div>'; } },
+      { t: 'Status', v: function (a) { return badge(a.status); } }
+    ], list, { rowAct: 'goPrjAct', empty: 'No activities here.' }).replace(/data-act="goPrjAct" data-i="(\d+)"/g, function (m, i) { return 'data-act="goPrjTab" data-t="activities" data-id="' + list[+i].project + '"'; }) + '</div>';
+    return h;
+  };
+  function timeUsed(p) { var a = new Date(p.start + 'T00:00:00'), b = new Date(p.end + 'T00:00:00'), n = new Date(today() + 'T00:00:00'); return b <= a ? 100 : Math.max(0, Math.min(100, Math.round((n - a) / (b - a) * 100))); }
+  function monFlag(p) { var g = prjProgress(p).pct, t = timeUsed(p), b = pct(p.spent, p.budget); return g + 15 < t ? ['bad', 'Behind schedule'] : b > g + 15 ? ['warn', 'Spending ahead of progress'] : ['ok', 'On track']; }
+  PAGES.monitoring = function () {
+    var dp = ui.filter.monDept || '';
+    var list = VP().filter(function (p) { return p.status === 'Ongoing' && (!dp || projDept(p.id) === dp); });
+    var fl = list.map(monFlag), n = function (k) { return fl.filter(function (x) { return x[1] === k; }).length; };
+    var h = head('Progress Monitoring', 'Ongoing projects: work done against time passed and money spent. A project is behind when its progress is more than 15 points below the time used.');
+    h += '<div class="grid g4" style="margin-bottom:16px">' + kpi('folder', '', 'Ongoing projects', list.length, dp ? dp + ' only' : 'all departments', '#/monitoring') + kpi('check', 'ok', 'On track', n('On track'), 'progress keeps up with time', '#/monitoring') + kpi('alert', 'bad', 'Behind schedule', n('Behind schedule'), 'progress far below time used', '#/monitoring') + kpi('coins', 'warn', 'Spending ahead', n('Spending ahead of progress'), 'money spent faster than work done', '#/monitoring') + '</div>';
+    h += '<div class="card"><div class="toolbar">' + deptSel('monDept') + '</div>' + table([
+      { t: 'Project', v: function (p) { return '<b>' + esc(p.name) + '</b><div class="small muted">' + p.id + ' · ' + esc(p.manager) + '</div>'; } },
+      { t: 'Dept', v: function (p) { return '<span class="tag">' + projDept(p.id) + '</span>'; } },
+      { t: 'Progress', v: function (p) { var g = prjProgress(p).pct; return '<div class="row" style="min-width:120px">' + barHtml(g, progCls(g)) + '<span class="small num">' + g + '%</span></div>'; } },
+      { t: 'Time used', v: function (p) { var t = timeUsed(p); return '<div class="row" style="min-width:110px">' + barHtml(t, '') + '<span class="small num">' + t + '%</span></div>'; } },
+      { t: 'Budget used', v: function (p) { var b = pct(p.spent, p.budget); return '<div class="row" style="min-width:110px">' + barHtml(b, burnCls(b)) + '<span class="small num">' + b + '%</span></div>'; } },
+      { t: 'Beneficiaries', cls: 'num', v: function (p) { return p.beneficiaries.toLocaleString('en-IN') + ' / ' + p.target.toLocaleString('en-IN'); } },
+      { t: 'Status', v: function (p) { var f = monFlag(p); return '<span class="badge ' + f[0] + '">' + f[1] + '</span>'; } }
+    ], list, { link: function (p) { return '#/project/' + p.id; }, empty: 'No ongoing projects here.' }) + '</div>';
+    return h;
+  };
+
+  // ---------- Reports & Analytics ----------
+  function repBtns(name) { return '<div class="row" style="justify-content:flex-end"><button class="btn sm" data-act="toast" data-msg="' + esc(name) + '.pdf downloaded (demo)">PDF</button><button class="btn sm" data-act="toast" data-msg="' + esc(name) + '.xlsx downloaded (demo)">Excel</button></div>'; }
+  function deptRows() {
+    return S.departments.map(function (d) {
+      var ps = VP().filter(function (p) { return projDept(p.id) === d.code; }), ok = ps.filter(function (p) { return PRJ_OK.indexOf(p.status) > -1; });
+      return { d: d, ps: ps, ongoing: ps.filter(function (p) { return p.status === 'Ongoing'; }).length, done: ps.filter(function (p) { return p.status === 'Completed'; }).length, wait: ps.filter(function (p) { return PRJ_WAIT.indexOf(p.status) > -1; }).length,
+        budget: ok.reduce(function (t, p) { return t + p.budget; }, 0), spent: ok.reduce(function (t, p) { return t + p.spent; }, 0), ben: ps.reduce(function (t, p) { return t + p.beneficiaries; }, 0),
+        letters: S.register.filter(function (r) { return r.kind === 'Official' && r.dept === d.code && regOpen(r); }).length };
+    });
+  }
+  PAGES.rmonthly = function () {
+    var reg = S.register.filter(function (r) { return r.type === 'Monthly Report'; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+    var h = head('Monthly Reports', 'The Coordination Office monthly report to TDV Headquarter, with its register number, and the monthly reports being prepared.', '<button class="btn primary" data-act="toast" data-msg="New monthly report started from this month\'s project data (demo)">' + ic('plus') + 'New monthly report</button>');
+    h += '<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>Sent to Headquarter</h3></div>' + table([
+      { t: 'Report', v: function (r) { return '<b>' + esc(r.particular) + '</b><div class="small muted">' + esc(ptl(r.type)) + '</div>'; } },
+      { t: 'Date', v: function (r) { return date(r.date); } },
+      { t: 'Reference', cls: 'num', v: function (r) { return '<b>' + esc(r.ref) + '</b>'; } },
+      { t: 'Status', v: function (r) { return regBadge(r.status); } },
+      { t: '', cls: 'right', v: function (r) { return repBtns(r.ref); } }
+    ], reg, { rowAct: 'openReg', rowKey: 'ref', empty: 'No monthly reports registered yet.' }) + '</div>';
+    var drafts = S.reports.filter(function (r) { return r.type === 'Monthly' && (!/^PRJ/.test(r.project || '') || pOK(r.project)); });
+    h += '<div class="card"><div class="card-h"><h3>Being prepared</h3></div>' + table([
+      { t: 'Report', v: function (r) { return '<b>' + esc(r.name) + '</b>'; } },
+      { t: 'Updated', v: function (r) { return date(r.updated); } },
+      { t: 'Status', v: function (r) { return badge(r.status); } },
+      { t: '', cls: 'right', v: function (r) { return repBtns(r.name); } }
+    ], drafts, { empty: 'Nothing being prepared.' }) + '</div>';
+    return h;
+  };
+  PAGES.rannual = function () {
+    var yr = today().slice(0, 4), ps = VP().filter(function (p) { return p.start.slice(0, 4) <= yr && p.end.slice(0, 4) >= yr && PRJ_OK.indexOf(p.status) > -1; });
+    var ben = ps.reduce(function (t, p) { return t + p.beneficiaries; }, 0), bud = ps.reduce(function (t, p) { return t + p.budget; }, 0), sp = ps.reduce(function (t, p) { return t + p.spent; }, 0);
+    var h = head('Annual Reports', 'Year ' + yr + ' so far, from the project data. The report is printed for TDV Headquarter at the end of the year.', repBtns('Annual-Report-' + yr));
+    h += '<div class="grid g4" style="margin-bottom:16px">' + kpi('folder', '', 'Projects in ' + yr, ps.length, ps.filter(function (p) { return p.status === 'Completed'; }).length + ' completed', '#/rannual') + kpi('users', 'ok', 'Beneficiaries reached', ben.toLocaleString('en-IN'), 'people and households', '#/rannual') + kpi('coins', '', 'Budget', short(bud), 'approved projects', '#/rannual') + kpi('wallet', 'warn', 'Spent', short(sp), pct(sp, bud) + '% of the budget', '#/rannual') + '</div>';
+    h += '<div class="card"><div class="card-h"><h3>By department</h3></div>' + table([
+      { t: 'Department', v: function (r) { return '<span class="tag">' + r.d.code + '</span> ' + esc(r.d.name); } },
+      { t: 'Ongoing', cls: 'num', v: function (r) { return r.ongoing; } },
+      { t: 'Completed', cls: 'num', v: function (r) { return r.done; } },
+      { t: 'Beneficiaries', cls: 'num', v: function (r) { return r.ben.toLocaleString('en-IN'); } },
+      { t: 'Spent / budget', cls: 'num', v: function (r) { return short(r.spent) + ' / ' + short(r.budget); } }
+    ], deptRows()) + '</div>';
+    return h;
+  };
+  PAGES.rproject = function () {
+    var dp = ui.filter.rpDept || '', list = VP().filter(function (p) { return !dp || projDept(p.id) === dp; });
+    var h = head('Project Reports', 'One line per project. Open a project for its full report, or download the list.', repBtns('Project-Report'));
+    h += '<div class="card"><div class="toolbar">' + deptSel('rpDept') + '<span class="muted small">' + list.length + ' projects</span></div>' + table([
+      { t: 'Project', v: function (p) { return '<b>' + esc(p.name) + '</b><div class="small muted">' + p.id + (prjRef(p) ? ' · ' + esc(prjRef(p)) : '') + ' · ' + esc(ptl(ppfOf(p).type)) + '</div>'; } },
+      { t: 'Dept', v: function (p) { return '<span class="tag">' + projDept(p.id) + '</span>'; } },
+      { t: 'Status', v: function (p) { return badge(p.status); } },
+      { t: 'Progress', cls: 'num', v: function (p) { return prjProgress(p).pct + '%'; } },
+      { t: 'Spent / budget', cls: 'num', v: function (p) { return short(p.spent) + ' / ' + short(p.budget); } },
+      { t: 'Beneficiaries', cls: 'num', v: function (p) { return p.beneficiaries.toLocaleString('en-IN') + ' / ' + p.target.toLocaleString('en-IN'); } }
+    ], list, { link: function (p) { return '#/project/' + p.id; }, empty: 'No projects here.' }) + '</div>';
+    return h;
+  };
+  PAGES.rdept = function () {
+    var h = head('Departmental Reports', 'Each department: its projects, money, people reached and letters still waiting for an answer.', repBtns('Departmental-Report'));
+    h += '<div class="grid g2">' + deptRows().map(function (r) {
+      return '<div class="card"><div class="card-h"><div><h3>' + esc(r.d.name) + '</h3><div class="small muted">' + esc(r.d.head) + ' · ' + esc(r.d.title) + '</div></div><div class="spacer"></div><span class="tag">' + r.d.code + '</span></div><div class="card-b"><dl class="kv">' +
+        '<dt>Projects</dt><dd>' + r.ps.length + ' (' + r.ongoing + ' ongoing, ' + r.done + ' completed, ' + r.wait + ' waiting)</dd><dt>Spent / budget</dt><dd>' + short(r.spent) + ' / ' + short(r.budget) + (r.budget ? ' (' + pct(r.spent, r.budget) + '%)' : '') + '</dd><dt>Beneficiaries</dt><dd>' + r.ben.toLocaleString('en-IN') + '</dd><dt>Open letters</dt><dd>' + r.letters + ' in the Document Register</dd></dl>' +
+        '<div class="row" style="margin-top:10px"><button class="btn sm ghost" data-act="goDept" data-v="' + r.d.code + '">See projects</button><div class="spacer"></div>' + repBtns(r.d.code + '-Report') + '</div></div></div>';
+    }).join('') + '</div>';
+    return h;
+  };
+  PAGES.rfinance = function () {
+    var cin = S.cash.filter(function (c) { return c.dir === 'in'; }).reduce(function (t, c) { return t + c.amount; }, 0), cout = S.cash.filter(function (c) { return c.dir === 'out'; }).reduce(function (t, c) { return t + c.amount; }, 0);
+    var tb = S.programs.reduce(function (t, g) { return t + g.budget; }, 0), ts = S.programs.reduce(function (t, g) { return t + g.spent; }, 0);
+    var h = head('Financial Reports', 'Budget against spending by program and department, and the cash book totals. Figures come from Accounts & Budgets.', repBtns('Financial-Report'));
+    h += '<div class="grid g4" style="margin-bottom:16px">' + kpi('coins', '', 'Program budgets', short(tb), S.programs.length + ' programs', '#/rfinance') + kpi('wallet', 'warn', 'Spent', short(ts), pct(ts, tb) + '% used', '#/rfinance') + kpi('down', 'ok', 'Cash in', short(cin), 'cash book', '#/rfinance') + kpi('cart', 'bad', 'Cash out', short(cout), 'cash book', '#/rfinance') + '</div>';
+    h += '<div class="card"><div class="card-h"><h3>By program</h3></div>' + table([
+      { t: 'Program', v: function (g) { return '<b>' + esc(g.name) + '</b><div class="small muted">' + g.id + '</div>'; } },
+      { t: 'Dept', v: function (g) { return '<span class="tag">' + g.dept + '</span>'; } },
+      { t: 'Budget', cls: 'right num', v: function (g) { return short(g.budget); } },
+      { t: 'Spent', cls: 'right num', v: function (g) { return short(g.spent); } },
+      { t: 'Left', cls: 'right num', v: function (g) { return short(g.budget - g.spent); } },
+      { t: 'Used', v: function (g) { var b = pct(g.spent, g.budget); return '<div class="row" style="min-width:120px">' + barHtml(b, burnCls(b)) + '<span class="small num">' + b + '%</span></div>'; } }
+    ], S.programs) + '</div>';
     return h;
   };
 
@@ -568,7 +713,7 @@
 
   PAGES.tasks = function () {
     var colsN = ['To do', 'In progress', 'Review', 'Done'];
-    var h = head('Tasks', 'Click a card to move it to the next column. Moving a card to Done asks for a document; CiC and RRRC permission tasks need the letter.', '<button class="btn primary" data-act="newTask">' + ic('plus') + 'New task</button>');
+    var h = head('My Tasks', 'Click a card to move it to the next column. Moving a card to Done asks for a document; CiC and RRRC permission tasks need the letter.', '<button class="btn primary" data-act="newTask">' + ic('plus') + 'New task</button>');
     h += '<div class="kanban">' + colsN.map(function (c) {
       var ts = S.tasks.filter(function (t) { return t.col === c && tkOK(t); });
       return '<div class="col"><h4>' + c + '<span>' + ts.length + '</span></h4>' + ts.map(function (t) {
@@ -742,7 +887,7 @@
 
   PAGES.visits = function () {
     var ed = access('visits') === 'edit', up = S.visits.filter(function (v) { return v.status !== 'Completed' && (pOK(v.project) || v.by === me().name); }).sort(function (x, y) { return x.date < y.date ? -1 : 1; }), done = S.visits.filter(function (v) { return (pOK(v.project) || v.by === me().name) && v.status === 'Completed'; }).sort(function (x, y) { return x.date < y.date ? 1 : -1; });
-    var h = head('Visit schedule', 'Who visits which place, when and why. Upcoming visits first.', ed ? '<button class="btn primary" data-act="newVisit">' + ic('plus') + 'Assign visit</button>' : '');
+    var h = head('Field Visits & Schedule', 'Who visits which place, when and why. Upcoming visits first.', ed ? '<button class="btn primary" data-act="newVisit">' + ic('plus') + 'Assign visit</button>' : '');
     var cols = [
       { t: 'Date', v: function (v) { return '<b>' + date(v.date) + '</b> ' + dueTag(v.date, v.status === 'Completed', true); } },
       { t: 'Place', v: function (v) { return '<b>' + esc(v.place) + '</b>' + (v.project ? '<div class="small muted">' + esc(pname(v.project)) + '</div>' : ''); } },
@@ -1009,6 +1154,9 @@
     switchRole: function (el) { var r = el && el.dataset && el.dataset.r; role = S.users[r] ? r : isAdmin() ? 'moderator' : 'admin'; ui.loginRole = role; safeSet(ROLE, role); location.hash = '#/dashboard'; render(); toast('Now viewing as ' + roleName(role)); },
     reset: function () { S = clone(window.SEED); save(); render(); toast('Demo data reset'); },
     tab: function (el) { ui.tab[el.dataset.k] = el.dataset.v; render(); },
+    navMod: function (el) { var m = el.parentNode, o = !m.classList.contains('open'); m.classList.toggle('open', o); (ui.navOpen = ui.navOpen || {})[el.dataset.s] = o; },
+    goDept: function (el) { ui.tab.dept = el.dataset.v; location.hash = '#/programs'; },
+    goPrjTab: function (el) { ui.tab.prj = el.dataset.t; location.hash = '#/project/' + el.dataset.id; },
     toast: function (el) { toast(el.dataset.msg); },
     usermenu: function () {
       if (document.getElementById('dd')) { closeOverlay(); return; }
@@ -1286,7 +1434,10 @@
   function reqChainPreview(cat) { var t = S.reqTemplates[cat]; return chainSteps([['Requested by', t.requester]].concat(t.steps), [''].concat(t.steps.map(function (s) { return S.people[s[1]] || ''; })), null); }
 
   // ---------- PPF form constants ----------
-  var PPF_TYPES = ['Emergency / Relief', 'Food (Ramadan)', 'Qurban', 'Water well', 'Construction', 'Education', 'Orphan (Yetim)', 'Health', 'Vocational training', 'Religious services'];
+  // Project types: English name and the Turkish name used in the TDF reference list
+  var PTYPE_TR = { 'Orphan Project': 'Yetim Projesi', 'Ramadan Project': 'Ramazan Projesi', 'Qurban Project': 'Kurban Projesi', 'Religious Affairs': 'Dini İşleri Departmanı', 'Mosque Project': 'Cami Projesi', 'Ablution Facility Project': 'Abdesthane Geliştirme Projesi', 'Multipurpose Center Project': 'Çok Amaçlı Merkez Projesi', 'Soap Workshop': 'Sabun Atölyesi', 'University Scholarship': 'Üniversite Bursu', 'Education Project': 'Eğitim Projesi', 'Shelter Project': 'Barınak Projesi', 'Playground Project': 'Oyun Alanı Projesi', 'Sports and Culture Project': 'Spor ve Kültür Projesi', 'Camp Office Project': 'Kamp Ofis Projesi', "Cox's Bazar Office Project": "Cox's Bazar Ofis Projesi", 'Water Well Project': 'Su Kuyusu Projesi', 'Construction Project': 'İnşaat Projesi', 'Emergency / Relief': 'Acil Yardım Projesi', 'Health Project': 'Sağlık Projesi', 'Monthly Report': 'Aylık Raporu' };
+  var PPF_TYPES = Object.keys(PTYPE_TR).filter(function (k) { return k !== 'Monthly Report'; });
+  function ptl(t) { return t ? t + (PTYPE_TR[t] ? ' · ' + PTYPE_TR[t] : '') : '-'; }
   var BEN_CATS = ['Orphans', 'Disabled', 'Refugees', 'IDP (Internally Displaced Person)', 'Asylum Seeker', 'Local Community', 'Students'];
   var BEN_TYPES = ['Teachers', 'Imams', 'Students', 'Orphans', 'Disabled', 'Children', 'Widows', 'Elders', 'Others'];
   var PPF_DOCS = [['quotes', 'At least three quotations for bulk procurement'], ['photos', 'Pictures of products with brand, detail and quantity'], ['design', 'Architect\'s design and bill of quantities (construction)'], ['boq', 'Bill of quantities and approximate depth (water wells)']];
@@ -1301,7 +1452,7 @@
   function ppfOf(p) {
     if (p.ppf) return p.ppf;
     var g = byId(S.programs, p.program) || {};
-    return { missing: true, region: 'Cox\'s Bazar', type: g.name || '-', need: '', pressing: '', aid: '', improve: '', cats: [], bens: [], families: 0, male: 0, female: 0, children: 0,
+    return { missing: true, region: 'Cox\'s Bazar', type: p.type || g.name || '-', need: '', pressing: '', aid: '', improve: '', cats: [], bens: [], families: 0, male: 0, female: 0, children: 0,
       locations: p.camps.map(function (c) { return { v: c, gps: '', date: p.start, n: 0 }; }), plan: [], currency: 'BDT', rate: 1, budget: [{ i: 'Approved project budget', c: 'Direct', u: p.budget, q: 1 }], docs: {}, prepared: { n: p.manager, p: 'Project manager', d: p.start } };
   }
   function hist(p, text) { (p.history = p.history || []).push([today(), text, me().name]); }
@@ -1327,7 +1478,7 @@
     var t = tabs('ppfsub', [['s2', 'Proposed project'], ['ben', 'Beneficiaries & locations'], ['plan', 'Implementation plan'], ['s3', 'Budget'], ['s4', 'Documents & feedback'], ['s5', 'Prepared by & official use']]);
     h += t.html;
     if (t.cur === 's2') {
-      h += box('Proposed project', '<dl class="kv"><dt>Region</dt><dd>' + esc(x.region) + '</dd><dt>Project name</dt><dd>' + esc(p.name) + '</dd><dt>Project type</dt><dd>' + esc(x.type) + '</dd></dl>' + para('Situation and need', x.need) + para('Greatest / most pressing needs', x.pressing) + para('Aid / services provided', x.aid) + para('How the situation will improve', x.improve));
+      h += box('Proposed project', '<dl class="kv"><dt>Region</dt><dd>' + esc(x.region) + '</dd><dt>Project name</dt><dd>' + esc(p.name) + '</dd><dt>Project type</dt><dd>' + esc(ptl(x.type)) + '</dd></dl>' + para('Situation and need', x.need) + para('Greatest / most pressing needs', x.pressing) + para('Aid / services provided', x.aid) + para('How the situation will improve', x.improve));
     } else if (t.cur === 'ben') {
       var tb = ppfBen(x);
       h += '<div class="grid g2">' + box('Beneficiary selection', '<div class="row wrap" style="margin-bottom:12px">' + BEN_CATS.map(function (c) { var on = x.cats.indexOf(c) > -1; return '<span class="tag" style="' + (on ? 'background:var(--brand-50);border-color:var(--brand-100);color:var(--brand-700)' : 'opacity:.5') + '">' + (on ? '✓ ' : '') + c + '</span>'; }).join('') + '</div>' +
@@ -1365,7 +1516,7 @@
       : head('New project', 'The details you enter here become the project\'s PPF. Fields marked * are needed to submit for approval; a draft can be saved at any time.', '<a class="btn" href="#/projects">Cancel</a>', '<a href="#/projects">Projects</a> / New');
     h += '<form id="ppfForm" class="ppf">';
     h += sec('1', 'Project', '', '<div class="form-grid">' + txt('name', 'Project name', 'e.g. Winter Support for Host Community Elders', true, true) +
-      fieldH('Program *', '<select class="select" name="program">' + opts(S.programs.map(function (g) { return [g.id, g.name]; })) + '</select>') + fieldH('Project type *', '<select class="select" name="type">' + opts(PPF_TYPES) + '</select>') +
+      fieldH('Program *', '<select class="select" name="program">' + opts(S.programs.map(function (g) { return [g.id, g.name]; })) + '</select>') + fieldH('Project type *', '<select class="select" name="type">' + opts(PPF_TYPES.map(function (t) { return [t, ptl(t)]; })) + '</select>') +
       txt('camps', 'Camps', 'Camp 4, Camp 15', false, true) + fieldH('Project manager *', picker('manager', staffItems(), { value: E ? E.manager : me().name, req: true, what: 'the project manager', ph: 'Search staff' })) +
       fieldH('Region *', '<select class="select" name="region">' + opts(['Cox\'s Bazar', 'Chattogram', 'Dhaka', 'Sylhet', 'Rajshahi', 'Khulna', 'Barishal', 'Rangpur', 'Mymensingh']) + '</select>') + '</div>');
     h += sec('2', 'Proposed project', '', '<div class="form-grid">' + area('need', 'What is the situation and need for the project?', 'Describe the situation affecting people in the area') + area('pressing', 'What are the greatest / most pressing needs?') + area('aid', 'What aid / services will be provided?', 'Details of the aid or service') + area('improve', 'How will the situation improve in the targeted areas?') + '</div>');
@@ -1660,25 +1811,28 @@
   }
 
   // ---------- Document register (TDF reference) ----------
+  var MPC_PRG = 'PRG-06'; // Multipurpose Center: a program of SCD, its letters are numbered TDF-MPC-…
   var REG_FLOW = {
-    Official: ['Submitted to Coordination Office', 'Received by CiC', 'Approved by CiC', 'Received by RRRC', 'Approved by RRRC', 'Sent to Headquarter', 'Approved by Headquarter', 'Not Approved'],
+    Official: ['Submitted to Coordination Office', 'Received by CiC', 'Approved by CiC', 'Received by RRRC', 'Approved by RRRC', 'Sent to Headquarter', 'Approved by Headquarter', 'Project Implemented', 'Not Approved'],
     Finance: ['Submitted to Coordination Office', 'Sent to Headquarter', 'Approved by Headquarter', 'Not Approved']
   };
-  function regOpen(r) { return !/^Approved|^Not Approved/.test(r.status); }
-  function regBadge(s) { var c = /^Not/.test(s) ? 'bad' : /^Approved/.test(s) ? 'ok' : /Headquarter/.test(s) ? 'violet' : /CiC|RRRC/.test(s) ? 'warn' : 'info'; return '<span class="badge ' + c + '">' + esc(s) + '</span>'; }
-  function regRef(kind, dp, d) { var yr = d.slice(0, 4), n = 1 + S.register.filter(function (r) { return r.kind === kind && r.dept === dp && r.date.slice(0, 4) === yr; }).reduce(function (m, r) { return Math.max(m, +String(r.ref).split('-').pop() || 0); }, 0); return (kind === 'Finance' ? 'BD' : 'TDF') + '-' + dp + '-' + d.replace(/-/g, '') + '-' + String(n).padStart(3, '0'); }
+  function regOpen(r) { return !/^Approved|^Not Approved|^Project Implemented/.test(r.status); }
+  function regBadge(s) { var c = /^Not/.test(s) ? 'bad' : /^Approved|^Project Implemented/.test(s) ? 'ok' : /Headquarter/.test(s) ? 'violet' : /CiC|RRRC/.test(s) ? 'warn' : 'info'; return '<span class="badge ' + c + '">' + esc(s) + '</span>'; }
+  function refCode(pid, dp) { var p = pid && project(pid); return p && p.program === MPC_PRG ? 'MPC' : dp; }
+  function prjRef(p) { var r = S.register.filter(function (x) { return x.kind === 'Official' && x.about && x.about[0] === 'Project' && x.about[1] === p.id; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0]; return r ? r.ref : ''; }
+  function regRef(kind, dp, d, code) { var yr = d.slice(0, 4), n = 1 + S.register.filter(function (r) { return r.kind === kind && (kind === 'Official' || r.dept === dp) && r.date.slice(0, 4) === yr; }).reduce(function (m, r) { return Math.max(m, +String(r.ref).split('-').pop() || 0); }, 0); return (kind === 'Finance' ? 'BD' : 'TDF') + '-' + (code || dp) + '-' + d.replace(/-/g, '') + '-' + String(n).padStart(3, '0'); }
   PAGES.register = function () {
     var t = tabs('reg', [['Official', 'Official documents', S.register.filter(function (r) { return r.kind === 'Official'; }).length], ['Finance', 'Finance documents', S.register.filter(function (r) { return r.kind === 'Finance'; }).length]]);
     var dp = ui.filter.regDept || '';
     var list = S.register.filter(function (r) { return r.kind === t.cur && (!dp || r.dept === dp); }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
     var h = head('Document Register', 'Official and finance documents sent from the Bangladesh Coordination Office, with their reference numbers and approval status at CiC, RRRC and TDV Headquarter. Replaces the TDF reference Excel sheets.', '<button class="btn" data-act="toast" data-msg="Register exported to Excel in the TDF reference layout (demo)">' + ic('down') + 'Excel</button><button class="btn primary" data-act="newReg">' + ic('plus') + 'New entry</button>');
     var all = S.register;
-    h += '<div class="grid g4" style="margin-bottom:16px">' + kpi('map', 'warn', 'At CiC', all.filter(function (r) { return r.status === 'Received by CiC'; }).length, 'received, waiting', '#/register') + kpi('shield', 'warn', 'At RRRC', all.filter(function (r) { return r.status === 'Received by RRRC'; }).length, 'received, waiting', '#/register') + kpi('mega', '', 'At Headquarter', all.filter(function (r) { return r.status === 'Sent to Headquarter'; }).length, 'sent to Ankara', '#/register') + kpi('check', 'ok', 'Approved', all.filter(function (r) { return /^Approved/.test(r.status); }).length, all.filter(function (r) { return r.status === 'Not Approved'; }).length + ' not approved', '#/register') + '</div>';
+    h += '<div class="grid g4" style="margin-bottom:16px">' + kpi('map', 'warn', 'At CiC', all.filter(function (r) { return r.status === 'Received by CiC'; }).length, 'received, waiting', '#/register') + kpi('shield', 'warn', 'At RRRC', all.filter(function (r) { return r.status === 'Received by RRRC'; }).length, 'received, waiting', '#/register') + kpi('mega', '', 'At Headquarter', all.filter(function (r) { return r.status === 'Sent to Headquarter'; }).length, 'sent to Ankara', '#/register') + kpi('check', 'ok', 'Approved', all.filter(function (r) { return /^Approved|^Project Implemented/.test(r.status); }).length, all.filter(function (r) { return r.status === 'Not Approved'; }).length + ' not approved', '#/register') + '</div>';
     h += t.html + '<div class="card"><div class="toolbar"><select class="select" data-act="filter" data-k="regDept"><option value="">All departments</option>' + S.departments.map(function (d) { return '<option value="' + d.code + '" ' + (dp === d.code ? 'selected' : '') + '>' + d.code + ' - ' + esc(d.name) + '</option>'; }).join('') + '</select><span class="small muted">Reference format: <b>' + (t.cur === 'Finance' ? 'BD' : 'TDF') + '-DEPT-YYYYMMDD-SERIAL</b>, generated automatically</span></div>';
     var cols = [
       { t: 'SL', cls: 'num muted', v: function (r, i) { return i + 1; } },
-      { t: 'Particular', v: function (r) { return '<b>' + esc(r.particular) + '</b>' + (r.about ? '<div class="small muted">' + esc(aboutText(r)) + '</div>' : ''); } },
-      { t: 'Dept', v: function (r) { return '<span class="tag">' + r.dept + '</span>'; } },
+      { t: 'Particular', v: function (r) { return '<b>' + esc(r.particular) + '</b>' + (r.type ? '<div class="small muted">' + esc(ptl(r.type)) + '</div>' : '') + (r.about ? '<div class="small muted">' + esc(aboutText(r)) + '</div>' : ''); } },
+      { t: 'Dept', v: function (r) { var c = String(r.ref).split('-')[1]; return '<span class="tag">' + r.dept + '</span>' + (c !== r.dept ? '<div class="small muted">' + esc(c) + '</div>' : ''); } },
       { t: 'Date', v: function (r) { return date(r.date); } },
       { t: 'BD Coordination Office ref.', cls: 'num', v: function (r) { return '<b>' + esc(r.ref) + '</b>'; } },
       { t: 'Status', v: function (r) { return regBadge(r.status) + (regOpen(r) ? '<div class="small muted">' + daysSince(r.history[r.history.length - 1][0]) + ' days</div>' : ''); } }
@@ -1839,12 +1993,13 @@
   ACT.newReg = function () {
     form('New register entry', 'The BD Coordination Office reference number is generated when you save.',
       fieldH('Register', '<select class="select" name="kind">' + opts([['Official', 'Official documents (TDF-…)'], ['Finance', 'Finance documents (BD-…)']], ui.tab.reg || 'Official') + '</select>') +
-      fieldH('Department', '<select class="select" name="dept">' + opts(S.departments.map(function (d) { return [d.code, d.code + ' - ' + d.name]; })) + '</select>') +
+      fieldH('Department', '<select class="select" name="dept">' + opts(S.departments.map(function (d) { return [d.code, d.code + ' - ' + d.name]; }).concat([['MPC', 'SCD - Multipurpose Center (numbered MPC)']])) + '</select>') +
       fieldH('Particular', '<input class="input" name="particular" required placeholder="e.g. Permission for distribution in Camp 4">', true) +
       fieldH('Date', '<input class="input" name="date" type="date" value="' + today() + '">') +
       fieldH('Status', '<select class="select" name="status">' + opts(['Submitted to Coordination Office', 'Received by CiC', 'Received by RRRC', 'Sent to Headquarter']) + '</select>'), 'Save and generate reference',
       function (v) {
-        var ref = regRef(v.kind, v.dept, v.date);
+        var code = v.dept; if (v.dept === 'MPC') v.dept = 'SCD';
+        var ref = regRef(v.kind, v.dept, v.date, code);
         S.register.unshift({ kind: v.kind, particular: v.particular, dept: v.dept, date: v.date, ref: ref, status: v.status, ext: '', hq: '', link: '', history: [[v.date, 'Submitted to Coordination Office']].concat(v.status !== 'Submitted to Coordination Office' ? [[v.date, v.status]] : []) });
         ui.tab.reg = v.kind; audit('Register entry', ref); save(); location.hash = '#/register'; render(); toast('Reference ' + ref + ' created');
       });
@@ -2010,7 +2165,7 @@
     if (!a.hq) hqFlag(a, true);
     var again = a.hq.status === 'Query';
     if (!a.hq.reg) {
-      var g = hqRegFor(a), ref = regRef(g.kind, g.dept, d);
+      var g = hqRegFor(a), ref = regRef(g.kind, g.dept, d, g.kind === 'Official' && g.about && g.about[0] === 'Project' ? refCode(g.about[1], g.dept) : '');
       S.register.unshift({ kind: g.kind, particular: g.particular, dept: g.dept, date: d, ref: ref, about: g.about, status: 'Sent to Headquarter', ext: '', hq: '', link: g.link || '', history: [[d, 'Submitted to Coordination Office'], [d, 'Sent to Headquarter']] });
       a.hq.reg = ref;
     } else { var r = byId(S.register, a.hq.reg, 'ref'); if (r) { r.status = 'Sent to Headquarter'; r.history.push([d, again ? 'Reply sent to Headquarter' : 'Sent to Headquarter']); } }
@@ -2206,7 +2361,7 @@
   };
   function canManage(t) { var v = curUser(); if (v.base === 'Admin') return true; if (access('users') !== 'edit') return false; return t.base === 'Staff' && t.email !== v.email; }
   function ulog(u, text) { (u.log = u.log || []).push([today(), text, me().name]); audit('Access changed', u.email + ': ' + text); }
-  function navGroups() { var g = [], cur = null; NAV.forEach(function (n) { if (n.sec) { cur = { sec: n.sec, items: [] }; g.push(cur); } else if (cur) cur.items.push(n); }); return g; }
+  function navGroups() { var g = [], cur = null; NAV.forEach(function (n) { if (n.sec) { cur = { sec: n.sec, icon: n.icon, items: [] }; g.push(cur); } else if (cur) cur.items.push(n); }); return g; }
   function lvTag(l) { return '<span class="lvt lv-' + l + '">' + LVN[l] + '</span>'; }
   function lvSelect(chg, attrs, val, max) { return '<select class="select sm lvs lv-' + val + '" data-chg="' + chg + '" ' + attrs + '>' + LV.map(function (l) { var dis = max && LV.indexOf(l) > LV.indexOf(max); return '<option value="' + l + '"' + (l === val ? ' selected' : '') + (dis ? ' disabled' : '') + '>' + LVN[l] + (dis ? ' (more than you have)' : '') + '</option>'; }).join('') + '</select>'; }
   function userPage(id) {
@@ -2642,7 +2797,7 @@
   PAGES.numbering = function () {
     var y = today().slice(0, 4);
     var rows = [
-      ['Official letter', 'TDF-{DEPT}-{YYYYMMDD}-{nnn}', regRef('Official', 'BCO', today()), 'Per department, per year'],
+      ['Official letter', 'TDF-{DEPT}-{YYYYMMDD}-{nnn}', regRef('Official', 'BCO', today()), 'One running number for all departments, per year. Multipurpose Center letters use MPC'],
       ['Finance document', 'BD-{DEPT}-{YYYYMMDD}-{nnn}', regRef('Finance', 'WFD', today()), 'Per department, per year'],
       ['Requisition', 'REQ-{YYYY}-{nnnn}', nextId('REQ-' + y + '-', S.requisitions, 'id', 4), 'Per year'],
       ['Advance request', 'ADV-{YYYY}-{nnn}', nextId('ADV-' + y + '-', S.advances, 'id', 3), 'Per year'],
@@ -2689,7 +2844,7 @@
   ACT.goCo = function (el) { ui.tab.prj = 'closeout'; location.hash = '#/project/' + el.dataset.p; };
   ACT.coStart = function (el) { var p = project(el.dataset.id); S.closeouts.unshift({ project: p.id, stage: 'Whole project', delivered: p.end, paid: '', items: { ack: false, pcr: false, fin: false, inv: false, media: false, benlist: false } }); hist(p, 'Close-out started'); audit('Started close-out', p.id); save(); render(); toast('Close-out started'); };
   ACT.coSubmit = function (el) {
-    var c = S.closeouts[+el.dataset.i], p = project(c.project), dp = projDept(c.project) || 'BCO', ref = regRef('Official', dp, today());
+    var c = S.closeouts[+el.dataset.i], p = project(c.project), dp = projDept(c.project) || 'BCO', ref = regRef('Official', dp, today(), refCode(c.project, dp));
     S.register.unshift({ kind: 'Official', particular: 'Project Completion Report - ' + (p ? p.name : c.project) + ' (' + c.stage + ')', dept: dp, date: today(), ref: ref, about: ['Project', c.project], status: 'Sent to Headquarter', ext: '', hq: '', link: 'PCR-' + c.project + '.pdf', history: [[today(), 'Submitted to Coordination Office'], [today(), 'Sent to Headquarter']] });
     c.submitted = today(); c.reg = ref; audit('Sent close-out pack', c.project + ' → ' + ref); save(); render(); toast('Pack sent to HQ as ' + ref);
   };
