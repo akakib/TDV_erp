@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v51', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v52', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -23,7 +23,7 @@
   function pct(a, b) { return b ? Math.round(a / b * 100) : 0; }
   function date(d) { if (!d || d === '-') return '-'; var x = new Date(d + 'T00:00:00'); return isNaN(x) ? d : x.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); }
   function initials(n) { return String(n).split(' ').map(function (p) { return p[0]; }).slice(0, 2).join('').toUpperCase(); }
-  function today() { return '2026-11-08'; }
+  function today() { return '2026-12-08'; }
   function project(id) { return S.projects.filter(function (p) { return p.id === id; })[0]; }
   function pname(id) { var p = project(id); return p ? p.name : id; }
   function nextId(prefix, list, key, pad) { var max = 0; list.forEach(function (x) { var m = String(x[key || 'id']).match(/(\d+)$/); if (m) max = Math.max(max, +m[1]); }); return prefix + String(max + 1).padStart(pad || 4, '0'); }
@@ -205,7 +205,7 @@
     var rows = S.projects.map(function (p) { return { p: p, x: prjLv(u, p.id) }; }).filter(function (r) { return r.x.any; });
     return '<div class="card" style="margin-top:16px"><div class="card-h"><div><h3>Project access</h3><div class="small muted">Staff see only these projects: as manager or team member, given by Admin / Moderator / Finance Manager (Budget only by Admin or Finance Manager), or while a request waits for their approval.</div></div><div class="spacer"></div>' + (canGrantPrj() ? '<button class="btn sm" data-act="paccNew" data-u="' + u.id + '">' + ic('key') + 'Give project access</button>' : '') + '</div>' +
       table([
-        { t: 'Project', v: function (r) { return '<b>' + esc(r.p.name) + '</b><div class="small muted">' + r.p.id + ' · ' + esc(r.p.status) + '</div>'; } },
+        { t: 'Project', v: function (r) { return '<b>' + esc(r.p.name) + '</b><div class="small muted">' + r.p.id + ' · ' + esc(prjWord(r.p)) + '</div>'; } },
         { t: 'Can open', v: function (r) { return lvSummary(r.x); } },
         { t: 'Why', v: function (r) { return '<span class="small">' + esc(r.x.why.join(' · ')) + '</span>'; } },
         { t: '', cls: 'right', v: function (r) { return canGrantPrj() ? (u.pacc || []).map(function (g, i) { return g.p === r.p.id ? '<button class="btn sm ghost" data-act="paccDel" data-u="' + u.id + '" data-i="' + i + '">' + ic('x') + 'Remove given access</button>' : ''; }).join('') : ''; } }
@@ -214,8 +214,15 @@
   function navLabel(id) { var n = NAV.filter(function (x) { return x.id === id; })[0]; return n ? n.label : ''; }
 
   // Who acts on which approval step
-  var MOD_STEPS = ['Project Coordinator', 'Program Coordinator', 'Operation Coordinator', 'Coordinator / Asst. Coordinator', 'Social and Cultural Development Coordinator'];
+  var MOD_STEPS = ['Project Coordinator', 'Program Coordinator', 'Operation Coordinator', 'Information Management Coordinator', 'Department Coordinator', 'Coordinator / Asst. Coordinator', 'Social and Cultural Development Coordinator'];
   function curStep(a) { return a.chain[a.step]; }
+  // 'Department Coordinator' in a chain means the coordinator the project's department reports to (Organisation page)
+  function chainFor(name, pid) {
+    var c = S.chains.filter(function (x) { return x.name === name; })[0], d = pid && dept(projDept(pid));
+    var rv = d && d.line && d.line !== '-' ? d.line : 'Program Coordinator';
+    return (c ? c.steps : ['Department Coordinator', 'Country Director']).map(function (x) { return x === 'Department Coordinator' ? rv : x; });
+  }
+  function firstByMod(chain) { return role === 'moderator' && MOD_STEPS.indexOf(chain[0]) > -1 && chain.length > 1; }
   var FIN_STEPS = ['Finance Manager', 'HR Manager'];
   function isFin() { return role === 'finance'; }
   function roleName(r) { return r === 'admin' ? 'Admin' : r === 'finance' ? 'Finance Manager' : 'Moderator'; }
@@ -250,7 +257,7 @@
     else if (r.page === 'vehicle' && r.id) html = vehiclePage(r.id);
     else if (PAGES[r.page]) html = PAGES[r.page](r);
     else html = PAGES.dashboard(r);
-    if (canSee(r.page) && access(r.page) === 'view' && !(r.page === 'user' && isFinV())) html = '<div class="ro"><div class="notice" style="margin-bottom:14px">' + ic('eye') + '<span><b>View only.</b> You can look at ' + esc(navLabel(pageKey(r.page))) + ' but not change it. Management can give you Edit access.</span></div>' + html + '</div>';
+    if (canSee(r.page) && access(r.page) === 'view' && !(r.page === 'user' && isFinV())) html = '<div class="ro"><div class="notice" style="margin-bottom:14px">' + ic('eye') + '<span><b>View only.</b> You can look at ' + esc(navLabel(pageKey(r.page))) + ' but not change it. The Country Director can give you Edit access.</span></div>' + html + '</div>';
     app.innerHTML = shell(pageKey(r.page), html);
     if (r.page === 'project' && r.id === 'new') { if (ui.editPrj && project(ui.editPrj)) ppfFill(project(ui.editPrj)); ppfCalc(); }
     renderPops();
@@ -318,13 +325,13 @@
     function opt(r, icon, t, d) { return '<button class="role-opt ' + (sel === r ? 'on' : '') + '" data-act="pickrole" data-r="' + r + '"><span class="ic">' + ic(icon) + '</span><span><b>' + t + '</b><span>' + d + '</span></span></button>'; }
     return '<div class="login"><section class="login-hero"><div><img src="assets/logo.png" alt="Türkiye Diyanet Vakfı logo">' +
       '<h1>Humanitarian ERP for<br>TDV Bangladesh Operations</h1><p>Projects, approvals, people, procurement, stock, finance and field operations in one place, with every transaction linked to a project and camp.</p>' +
-      '<div class="facts"><div><b>6</b><span>departments</span></div><div><b>15</b><span>approval chains</span></div><div><b>1</b><span>source of truth</span></div></div></div>' +
+      '<div class="facts"><div><b>3</b><span>project departments</span></div><div><b>13</b><span>approval chains</span></div><div><b>1</b><span>source of truth</span></div></div></div>' +
       '<div class="small" style="opacity:.8">Clickable prototype prepared by Top5Way · sample data only</div></section>' +
       '<section class="login-form"><div class="login-card"><img class="login-logo" src="assets/logo-full.png" alt="Türkiye Diyanet Vakfı"><h2>Sign in to TDV ERP</h2><p class="muted" style="margin:0">Choose a role to explore the prototype.</p>' +
       '<div class="role-pick">' +
-      opt('admin', 'shield', 'Admin (Management)', 'Full access: final approval of requisitions and new projects, finance, payroll, document register, users, workflows and audit log.') +
+      opt('admin', 'shield', 'Admin (Country Director)', 'Full access: final approval of requisitions and new projects, finance, payroll, document register, users, workflows and audit log.') +
       opt('moderator', 'users', 'Moderator (Coordinator)', 'Coordinator level: checks and controls department requisitions, reviews new projects, plans distributions and field visits, and keeps the document register.') +
-      opt('finance', 'coins', 'Finance Manager', 'Finance level: checks budgets, advance requests, purchases and payments before Management, and keeps the accounts.') +
+      opt('finance', 'coins', 'Finance Manager', 'Finance level: checks budgets, advance requests, purchases and payments before the Country Director, and keeps the accounts.') +
       '</div><div class="field" style="margin-bottom:12px"><label>Email</label><input class="input" value="' + esc(S.users[sel].email) + '" readonly></div>' +
       '<div class="field" style="margin-bottom:18px"><label>Password</label><input class="input" type="password" value="demo-password" readonly></div>' +
       '<button class="btn primary" style="width:100%;justify-content:center;padding:11px" data-act="login">Sign in as ' + (sel === 'admin' ? 'Admin' : 'Moderator') + '</button>' +
@@ -332,7 +339,7 @@
   }
 
   function lockPage(page) {
-    return '<div class="lock card card-b"><div class="ic">' + ic('lock') + '</div><h2 style="margin:0 0 6px">No access</h2><p class="muted">The <b>' + esc(navLabel(page) || page) + '</b> page is not part of your access. ' + (MONEY.indexOf(pageKey(page)) > -1 ? 'Money pages belong to the Finance Manager and Management; either of them can give you access.' : 'Management (Admin) can give you access on your user page.') + '</p><a class="btn primary" href="#/dashboard">Back to dashboard</a></div>';
+    return '<div class="lock card card-b"><div class="ic">' + ic('lock') + '</div><h2 style="margin:0 0 6px">No access</h2><p class="muted">The <b>' + esc(navLabel(page) || page) + '</b> page is not part of your access. ' + (MONEY.indexOf(pageKey(page)) > -1 ? 'Money pages belong to the Finance Manager and the Country Director; either of them can give you access.' : 'The Country Director (Admin) can give you access on your user page.') + '</p><a class="btn primary" href="#/dashboard">Back to dashboard</a></div>';
   }
 
   var PAGES = {};
@@ -368,7 +375,7 @@
     }
     h += '</div><div class="grid g3">';
 
-    // Project progress on every dashboard (Management, Moderator, Finance Manager)
+    // Project progress on every dashboard (the Country Director, Moderator, Finance Manager)
     h += progCard();
     // Open tasks beside Project progress (Moderator, Finance Manager)
     if (!isAdmin()) {
@@ -376,7 +383,7 @@
       h += '<div class="card"><div class="card-h"><h3>Open tasks</h3><div class="spacer"></div><a href="#/tasks" class="small">Board</a></div>' + dmore('mine', mine, 3, function (t) { return '<div class="list-item" data-act="go" data-href="#/tasks"><div style="flex:1"><div class="t1">' + esc(t.title) + '</div><div class="t2">' + (t.purpose ? esc(t.purpose) + ' · ' : '') + esc(ownersOf(t).join(', ')) + ' · due ' + date(t.due) + '</div></div>' + badge(t.col) + '</div>'; }) + '</div>';
     }
 
-    // Money in and out: anyone with Cash Receipts access, except Management
+    // Money in and out: anyone with Cash Receipts access, except the Country Director
     if (canSee('receipts') && !isAdmin()) h += cashCard();
 
     // Approval queue
@@ -391,19 +398,19 @@
       advL.sort(function (x, y) { return advO[x.st] - advO[y.st]; });
       h += '<div class="card"><div class="card-h"><h3>Advances</h3><div class="spacer"></div><a href="#/advances" class="small">View all</a></div>' + (advL.length ? dmore('adv', advL, 3, function (x) { return '<div class="list-item" data-act="openAdv" data-id="' + x.ad.id + '"><div style="flex:1;min-width:0"><div class="t1">' + x.ad.id + ' · ' + esc(x.ad.dept) + ' · ' + esc(advLabel(x.ad)) + '</div><div class="t2">' + money(advTotal(x.ad)) + (x.st === 'Not in Cash Receipts' ? ' · ' + money(x.ad.received - advIn(x.ad)) + ' to record' : '') + '</div></div><span class="badge ' + (x.st === 'Not in Cash Receipts' || x.st === 'HQ query' ? 'warn' : x.st === 'Draft' ? '' : 'violet') + '">' + x.st + '</span></div>'; }) : '<div class="card-b muted small">No open advance.</div>') + '</div>';
     }
-    // Reports: Management only
+    // Reports: The Country Director only
     if (isAdmin()) h += reportsCard();
     // Program and correspondence cards: not on the Finance Manager dashboard
     if (!fin) {
     h += '<div class="card"><div class="card-h"><h3>Delayed activities</h3></div>' + dmore('del', delayed, 3, function (a) { return '<div class="list-item" data-act="go" data-href="#/project/' + a.project + '"><div style="flex:1"><div class="t1">' + esc(a.name) + '</div><div class="t2">' + esc(pname(a.project)) + ' · due ' + date(a.due) + ' · ' + esc(ownersOf(a).join(', ')) + '</div></div>' + badge('Delayed') + '</div>'; }) + '</div>';
 
-    // HQ follow-up: Management sends and records HQ's decision
+    // HQ follow-up: The Country Director sends and records HQ's decision
     var hqs = S.approvals.filter(function (a) { return hqOpen(a) && pOK(a.project, 'history'); }).sort(function (x, y) { var o = { 'To send': 0, Query: 1, Sent: 2 }; return o[x.hq.status] - o[y.hq.status]; });
     h += '<div class="card"><div class="card-h"><h3>HQ follow-up</h3><div class="spacer"></div><a href="#/approvals" class="small">Approvals</a></div>' + (hqs.length ? dmore('hq', hqs, 3, function (a) { return '<div class="list-item" data-act="openApproval" data-id="' + a.id + '"><div style="flex:1;min-width:0"><div class="t1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(a.title) + '</div><div class="t2">' + a.id + ' · ' + a.type + (a.hq.status === 'Sent' && a.hq.sent ? ' · sent ' + daysSince(a.hq.sent) + ' days ago' : '') + '</div></div>' + hqBadge(a.hq.status) + '</div>'; }) : '<div class="empty">Nothing to send to HQ or waiting for HQ.</div>') + '</div>';
 
     // External approvals (CiC / RRRC / HQ) from the document register
-    var ext = S.register.filter(function (r) { return regOpen(r) && (!r.about || r.about[0] !== 'Project' || pOK(r.about[1])); });
-    if (!isAdmin()) h += '<div class="card"><div class="card-h"><h3>Waiting outside the office</h3><div class="spacer"></div><a href="#/register" class="small">Register</a></div>' + (ext.length ? dmore('ext', ext, 3, function (r) { return '<div class="list-item" data-act="openReg" data-id="' + esc(r.ref) + '"><div style="flex:1;min-width:0"><div class="t1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.particular) + '</div><div class="t2">' + esc(r.ref) + ' · ' + daysSince(r.history[r.history.length - 1][0]) + ' days</div></div>' + regBadge(r.status) + '</div>'; }) : '<div class="empty">Nothing pending at CiC, RRRC or HQ.</div>') + '</div>';
+    var ext = S.register.filter(function (r) { return regWait(r) && (!r.about || r.about[0] !== 'Project' || pOK(r.about[1])); });
+    if (!isAdmin()) h += '<div class="card"><div class="card-h"><h3>Waiting outside the office</h3><div class="spacer"></div><a href="#/register" class="small">Register</a></div>' + (ext.length ? dmore('ext', ext, 3, function (r) { return '<div class="list-item" data-act="openReg" data-id="' + esc(r.ref) + '"><div style="flex:1;min-width:0"><div class="t1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.particular) + '</div><div class="t2">' + esc(r.ref) + ' · ' + (r.status === 'Waiting for Permission' ? regWho(r) + ' · ' : '') + daysSince(regLast(r)) + ' days</div></div>' + regBadge(r.status) + '</div>'; }) : '<div class="empty">Nothing pending at CiC, RRRC or HQ.</div>') + '</div>';
 
     // Close-out deadlines
     var cos = coSorted().filter(function (x) { return !x.c.submitted && pOK(x.c.project, 'closeout'); });
@@ -421,7 +428,7 @@
     var list = (t.cur === 'mine' ? myQueue() : t.cur === 'hq' ? all.filter(hqOpen) : all.filter(function (a) { return a.status === t.cur; })).filter(function (a) { return !type || a.type === type; });
     var types = ['Requisition', 'Project', 'Distribution', 'Advance', 'Purchase', 'Payment', 'Leave', 'Budget', 'Recruitment'];
     var h = head('Approvals', 'One approval engine for department requisitions, new projects, distributions, purchases, payments and leave.', '', '');
-    h += '<div class="notice" style="margin-bottom:14px">' + ic('shield') + '<span>' + (isAdmin() ? 'As <b>Admin (Management)</b> you give the final “Approved by” signature, act for the Finance step, send approved items to HQ and record HQ’s decision. “Checked by” and “Controlled by” steps belong to coordinators.' : 'As <b>Moderator (Coordinator)</b> you sign the “Checked by” and “Controlled by” steps of the department forms. After you, the request goes to Management.') + '</span></div>';
+    h += '<div class="notice" style="margin-bottom:14px">' + ic('shield') + '<span>' + (isAdmin() ? 'As <b>Admin (Country Director)</b> you give the final “Approved by” signature, act for the Finance step, send approved items to HQ and record HQ’s decision. “Checked by” and “Controlled by” steps belong to coordinators.' : 'As <b>Moderator (Coordinator)</b> you sign the “Checked by” and “Controlled by” steps of the department forms. After you, the request goes to the Country Director.') + '</span></div>';
     h += t.html + '<div class="card"><div class="toolbar"><select class="select" data-act="filter" data-k="aprType"><option value="">All types</option>' + types.map(function (x) { return '<option ' + (x === type ? 'selected' : '') + '>' + x + '</option>'; }).join('') + '</select><span class="muted small">' + list.length + ' requests</span></div>';
     h += table([
       { t: 'Request', v: function (a) { return '<b>' + esc(a.title) + '</b><div class="small muted">' + a.id + ' · ' + date(a.date) + '</div>'; } },
@@ -436,29 +443,72 @@
 
   PAGES.projects = function () {
     var q = (ui.filter.prjQ || '').toLowerCase();
-    var VPL = VP(), groups = { all: VPL, await: VPL.filter(function (p) { return PRJ_WAIT.indexOf(p.status) > -1 || p.status === 'Deferred'; }), Ongoing: VPL.filter(function (p) { return p.status === 'Ongoing'; }), Completed: VPL.filter(function (p) { return p.status === 'Completed'; }), hq: VPL.filter(function (p) { return prjHqOpen(p).length; }) };
-    var t = tabs('prjl', [['all', 'All', groups.all.length], ['await', 'Awaiting approval', groups.await.length], ['Ongoing', 'Ongoing', groups.Ongoing.length], ['hq', 'With HQ', groups.hq.length], ['Completed', 'Completed', groups.Completed.length]], 'all');
+    var VPL = VP(), groups = { all: VPL, await: VPL.filter(function (p) { return PRJ_WAIT.indexOf(p.status) > -1 || ['Deferred', 'Waiting for Permission'].indexOf(p.status) > -1; }), Ongoing: VPL.filter(function (p) { return p.status === 'Ongoing'; }), Completed: VPL.filter(function (p) { return p.status === 'Completed'; }), hq: VPL.filter(function (p) { return prjHqOpen(p).length || ['Sent to HQ', 'HQ query', 'To send to HQ'].indexOf(p.status) > -1; }) };
+    var t = tabs('prjl', [['all', 'All', groups.all.length], ['await', 'Waiting', groups.await.length], ['Ongoing', 'Ongoing', groups.Ongoing.length], ['hq', 'With HQ', groups.hq.length], ['Completed', 'Implemented', groups.Completed.length]], 'all');
     var list = groups[t.cur].filter(function (p) { return !q || (p.name + p.id + prjRef(p) + ptl(ppfOf(p).type) + p.camps.join(' ')).toLowerCase().indexOf(q) > -1; });
-    var h = head('Projects', 'Every transaction links back to a project and camp. New projects are approved inside the office, then Management sends them to HQ.', '<button class="btn" data-act="toast" data-msg="Project list exported to Excel (demo)">' + ic('down') + 'Excel</button><button class="btn primary" data-act="newProject">' + ic('plus') + 'New project</button>');
+    var h = head('Projects', 'Every transaction links back to a project and camp. New projects are approved inside the office, then the Country Director sends them to HQ.', '<button class="btn" data-act="toast" data-msg="Project list exported to Excel (demo)">' + ic('down') + 'Excel</button><button class="btn primary" data-act="newProject">' + ic('plus') + 'New project</button>');
     h += t.html + '<div class="card"><div class="toolbar"><input class="input" placeholder="Search by name, code, reference or camp" data-act="filterInput" data-k="prjQ" value="' + esc(ui.filter.prjQ || '') + '" style="width:260px"><span class="muted small">' + list.length + ' projects</span></div>';
     h += table([
       { t: 'Project', v: function (p) { return '<b>' + esc(p.name) + '</b><div class="small muted">' + p.id + (prjRef(p) ? ' · <span class="num">' + esc(prjRef(p)) + '</span>' : '') + ' · ' + esc(ptl(ppfOf(p).type)) + ' · ' + esc(p.camps.join(', ')) + '</div>'; } },
       { t: 'Budget', cls: 'right num', v: function (p) { return short(p.budget); } },
-      { t: 'Spent', v: function (p) { var b = pct(p.spent, p.budget); return '<div class="row" style="min-width:140px">' + barHtml(b, burnCls(b)) + '<span class="small num">' + b + '%</span></div>'; } },
-      { t: 'Progress', v: function (p) { return '<div class="row" style="min-width:120px">' + barHtml(p.progress, 'ok') + '<span class="small num">' + p.progress + '%</span></div>'; } },
+      { t: 'Spent', v: function (p) { var b = pct(p.spent, p.budget); return '<div class="row" style="min-width:140px">' + barHtml(b, p.status === 'Completed' && b <= 100 ? 'ok' : burnCls(b)) + '<span class="small num">' + b + '%</span></div>'; } },
+      { t: 'Progress', v: function (p) { return '<div class="row" style="min-width:120px">' + barHtml(prjProgress(p).pct, 'ok') + '<span class="small num">' + prjProgress(p).pct + '%</span></div>'; } },
       { t: 'Manager', v: function (p) { return esc(p.manager); } },
       { t: 'Deadline', v: function (p) { return date(p.end) + '<div>' + dueTag(p.end, p.status !== 'Ongoing', true) + '</div>'; } },
-      { t: 'Status', v: function (p) { var a = prjApproval(p); return badge(p.status) + prjHqBadge(p) + (a && canAct(a) ? ' <span class="badge info">Your turn</span>' : ''); } }
+      { t: 'Status', v: function (p) { var a = prjApproval(p); return prjBadge(p) + prjHqBadge(p) + (a && canAct(a) ? ' <span class="badge info">Your turn</span>' : ''); } }
     ], list, { link: function (p) { return '#/project/' + p.id; }, empty: 'No projects here.' }) + '</div>';
     return h;
   };
+
+  // The seven steps of a project, from its approval, the HQ log and the cash book
+  function prjSteps(p) {
+    var a = prjApproval(p), f = p.flow || {}, h0 = (p.history || [])[0], d = dept(projDept(p.id)) || {}, log = (a && a.log) || [], last = a ? a.chain.length - 1 : 1;
+    var rv = a && a.chain.length > 1 ? a.chain[0] : (d.line && d.line !== '-' ? d.line : 'Program Coordinator'), stop = { Returned: ['Returned', 'warn'], Deferred: ['Deferred', 'warn'], Rejected: ['Rejected', 'bad'] };
+    var hq = a && a.hq, dec = p.hq || (hq && hq.decided && hq.status !== 'Query' ? { status: hq.status, date: hq.decided.date, ref: hq.decided.ref } : null), hqs = dec && dec.status;
+    var cashIn = S.cash.filter(function (c) { return c.dir === 'in' && c.project === p.id && c.kind === 'HQ advance'; }).map(function (c) { return c.date; }).sort()[0];
+    var bud = (f.budget && f.budget[0]) || cashIn, end = (f.done && f.done[0]) || p.completed || (p.status === 'Completed' ? p.end : ''), running = PRJ_OK.indexOf(p.status) > -1;
+    function sign(i, k) { // an office signature: signed, waiting, or stopped here
+      var lg = log[i], fl = f[k];
+      if (lg || fl) return { st: 'done', tag: 'Approved', d: lg ? lg[2] : fl[0], by: lg ? lg[1] : fl[1] };
+      if (a && a.step === i && stop[a.status]) return { st: stop[a.status][1], tag: stop[a.status][0], why: a.remark, d: k === 'director' && f.stop ? f.stop[0] : '' };
+      return running ? { st: 'done', tag: 'Approved', d: '' } : {};
+    }
+    var L = [
+      { t: 'Project Creation', who: d.title || 'Department coordinator', ic: 'file', s: p.status === 'Draft' && !(a && a.status === 'Returned') ? {} : { st: 'done', tag: 'Completed', d: f.created ? f.created[0] : h0 ? h0[0] : p.start } },
+      { t: rv + ' Review', who: S.people[rv] || '', ic: 'users', s: sign(0, 'review') },
+      { t: 'Country Director Review', who: S.people['Country Director'] || '', ic: 'shield', s: sign(last, 'director') },
+      { t: 'Sent to General Center', who: 'TDF HQ', ic: 'mega', s: hq && hq.sent ? { st: 'done', tag: 'Sent', d: hq.sent } : f.sent ? { st: 'done', tag: 'Sent', d: f.sent[0] } : running ? { st: 'done', tag: 'Sent' } : {} },
+      { t: 'Approved / Disapproved', who: 'TDF HQ', ic: 'check', s: hqs === 'Approved' ? { st: 'done', tag: 'Approved', d: dec.date } : hqs === 'Rejected' ? { st: 'bad', tag: 'Disapproved', d: dec.date } : hqs === 'Deferred' ? { st: 'warn', tag: 'Deferred', d: dec.date } : hq && hq.status === 'Query' ? { st: 'warn', tag: 'HQ question', why: (hq.log[hq.log.length - 1] || [])[4] } : running ? { st: 'done', tag: 'Approved' } : {} },
+      { t: 'Budget Received', who: 'From TDF HQ', ic: 'coins', s: bud && running ? { st: 'done', tag: 'Completed', d: bud } : {} },
+      { t: 'Project Completed', who: 'Implemented', ic: 'ok', s: p.status === 'Completed' ? { st: 'done', tag: 'Completed', d: end } : {} }
+    ];
+    // the first step without a result is the current one; the later ones get an expected date
+    var gap = [1, 2, 2, 2, 14, 5, 0], base = '', plus = 0, cur = false, halt = false;
+    L.forEach(function (x, i) {
+      var s = x.s; if (s.st === 'done') { if (s.d) base = s.d; return; }
+      if (s.st) { halt = true; return; }
+      if (halt) { s.st = 'off'; s.tag = 'Pending'; return; }
+      plus += gap[i]; s.st = cur ? '' : 'cur'; s.tag = !cur && i === 6 && p.status === 'Ongoing' ? 'In progress' : 'Pending'; cur = true;
+      var e1 = addDays(base || today(), plus), e2 = addDays(today(), plus); s.exp = i === 6 ? p.end : e1 > e2 ? e1 : e2;
+    });
+    return L;
+  }
+  function flowCard(p) {
+    var r = prjReg(p), perm = '';
+    if (r && r.status === 'Waiting for Permission') perm = '<span class="badge warn">Waiting</span> ' + regWho(r) + ' permission, since ' + date(regLast(r));
+    else if (r) { var ok = r.history.filter(function (x) { return /^Approved by (CiC|RRRC)$/.test(x[1]); }).pop(); if (ok) perm = '<span class="badge ok">Approved</span> ' + esc(ok[1]) + ' on ' + date(ok[0]); }
+    return '<div class="card flow"><div class="flow-r">' + prjSteps(p).map(function (x, i) {
+      var s = x.s, pill = s.st === 'done' ? 'ok' : s.st === 'cur' ? 'info' : s.st === 'bad' ? 'bad' : s.st === 'warn' ? 'warn' : '';
+      return '<div class="fs ' + (s.st || '') + '"><div class="fi">' + ic(x.ic) + '</div><div class="ft"><b>' + (i + 1) + '. ' + esc(x.t) + '</b><span>' + esc(x.who) + '</span><span class="fd">' + (s.d ? date(s.d) : s.exp ? 'Expected ' + date(s.exp) : '&nbsp;') + '</span><span class="badge ' + pill + '">' + s.tag + '</span>' + (s.why ? '<span class="fw">' + esc(s.why) + '</span>' : '') + '</div></div>';
+    }).join('') + '</div>' + (perm ? '<div class="flow-p">' + ic('map') + '<b>Camp permission:</b> ' + perm + ' <button class="btn sm ghost" data-act="openReg" data-id="' + esc(r.ref) + '">' + esc(r.ref) + '</button></div>' : '') + '</div>';
+  }
 
   function projectDetail(id) {
     if (id === 'new') return projectForm();
     var p = project(id);
     if (!p) return head('Project not found', '', '<a class="btn" href="#/projects">Back</a>');
     var prog = S.programs.filter(function (x) { return x.id === p.program; })[0], a = prjApproval(p);
-    var px = pv(id); if (!px.any) return head(esc(p.name) + ' ' + badge(p.status), p.id, '', '<a href="#/projects">Projects</a> / ' + p.id) + '<div class="empty">' + ic('lock') + '<div style="margin-top:8px"><b>You cannot open this project.</b></div><div class="small">Admin, Moderator or Finance Manager can give you access to the whole project or only some parts of it.</div></div>';
+    var px = pv(id); if (!px.any) return head(esc(p.name) + ' ' + prjBadge(p), p.id, '', '<a href="#/projects">Projects</a> / ' + p.id) + '<div class="empty">' + ic('lock') + '<div style="margin-top:8px"><b>You cannot open this project.</b></div><div class="small">Admin, Moderator or Finance Manager can give you access to the whole project or only some parts of it.</div></div>';
     var t = tabs('prj', [['overview', 'Overview'], ['remarks', 'Remarks', rmOf(id).length], ['activities', 'Activities', S.activities.filter(function (x) { return x.project === id; }).length], ['dist', 'Beneficiaries & distribution'], ['docs', 'Documents'], ['ppf', 'Project Proposal Form (PPF)'], ['history', 'Approvals & HQ', prjHqAll(p.id).length || null]].concat(coOf(id).length || p.status === 'Completed' ? [['closeout', 'Close-out', coOf(id).filter(function (x) { return !x.c.submitted; }).length || null]] : [], [['budget', 'Budget']]).filter(function (x) { return (px.lv[x[0]] || 'none') !== 'none'; }));
     var actions = '';
     var pEd = access('projects') === 'edit' || p.manager === me().name;
@@ -471,17 +521,18 @@
     if (p.status === 'Ongoing') { actions += '<button class="btn" data-act="newActivity" data-id="' + p.id + '">' + ic('plus') + 'Activity</button>'; if (isAdmin()) actions += '<button class="btn ok" data-act="completeProject" data-id="' + p.id + '">' + ic('ok') + 'Mark as completed</button>'; }
     if (p.status === 'Completed') actions += '<button class="btn primary" data-act="toast" data-msg="' + ppfNo(p) + '.pdf downloaded in the PPF V3 layout (demo)">' + ic('down') + 'PPF (PDF)</button>';
     if (!allPrj(curUser()) && !px.full) actions = '';
-    var h = head(esc(p.name) + ' ' + badge(p.status) + prjHqBadge(p), p.id + (prjRef(p) ? ' · ' + prjRef(p) : '') + ' · ' + esc(prog ? prog.name : '') + ' · ' + esc(ptl(ppfOf(p).type)), actions, '<a href="#/projects">Projects</a> / ' + p.id);
+    var h = head(esc(p.name) + ' ' + prjBadge(p) + prjHqBadge(p), p.id + (prjRef(p) ? ' · ' + prjRef(p) : '') + ' · ' + esc(prog ? prog.name : '') + ' · ' + esc(ptl(ppfOf(p).type)), actions, '<a href="#/projects">Projects</a> / ' + p.id);
     var note = '';
-    if (p.status === 'Draft') note = a && a.status === 'Returned' ? ['warn', '<b>Returned by ' + esc(a.chain[a.step] === 'Program Coordinator' ? 'Programme Coordinator' : a.chain[a.step]) + ':</b> ' + esc(a.remark || '') + ' Use Edit to fix the details, then submit it again.'] : ['info', 'Draft. Submit it for approval when the details are ready.'];
+    if (p.status === 'Draft') note = a && a.status === 'Returned' ? ['warn', '<b>Returned by ' + esc(a.chain[a.step]) + ':</b> ' + esc(a.remark || '') + ' Use Edit to fix the details, then submit it again.'] : ['info', 'Draft. Submit it for approval when the details are ready.'];
     if (p.status === 'Deferred') note = ['warn', '<b>Deferred' + (a && a.remark ? ':</b> ' + esc(a.remark) : '.</b>') + ' Resubmit it when it is ready to be looked at again; approval starts from the first step.'];
     if (p.status === 'Rejected') note = ['warn', '<b>Rejected' + (a && a.remark ? ':</b> ' + esc(a.remark) : '.</b>') + ' This project is closed. Copy as new draft starts a new project with the same details.'];
-    if (p.status === 'Pending approval' && a) note = ['warn', 'Waiting for <b>' + esc(curStep(a)) + '</b> (' + (a.step + 1) + ' of ' + a.chain.length + '). After Management approves, Management sends it to HQ.'];
-    if (p.status === 'To send to HQ') note = ['violet', 'Approved inside the office. <b>Management</b> now sends it to HQ.'];
-    if (p.status === 'HQ query' && a && a.hq) note = ['warn', '<b>HQ asked a question:</b> ' + esc((a.hq.log[a.hq.log.length - 1] || [])[4] || '') + ' Management replies and sends it again.'];
+    if (p.status === 'Pending approval' && a) note = ['warn', 'Waiting for <b>' + esc(curStep(a)) + '</b> (' + (a.step + 1) + ' of ' + a.chain.length + '). After the Country Director approves, the Country Director sends it to HQ.'];
+    if (p.status === 'To send to HQ') note = ['violet', 'Approved inside the office. The <b>Country Director</b> now sends it to HQ.'];
+    if (p.status === 'HQ query' && a && a.hq) note = ['warn', '<b>HQ asked a question:</b> ' + esc((a.hq.log[a.hq.log.length - 1] || [])[4] || '') + ' The Country Director replies and sends it again.'];
+    if (p.status === 'Waiting for Permission') { var wr = prjReg(p); note = ['warn', 'Approved by HQ. Waiting for the ' + (wr ? regWho(wr) + ' letter (<b>' + esc(wr.ref) + '</b>)' : 'CiC / RRRC letter') + ' before the work starts.']; }
     if (p.status === 'Sent to HQ') note = ['violet', 'Approved inside the office and sent to HQ' + (p.hqReg ? ' under <b>' + esc(p.hqReg) + '</b>' : '') + '. Waiting for the HQ decision.'];
     if (note) h += '<div class="notice ' + (note[0] === 'warn' ? 'warn' : '') + '" style="margin-bottom:14px">' + ic(note[0] === 'violet' ? 'mega' : 'clock') + '<span>' + note[1] + '</span></div>';
-    h += t.html; var h0 = h.length;
+    h += flowCard(p) + t.html; var h0 = h.length;
     var b = pct(p.spent, p.budget);
     if (t.cur === 'overview') {
       h += prjHqNotice(p);
@@ -489,13 +540,12 @@
         kpi('coins', 'warn', 'Budget used', b + '%', short(p.spent) + ' of ' + short(p.budget), '#/project/' + id) +
         kpi('chart', 'ok', 'Progress', prjProgress(p).pct + '%', prjProgress(p).src, '#/project/' + id) +
         kpi('users', '', 'Beneficiaries', p.beneficiaries.toLocaleString('en-IN'), 'target ' + p.target.toLocaleString('en-IN'), '#/project/' + id) +
-        kpi('alert', p.risk === 'High' ? 'bad' : 'warn', 'Risk level', p.risk, 'from monitoring', '#/project/' + id) + '</div>';
+        riskCard(p) + '</div>';
       h += '<div class="grid g2"><div class="card"><div class="card-h"><h3>Project details</h3></div><div class="card-b"><dl class="kv">' +
         '<dt>Program</dt><dd>' + esc(prog ? prog.name : '-') + '</dd><dt>Project type</dt><dd>' + esc(ptl(ppfOf(p).type)) + '</dd><dt>Reference no.</dt><dd>' + (prjRef(p) ? '<button class="btn sm ghost" data-act="openReg" data-id="' + esc(prjRef(p)) + '">' + esc(prjRef(p)) + '</button>' : '<span class="muted small">given when the letter is registered</span>') + '</dd><dt>Camps</dt><dd>' + p.camps.map(function (c) { return '<span class="tag">' + esc(c) + '</span>'; }).join(' ') + '</dd>' +
         '<dt>Duration</dt><dd>' + date(p.start) + ' to ' + date(p.end) + '</dd><dt>Deadline</dt><dd>' + date(p.end) + ' ' + dueTag(p.end, p.status !== 'Ongoing', true) + ((p.status === 'Ongoing' || p.status === 'Draft') && (access('projects') === 'edit' || p.manager === me().name) ? ' <button class="btn sm ghost" data-act="chgDue" data-k="prj" data-id="' + p.id + '">' + ic('cal') + 'Change</button>' : '') + '</dd><dt>Manager</dt><dd>' + esc(p.manager) + '</dd><dt>HQ decision</dt><dd>' + esc(hqText(p)) + '</dd><dt>PPF</dt><dd>' + ppfNo(p) + '</dd></dl></div></div>' +
         '<div class="card"><div class="card-h"><h3>Monitoring</h3></div><div class="card-b"><div class="section-t" style="margin-top:0">Beneficiary target</div><div class="row">' + barHtml(pct(p.beneficiaries, p.target), 'ok') + '<span class="small num">' + pct(p.beneficiaries, p.target) + '%</span></div>' +
-        '<div class="section-t">Budget burn vs time</div><div class="row">' + barHtml(b, burnCls(b)) + '<span class="small num">' + b + '%</span></div>' +
-        '<div class="section-t">Latest updates</div><div class="timeline">' + (p.history && p.history.length ? p.history.slice(-3).reverse().map(function (x) { return '<div><b>' + esc(x[1]) + '</b><div class="small muted">' + date(x[0]) + ' · ' + esc(x[2]) + '</div></div>'; }).join('') : '<div><b>Distribution completed</b> in Camp 8E<div class="small muted">26 Oct 2026 · Sabina Akter</div></div><div><b>PR-0457</b> raised for 3,000 baskets<div class="small muted">06 Nov 2026 · Tanvir Ahmed</div></div><div><b>Monthly report</b> drafted<div class="small muted">06 Nov 2026 · Nadia Rahman</div></div>') + '</div></div></div></div>' + indCard(p) + rmPeek(p) + recBox(p) + teamCard(p) + paccCard(p);
+        '<div class="section-t">Budget burn vs time</div><div class="row">' + barHtml(b, burnCls(b)) + '<span class="small num">' + b + '%</span></div></div></div></div>' + indCard(p) + rmPeek(p) + recBox(p) + teamCard(p) + paccCard(p);
     } else if (t.cur === 'remarks') {
       h += rmTab(p);
     } else if (t.cur === 'closeout') {
@@ -510,7 +560,7 @@
         { t: 'Variance', cls: 'right num', v: function (l, i) { var v = Math.round(p.budget * l[1]) - lineAct(l, i); return '<span style="color:' + (v < 0 ? 'var(--bad)' : 'var(--ok)') + '">' + money(v) + '</span>'; } },
         { t: 'Used', v: function (l, i) { var u = Math.round(lineAct(l, i) / (p.budget * l[1]) * 100); return '<div class="row">' + barHtml(u, burnCls(u)) + '<span class="small">' + u + '%</span></div>'; } },
         { t: 'Status', v: function (l) { var a = lineReq(p.id, l[0]); return a ? '<span data-act="openApproval" data-id="' + a.id + '" style="cursor:pointer">' + badge(lineSt(a)) + '<div class="small muted">' + a.type + ' · ' + a.id + ' · ' + date(a.date) + '</div></span>' : '<span class="muted small">No request</span>'; } }
-      ], lines) + '</div><p class="small muted">Status shows the latest request on each budget line (purchase, payment or budget revision). ' + (isAdmin() || isFinV() ? 'Budget changes are made by Finance and Management.' : 'View only. Budget changes go through Finance and Management.') + '</p>';
+      ], lines) + '</div><p class="small muted">Status shows the latest request on each budget line (purchase, payment or budget revision). ' + (isAdmin() || isFinV() ? 'Budget changes are made by Finance and the Country Director.' : 'View only. Budget changes go through Finance and the Country Director.') + '</p>';
     } else if (t.cur === 'activities') {
       h += '<div class="card">' + table([
         { t: 'Activity', v: function (x) { return '<b>' + esc(x.name) + '</b>'; } },
@@ -564,31 +614,38 @@
   }
 
   PAGES.programs = function () {
-    var h = head('Departments & Programs', 'Six departments of the Bangladesh Coordination Office: BCO, CND, WFD, EDU, RAD and SCD. Pick a department to see its programs and projects. The Multipurpose Center is a program of SCD; its letters are numbered TDF-MPC-….', isAdmin() ? '<button class="btn primary" data-act="toast" data-msg="New program form (demo)">' + ic('plus') + 'New program</button>' : '');
+    var h = head('Departments & Programs', 'Projects belong to three departments: Welfare (WFD), Education (EDU) and Religious Affairs (RAD). The Coordination Office (BCO) has no projects, only its reports and letters. The Multipurpose Center is under Education; its letters are numbered TDF-MPC-….', isAdmin() ? '<button class="btn primary" data-act="toast" data-msg="New program form (demo)">' + ic('plus') + 'New program</button>' : '');
+    var bcoDocs = S.register.filter(function (r) { return r.kind === 'Official' && r.dept === 'BCO'; }).sort(function (a, b) { return (a.date || a.at) < (b.date || b.at) ? 1 : -1; });
     var dcnt = function (c) { return VP().filter(function (p) { return projDept(p.id) === c; }).length; };
-    var dt = tabs('dept', [['all', 'All', VP().length]].concat(S.departments.map(function (d) { return [d.code, d.code, dcnt(d.code)]; })), 'all');
+    var dt = tabs('dept', [['all', 'All', VP().length]].concat(S.departments.filter(function (d) { return d.prj; }).map(function (d) { return [d.code, d.name.replace(' Department', ''), dcnt(d.code)]; }), [['BCO', 'Coordination Office', bcoDocs.length]]), 'all');
     var progs = S.programs.filter(function (g) { return dt.cur === 'all' || g.dept === dt.cur; });
     var tb = progs.reduce(function (x, g) { return x + g.budget; }, 0), ts = progs.reduce(function (x, g) { return x + g.spent; }, 0), tp = pct(ts, tb);
     h += dt.html;
     if (dt.cur !== 'all') {
       var dd = dept(dt.cur) || {};
       h += '<div class="card" style="margin-bottom:16px"><div class="card-b"><div class="row wrap" style="gap:18px"><span class="tag">' + dd.code + '</span><div style="flex:1;min-width:220px"><h3 style="margin:0">' + esc(dd.name) + '</h3><div class="small muted">Head: <b>' + esc(dd.head) + '</b> · ' + esc(dd.title) + (dd.line === '-' ? '' : ' · reports to ' + esc(dd.line)) + '</div></div>' +
-        '<div class="small"><span class="muted">Projects</span> <b class="num">' + dcnt(dt.cur) + '</b></div>' + (progs.length ? '<div class="small"><span class="muted">Budget</span> <b class="num">' + short(tb) + '</b></div><div class="small"><span class="muted">Spent</span> <b class="num">' + short(ts) + ' (' + tp + '%)</b></div>' : '') + '</div></div></div>';
+        '<div class="small"><span class="muted">' + (dd.docs ? 'Documents' : 'Projects') + '</span> <b class="num">' + (dd.docs ? bcoDocs.length : dcnt(dt.cur)) + '</b></div>' + (progs.length ? '<div class="small"><span class="muted">Budget</span> <b class="num">' + short(tb) + '</b></div><div class="small"><span class="muted">Spent</span> <b class="num">' + short(ts) + ' (' + tp + '%)</b></div>' : '') + '</div></div></div>';
+      if (dd.docs) return h + '<div class="card"><div class="card-h"><h3>Reports and letters</h3><div class="spacer"></div><a href="#/register" class="small">Document Register</a></div>' + table([
+        { t: 'Document', v: function (r) { return '<b>' + esc(r.particular) + '</b>' + (r.type ? '<div class="small muted">' + esc(ptl(r.type)) + '</div>' : ''); } },
+        { t: 'Date', v: function (r) { return date(r.date); } },
+        { t: 'Reference', cls: 'num', v: function (r) { return esc(r.ref); } },
+        { t: 'Status', v: function (r) { return regBadge(r.status); } }
+      ], bcoDocs, { rowAct: 'openReg', rowKey: 'ref', empty: 'No documents yet.' }) + '</div>';
       if (!dcnt(dt.cur)) return h + '<div class="card"><div class="empty">This department has no projects yet.</div></div>';
     } else
       h += '<div class="grid g3" style="margin-bottom:16px">' + kpi('coins', '', 'Total budget', short(tb), S.programs.length + ' programs', '#/programs') + kpi('wallet', 'warn', 'Total spent', short(ts), short(tb - ts) + ' left', '#/programs') + kpi('check', tp > 90 ? 'bad' : 'ok', 'Used', tp + '%', 'of the total budget', '#/programs') + '</div>';
     h += '<div class="grid g2">' + progs.map(function (g) {
       var ps = VP().filter(function (p) { return p.program === g.id; }), b = pct(g.spent, g.budget);
       var dp = S.departments.filter(function (d) { return d.code === g.dept; })[0];
-      return '<div class="card"><div class="card-h"><div><h3>' + esc(g.name) + '</h3><div class="small muted">' + (dp ? esc(dp.name) + ' · reports to ' + esc(dp.line === '-' ? 'Management' : dp.line) : '') + '</div></div><div class="spacer"></div><span class="tag">' + (g.dept || '') + '</span></div><div class="card-b"><div class="row" style="margin-bottom:6px"><span class="muted small">Lead: ' + esc(g.lead) + '</span><div class="spacer"></div><span class="small num">' + short(g.spent) + ' / ' + short(g.budget) + '</span></div>' + barHtml(b, burnCls(b)) +
-        '<div class="section-t">Projects</div>' + ps.map(function (p) { return '<div class="list-item" style="padding:9px 0" data-act="go" data-href="#/project/' + p.id + '"><div style="flex:1"><div class="t1">' + esc(p.name) + '</div><div class="t2">' + p.id + (prjRef(p) ? ' · ' + esc(prjRef(p)) : '') + ' · ' + esc(ptl(ppfOf(p).type)) + '</div></div>' + badge(p.status) + '</div>'; }).join('') + (ps.length ? '' : '<div class="small muted" style="padding:9px 0">No projects in this program yet.</div>') + '</div></div>';
+      return '<div class="card"><div class="card-h"><div><h3>' + esc(g.name) + '</h3><div class="small muted">' + (dp ? esc(dp.name) + ' · reports to ' + esc(dp.line) : '') + '</div></div><div class="spacer"></div><span class="tag">' + (g.dept || '') + '</span></div><div class="card-b"><div class="row" style="margin-bottom:6px"><span class="muted small">Lead: ' + esc(g.lead) + '</span><div class="spacer"></div><span class="small num">' + short(g.spent) + ' / ' + short(g.budget) + '</span></div>' + barHtml(b, burnCls(b)) +
+        '<div class="section-t">Projects</div>' + ps.map(function (p) { return '<div class="list-item" style="padding:9px 0" data-act="go" data-href="#/project/' + p.id + '"><div style="flex:1"><div class="t1">' + esc(p.name) + '</div><div class="t2">' + p.id + (prjRef(p) ? ' · ' + esc(prjRef(p)) : '') + ' · ' + esc(ptl(ppfOf(p).type)) + '</div></div>' + prjBadge(p) + '</div>'; }).join('') + (ps.length ? '' : '<div class="small muted" style="padding:9px 0">No projects in this program yet.</div>') + '</div></div>';
     }).join('') + '</div>';
     return h;
   };
 
 
   // ---------- Project Management: Activities and Progress Monitoring ----------
-  function deptSel(key) { var v = ui.filter[key] || ''; return '<select class="select" data-act="filter" data-k="' + key + '"><option value="">All departments</option>' + S.departments.map(function (d) { return '<option value="' + d.code + '" ' + (v === d.code ? 'selected' : '') + '>' + d.code + ' - ' + esc(d.name) + '</option>'; }).join('') + '</select>'; }
+  function deptSel(key) { var v = ui.filter[key] || ''; return '<select class="select" data-act="filter" data-k="' + key + '"><option value="">All departments</option>' + S.departments.filter(function (d) { return d.prj; }).map(function (d) { return '<option value="' + d.code + '" ' + (v === d.code ? 'selected' : '') + '>' + d.code + ' - ' + esc(d.name) + '</option>'; }).join('') + '</select>'; }
   PAGES.activities = function () {
     var dp = ui.filter.actDept || '';
     var all = S.activities.filter(function (a) { return pOK(a.project, 'activities') && (!dp || projDept(a.project) === dp); });
@@ -606,12 +663,27 @@
     return h;
   };
   function timeUsed(p) { var a = new Date(p.start + 'T00:00:00'), b = new Date(p.end + 'T00:00:00'), n = new Date(today() + 'T00:00:00'); return b <= a ? 100 : Math.max(0, Math.min(100, Math.round((n - a) / (b - a) * 100))); }
-  function monFlag(p) { var g = prjProgress(p).pct, t = timeUsed(p), b = pct(p.spent, p.budget); return g + 15 < t ? ['bad', 'Behind schedule'] : b > g + 15 ? ['warn', 'Spending ahead of progress'] : ['ok', 'On track']; }
+  // Risk level: worked out from the project's own numbers. Every reason is shown; the worst one sets the level.
+  function prjRisk(p) {
+    if (['Completed', 'Rejected', 'Draft', 'Deferred'].indexOf(p.status) > -1) return null;
+    var g = prjProgress(p).pct, t = timeUsed(p), b = pct(p.spent, p.budget), late = daysTo(p.end), hi = [], md = [], r = prjReg(p);
+    if (late < 0) hi.push('Deadline passed ' + (-late) + (late === -1 ? ' day' : ' days') + ' ago');
+    if (g + 15 < t) hi.push('Behind schedule: ' + g + '% done, ' + t + '% of the time used');
+    if (b > g + 15) md.push('Spending ahead of work: ' + b + '% spent, ' + g + '% done');
+    if (r && r.status === 'Waiting for Permission') md.push('Waiting for ' + regWho(r) + ' permission');
+    if (p.status === 'Sent to HQ' || p.status === 'HQ query') md.push('Waiting for Headquarter Permission');
+    return { level: hi.length ? 'High' : md.length ? 'Medium' : 'Low', why: hi.concat(md) };
+  }
+  function riskCard(p) {
+    var k = prjRisk(p), c = !k ? '' : k.level === 'High' ? 'bad' : k.level === 'Medium' ? 'warn' : 'ok';
+    return '<div class="card kpi risk" style="cursor:default"><div class="ic ' + c + '">' + ic('alert') + '</div><div><small>Risk level</small><b>' + (k ? k.level : '-') + '</b>' + (k ? k.why.map(function (x) { return '<em>' + esc(x) + '</em>'; }).join('') : '<em>' + (p.status === 'Completed' ? 'project implemented' : 'not measured in this status') + '</em>') + '</div></div>';
+  }
+  function monFlag(p) { var g = prjProgress(p).pct, t = timeUsed(p), b = pct(p.spent, p.budget); return daysTo(p.end) < 0 || g + 15 < t ? ['bad', 'Behind schedule'] : b > g + 15 ? ['warn', 'Spending ahead of progress'] : ['ok', 'On track']; }
   PAGES.monitoring = function () {
     var dp = ui.filter.monDept || '';
     var list = VP().filter(function (p) { return p.status === 'Ongoing' && (!dp || projDept(p.id) === dp); });
     var fl = list.map(monFlag), n = function (k) { return fl.filter(function (x) { return x[1] === k; }).length; };
-    var h = head('Progress Monitoring', 'Ongoing projects: work done against time passed and money spent. A project is behind when its progress is more than 15 points below the time used.');
+    var h = head('Progress Monitoring', 'Ongoing projects: work done against time passed and money spent. A project is behind when its deadline has passed or its progress is more than 15 points below the time used.');
     h += '<div class="grid g4" style="margin-bottom:16px">' + kpi('folder', '', 'Ongoing projects', list.length, dp ? dp + ' only' : 'all departments', '#/monitoring') + kpi('check', 'ok', 'On track', n('On track'), 'progress keeps up with time', '#/monitoring') + kpi('alert', 'bad', 'Behind schedule', n('Behind schedule'), 'progress far below time used', '#/monitoring') + kpi('coins', 'warn', 'Spending ahead', n('Spending ahead of progress'), 'money spent faster than work done', '#/monitoring') + '</div>';
     h += '<div class="card"><div class="toolbar">' + deptSel('monDept') + '</div>' + table([
       { t: 'Project', v: function (p) { return '<b>' + esc(p.name) + '</b><div class="small muted">' + p.id + ' · ' + esc(p.manager) + '</div>'; } },
@@ -628,17 +700,17 @@
   // ---------- Reports & Analytics ----------
   function repBtns(name) { return '<div class="row" style="justify-content:flex-end"><button class="btn sm" data-act="toast" data-msg="' + esc(name) + '.pdf downloaded (demo)">PDF</button><button class="btn sm" data-act="toast" data-msg="' + esc(name) + '.xlsx downloaded (demo)">Excel</button></div>'; }
   function deptRows() {
-    return S.departments.map(function (d) {
+    return S.departments.filter(function (d) { return d.prj || d.docs; }).map(function (d) {
       var ps = VP().filter(function (p) { return projDept(p.id) === d.code; }), ok = ps.filter(function (p) { return PRJ_OK.indexOf(p.status) > -1; });
       return { d: d, ps: ps, ongoing: ps.filter(function (p) { return p.status === 'Ongoing'; }).length, done: ps.filter(function (p) { return p.status === 'Completed'; }).length, wait: ps.filter(function (p) { return PRJ_WAIT.indexOf(p.status) > -1; }).length,
         budget: ok.reduce(function (t, p) { return t + p.budget; }, 0), spent: ok.reduce(function (t, p) { return t + p.spent; }, 0), ben: ps.reduce(function (t, p) { return t + p.beneficiaries; }, 0),
-        letters: S.register.filter(function (r) { return r.kind === 'Official' && r.dept === d.code && regOpen(r); }).length };
+        letters: S.register.filter(function (r) { return r.kind === 'Official' && r.dept === d.code && regWait(r); }).length };
     });
   }
   PAGES.rmonthly = function () {
-    var reg = S.register.filter(function (r) { return r.type === 'Monthly Report'; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+    var reg = S.register.filter(function (r) { return r.type === 'Monthly Report'; }).sort(function (a, b) { return (a.date || a.at) < (b.date || b.at) ? 1 : -1; });
     var h = head('Monthly Reports', 'The Coordination Office monthly report to TDV Headquarter, with its register number, and the monthly reports being prepared.', '<button class="btn primary" data-act="toast" data-msg="New monthly report started from this month\'s project data (demo)">' + ic('plus') + 'New monthly report</button>');
-    h += '<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>Sent to Headquarter</h3></div>' + table([
+    h += '<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>Reports for Headquarter</h3></div>' + table([
       { t: 'Report', v: function (r) { return '<b>' + esc(r.particular) + '</b><div class="small muted">' + esc(ptl(r.type)) + '</div>'; } },
       { t: 'Date', v: function (r) { return date(r.date); } },
       { t: 'Reference', cls: 'num', v: function (r) { return '<b>' + esc(r.ref) + '</b>'; } },
@@ -674,7 +746,7 @@
     h += '<div class="card"><div class="toolbar">' + deptSel('rpDept') + '<span class="muted small">' + list.length + ' projects</span></div>' + table([
       { t: 'Project', v: function (p) { return '<b>' + esc(p.name) + '</b><div class="small muted">' + p.id + (prjRef(p) ? ' · ' + esc(prjRef(p)) : '') + ' · ' + esc(ptl(ppfOf(p).type)) + '</div>'; } },
       { t: 'Dept', v: function (p) { return '<span class="tag">' + projDept(p.id) + '</span>'; } },
-      { t: 'Status', v: function (p) { return badge(p.status); } },
+      { t: 'Status', v: function (p) { return prjBadge(p); } },
       { t: 'Progress', cls: 'num', v: function (p) { return prjProgress(p).pct + '%'; } },
       { t: 'Spent / budget', cls: 'num', v: function (p) { return short(p.spent) + ' / ' + short(p.budget); } },
       { t: 'Beneficiaries', cls: 'num', v: function (p) { return p.beneficiaries.toLocaleString('en-IN') + ' / ' + p.target.toLocaleString('en-IN'); } }
@@ -707,7 +779,7 @@
   };
 
   PAGES.distributions = function () {
-    return head('Distributions', 'A planned distribution is approved by the Program Coordinator, then Management. Only approved (Scheduled) distributions can be completed, which reduces stock and counts toward project targets.', '<button class="btn primary" data-act="newDistribution">' + ic('plus') + 'Plan distribution</button>') +
+    return head('Distributions', 'A planned distribution is approved by the coordinator of the department, then the Country Director. Only approved (Scheduled) distributions can be completed, which reduces stock and counts toward project targets.', '<button class="btn primary" data-act="newDistribution">' + ic('plus') + 'Plan distribution</button>') +
       '<div class="card">' + distTable(S.distributions.filter(function (d) { return pOK(d.project, 'dist'); })) + '</div>';
   };
 
@@ -743,7 +815,7 @@
 
   PAGES.attendance = function () {
     var t = tabs('att', [['today', 'Today\'s attendance'], ['leave', 'Leave requests'], ['balance', 'Leave balance']]);
-    var h = head('Attendance & Leave', 'Saturday, 08 November 2026', '<button class="btn" data-act="newLeave">' + ic('cal') + 'Request leave</button>' + (isAdmin() ? '<button class="btn" data-act="toast" data-msg="Biometric device sync started (demo)">' + ic('refresh') + 'Sync device</button>' : ''));
+    var h = head('Attendance & Leave', 'Tuesday, 08 December 2026', '<button class="btn" data-act="newLeave">' + ic('cal') + 'Request leave</button>' + (isAdmin() ? '<button class="btn" data-act="toast" data-msg="Biometric device sync started (demo)">' + ic('refresh') + 'Sync device</button>' : ''));
     h += t.html;
     if (t.cur === 'today') {
       var c = function (s) { return S.attendance.filter(function (a) { return a.status === s; }).length; };
@@ -778,7 +850,7 @@
     var gross = function (p) { return p.basic + p.allow + p.ot; };
     var tot = S.payroll.reduce(function (s, p) { return s + gross(p) - p.deduct; }, 0);
     var ped = access('payroll') === 'edit';
-    var h = '<div class="row wrap" style="margin-bottom:12px"><div><b>Payroll - November 2026</b><div class="small muted">Salaries are charged to projects. Posting takes the net pay off the balance (Money out shows only the total per project) and adds it to each project Staff cost line.</div></div><div class="spacer"></div><button class="btn" data-act="toast" data-msg="Payslips generated as PDF (demo)">' + ic('file') + 'Payslips</button>' + (ped && !S.payrollRun ? '<button class="btn primary" data-act="runPayroll">' + ic('coins') + 'Post payroll</button>' : '') + '</div>';
+    var h = '<div class="row wrap" style="margin-bottom:12px"><div><b>Payroll - December 2026</b><div class="small muted">Salaries are charged to projects. Posting takes the net pay off the balance (Money out shows only the total per project) and adds it to each project Staff cost line.</div></div><div class="spacer"></div><button class="btn" data-act="toast" data-msg="Payslips generated as PDF (demo)">' + ic('file') + 'Payslips</button>' + (ped && !S.payrollRun ? '<button class="btn primary" data-act="runPayroll">' + ic('coins') + 'Post payroll</button>' : '') + '</div>';
     h += '<div class="grid g4" style="margin-bottom:16px">' + kpi('users', '', 'Employees', S.payroll.length, 'national staff', '#/receipts') + kpi('wallet', 'ok', 'Net payable', short(tot), 'this month', '#/receipts') + kpi('clock', 'warn', 'Overtime', money(S.payroll.reduce(function (s, p) { return s + p.ot; }, 0)), 'approved hours', '#/receipts') + kpi('coins', '', 'Status', S.payrollRun ? 'Posted' : 'Draft', S.payrollRun ? 'posted to finance' : 'not yet posted', '#/receipts') + '</div>';
     h += '<div class="card">' + table([
       { t: 'Employee', v: function (p) { return '<b>' + esc(p.name) + '</b><div class="small muted">' + p.id + '</div>'; } },
@@ -950,7 +1022,7 @@
 
   PAGES.users = function () {
     var t = tabs('usr', [['users', 'Users', S.sysUsers.length], ['roles', 'Roles & permissions']]);
-    var h = head('Users & Roles', 'Each person’s access is set on their own page. Admin can change anyone. The money pages belong to Finance Manager and Management; the Finance Manager can give them to anyone, for good or until a date.', '<button class="btn primary" data-act="newUser">' + ic('plus') + 'Invite user</button>');
+    var h = head('Users & Roles', 'Each person’s access is set on their own page. Admin can change anyone. The money pages belong to Finance Manager and the Country Director; the Finance Manager can give them to anyone, for good or until a date.', '<button class="btn primary" data-act="newUser">' + ic('plus') + 'Invite user</button>');
     h += t.html;
     if (t.cur === 'users') {
       h += '<div class="card">' + table([
@@ -965,7 +1037,7 @@
     } else {
       var adm = curUser().base === 'Admin';
       h += '<div class="notice" style="margin-bottom:14px">' + ic('shield') + '<span>These are the <b>starting access</b> for each role. A person can then get more or less on their own page (Users → Access). ' + (adm ? 'Only Admin changes these templates.' : 'Only Admin can change these templates.') + '</span></div>';
-      h += '<div class="card"><div class="table-wrap"><table class="t perm"><thead><tr><th>Module</th><th>Admin (Management)</th><th>Moderator (Coordinator)</th><th>Finance Manager</th></tr></thead><tbody>' +
+      h += '<div class="card"><div class="table-wrap"><table class="t perm"><thead><tr><th>Module</th><th>Admin (Country Director)</th><th>Moderator (Coordinator)</th><th>Finance Manager</th></tr></thead><tbody>' +
         navGroups().map(function (g) {
           return '<tr class="grp"><td colspan="4">' + esc(g.sec) + '</td></tr>' + g.items.map(function (n) {
             return '<tr><td><b>' + esc(n.label) + '</b></td><td>' + lvTag('edit') + '</td>' + ['Moderator', 'Finance Manager'].map(function (b) { var l = tmplLevel(b, n.id); return '<td>' + (adm ? lvSelect('roleTpl', 'data-r="' + b + '" data-m="' + n.id + '"', l) : lvTag(l)) + '</td>'; }).join('') + '</tr>';
@@ -979,10 +1051,10 @@
 
   PAGES.workflow = function () {
     var sel = ui.filter.chain || 0, c = S.chains[sel];
-    var roles = ['Coordinator / Asst. Coordinator', 'Social and Cultural Development Coordinator', 'Operation Coordinator', 'Program Coordinator', 'HR Manager', 'Finance Manager', 'Management'];
+    var roles = ['Department Coordinator', 'Operation Coordinator', 'Information Management Coordinator', 'Program Coordinator', 'Coordinator / Asst. Coordinator', 'Social and Cultural Development Coordinator', 'HR Manager', 'Finance Manager', 'Country Director', 'Country Coordinator'];
     var h = head('Approval Workflows', 'Change any approval chain here, without calling a developer.', '');
     h += '<div class="grid g3"><div class="card">' + S.chains.map(function (x, i) { return '<div class="list-item" data-act="pickChain" data-i="' + i + '" style="' + (i == sel ? 'background:var(--brand-50)' : '') + '"><div style="flex:1"><div class="t1">' + esc(x.name) + '</div><div class="t2">' + x.steps.length + ' steps</div></div></div>'; }).join('') + '</div>';
-    h += '<div class="card span2"><div class="card-h"><div><h3>' + esc(c.name) + '</h3>' + (c.form ? '<div class="small muted">' + esc(c.form) + ', then:</div>' : '') + '</div></div><div class="card-b"><div class="chain" style="margin-bottom:18px">' + c.steps.map(function (s, i) { return '<div class="step done"><div class="dotc">' + (i + 1) + '</div>' + esc(s) + '</div>'; }).join('') + '</div><div class="chain-edit">' +
+    h += '<div class="card span2"><div class="card-h"><div><h3>' + esc(c.name) + '</h3>' + (c.form ? '<div class="small muted">' + esc(c.form) + ', then:</div>' : '') + (c.steps.indexOf('Department Coordinator') > -1 ? '<div class="small muted">Department Coordinator = Welfare: Operation Coordinator · Education: Program Coordinator · Religious Affairs: Information Management Coordinator</div>' : '') + '</div></div><div class="card-b"><div class="chain" style="margin-bottom:18px">' + c.steps.map(function (s, i) { return '<div class="step done"><div class="dotc">' + (i + 1) + '</div>' + esc(s) + '</div>'; }).join('') + '</div><div class="chain-edit">' +
       c.steps.map(function (s, i) { return '<div class="ce"><span class="n">' + (i + 1) + '</span><b style="flex:1;font-weight:600">' + esc(s) + '</b><button class="btn sm ghost" data-act="chainMove" data-i="' + i + '" data-d="-1" ' + (i === 0 ? 'disabled' : '') + ' aria-label="Move up">' + ic('up') + '</button><button class="btn sm ghost" data-act="chainMove" data-i="' + i + '" data-d="1" ' + (i === c.steps.length - 1 ? 'disabled' : '') + ' aria-label="Move down">' + ic('dn') + '</button><button class="btn sm ghost" data-act="chainDel" data-i="' + i + '" ' + (c.steps.length < 2 ? 'disabled' : '') + ' aria-label="Remove">' + ic('trash') + '</button></div>'; }).join('') +
       '</div><div class="row" style="margin-top:14px"><select class="select" id="chainAdd">' + roles.map(function (r) { return '<option>' + r + '</option>'; }).join('') + '</select><button class="btn" data-act="chainAdd">' + ic('plus') + 'Add step</button></div></div></div></div>';
     return h;
@@ -1032,7 +1104,7 @@
 
   // ---------- Searchable picker: projects and people (type to filter, several people allowed) ----------
   function staffItems() { return S.staff.map(function (s) { return [s.name, s.name, s.title + ' · ' + s.dept]; }); }
-  function projItems() { return VP().filter(function (p) { return p.status !== 'Completed'; }).map(function (p) { return [p.id, p.name, p.id + ' · ' + p.status]; }); }
+  function projItems() { return VP().filter(function (p) { return p.status !== 'Completed'; }).map(function (p) { return [p.id, p.name, p.id + ' · ' + prjWord(p)]; }); }
   function picker(name, items, o) {
     o = o || {}; var vals = [].concat(o.value == null ? [] : o.value).filter(Boolean);
     function lab(v) { var it = items.filter(function (x) { return x[0] === v; })[0]; return it ? it[1] : v; }
@@ -1141,7 +1213,7 @@
     var t = document.createElement('div'); t.className = 'toast'; t.innerHTML = ic('ok') + '<span>' + esc(msg) + '</span>'; b.appendChild(t);
     setTimeout(function () { t.remove(); }, 3200);
   }
-  function audit(action, target) { S.audit.unshift({ time: '2026-11-08 ' + new Date().toTimeString().slice(0, 5), user: me().name, action: action, target: target, ip: '127.0.0.1' }); }
+  function audit(action, target) { S.audit.unshift({ time: today() + ' ' + new Date().toTimeString().slice(0, 5), user: me().name, action: action, target: target, ip: '127.0.0.1' }); }
 
   // ---------- Actions ----------
   var ACT = {
@@ -1185,7 +1257,7 @@
       if (a.status === 'Approved' && !a.hq && hqNeeded(a)) hqFlag(a);
       audit(d === 'Approved' ? 'Approved' : d, a.id + ' (' + stepName + ')');
       save(); render();
-      toast(d === 'Approved' ? (a.status === 'Approved' ? a.id + ' fully approved' + (a.hq ? '. Ready for Management to send to HQ' : '') : a.id + ' approved, sent to ' + curStep(a)) : a.id + ' ' + d.toLowerCase());
+      toast(d === 'Approved' ? (a.status === 'Approved' ? a.id + ' fully approved' + (a.hq ? '. Ready for the Country Director to send to HQ' : '') : a.id + ' approved, sent to ' + curStep(a)) : a.id + ' ' + d.toLowerCase());
     },
     filter: function () {},
     procStage: function (el) { ui.filter.procStage = el.dataset.v; render(); },
@@ -1209,10 +1281,10 @@
         function (v) { hqApply(p, v.dec, v.d, v.ref); save(); render(); toast(p.id + ': HQ ' + v.dec.toLowerCase() + (v.dec === 'Approved' ? ', project is now Ongoing' : '')); });
     },
     completeProject: function (el) {
-      var p = project(el.dataset.id); p.status = 'Completed'; p.progress = 100; p.completed = today(); hist(p, 'Project completed. ' + ppfNo(p) + ' is ready as PDF');
+      var p = project(el.dataset.id); p.status = 'Completed'; p.progress = 100; p.completed = today(); var cr = prjReg(p); if (cr && cr.status !== 'Project Implemented') { cr.status = 'Project Implemented'; cr.history.push([today(), 'Project Implemented']); } hist(p, 'Project implemented. ' + ppfNo(p) + ' is ready as PDF');
       audit('Completed project', p.id); save(); ui.tab.prj = 'ppf'; render(); toast(p.id + ' completed. ' + ppfNo(p) + ' is ready to download');
     },
-    runPayroll: function () { if (S.payrollRun) { toast('November 2026 payroll is already posted'); return; } S.payrollRun = true; var by = {}; S.payroll.forEach(function (p) { by[p.project] = (by[p.project] || 0) + p.basic + p.allow + p.ot - p.deduct; }); S.cash = S.cash || []; Object.keys(by).forEach(function (pid) { S.cash.unshift({ id: nextId('CB-', S.cash, 'id', 3), dir: 'out', date: today(), project: pid, amount: by[pid], kind: 'Payroll', line: 'Staff cost', payee: 'Salaries', note: 'November 2026', by: me().name }); }); audit('Posted payroll', 'November 2026'); save(); render(); toast('Payroll posted: money out in Cash Receipts and Staff cost on each project'); },
+    runPayroll: function () { if (S.payrollRun) { toast('December 2026 payroll is already posted'); return; } S.payrollRun = true; var by = {}; S.payroll.forEach(function (p) { by[p.project] = (by[p.project] || 0) + p.basic + p.allow + p.ot - p.deduct; }); S.cash = S.cash || []; Object.keys(by).forEach(function (pid) { S.cash.unshift({ id: nextId('CB-', S.cash, 'id', 3), dir: 'out', date: today(), project: pid, amount: by[pid], kind: 'Payroll', line: 'Staff cost', payee: 'Salaries', note: 'December 2026', by: me().name }); }); audit('Posted payroll', 'December 2026'); save(); render(); toast('Payroll posted: money out in Cash Receipts and Staff cost on each project'); },
     toggleUser: function (el) { var u = S.sysUsers[+el.dataset.i]; u.status = u.status === 'Active' ? 'Disabled' : 'Active'; audit(u.status === 'Active' ? 'Enabled user' : 'Disabled user', u.email); save(); render(); toast(u.name + ' ' + u.status.toLowerCase()); },
     permOld: function (el) { S.perms[el.dataset.r][+el.dataset.m] = el.checked ? 1 : 0; audit('Changed permission', el.dataset.r + ' / ' + S.permModules[+el.dataset.m]); save(); toast('Permission updated for ' + el.dataset.r); },
     pickChain: function (el) { ui.filter.chain = +el.dataset.i; render(); },
@@ -1224,23 +1296,23 @@
     editProject: function (el) { ui.editPrj = el.dataset.id; location.hash = '#/project/new'; render(); },
     copyProject: function (el) {
       var o = project(el.dataset.id), id = nextId('PRJ-' + today().slice(0, 4) + '-', S.projects, 'id', 3);
-      var n = { id: id, name: o.name, program: o.program, camps: o.camps.slice(), budget: o.budget, spent: 0, status: 'Draft', progress: 0, start: o.start, end: o.end, manager: o.manager, beneficiaries: 0, target: o.target, risk: o.risk || 'Low', ppf: JSON.parse(JSON.stringify(ppfOf(o))), history: [], team: [{ n: o.manager, r: 'Project manager', by: me().name, at: today() }] };
+      var n = { id: id, name: o.name, program: o.program, camps: o.camps.slice(), budget: o.budget, spent: 0, status: 'Draft', progress: 0, start: o.start, end: o.end, manager: o.manager, beneficiaries: 0, target: o.target, ppf: JSON.parse(JSON.stringify(ppfOf(o))), history: [], team: [{ n: o.manager, r: 'Project manager', by: me().name, at: today() }] };
       delete n.ppf.missing; n.ppf.docs = {};
       hist(n, 'New draft copied from ' + o.id + ' (rejected)'); hist(o, 'Copied to a new draft ' + id);
       S.projects.unshift(n); audit('Copied project', o.id + ' → ' + id); save(); location.hash = '#/project/' + id; render(); toast(id + ' created as a draft. Edit the details, then submit it.');
     },
     newPR: function () {
-      form('New purchase request', 'Program Coordinator, Finance and Management. Above ৳10,00,000 Management then sends it to HQ.',
+      form('New purchase request', 'Goes to the coordinator of the department, Finance, then the Country Director. Above ৳10,00,000 the Country Director then sends it to HQ.',
         fieldH('Items', '<input class="input" name="item" required placeholder="e.g. Hygiene kits x 1,000">', true) +
         fieldH('Project', picker('project', projItems(), { value: '', req: true, what: 'a project', ph: 'Search project by name or code' }), true) +
         fieldH('Estimated amount (BDT)', '<input class="input" name="amount" type="number" min="0" required placeholder="850000">') +
-        fieldH('Needed by', '<input class="input" name="date" type="date" value="2026-11-30">') +
+        fieldH('Needed by', '<input class="input" name="date" type="date" value="2026-12-30">') +
         fieldH('Justification', '<textarea class="input" name="why" rows="3" placeholder="Why is this needed?"></textarea>', true), 'Submit request',
         function (v) {
           var id = nextId('PR-', S.procurement);
           S.procurement.unshift({ id: id, item: v.item, project: v.project, amount: +v.amount, stage: 'PR', supplier: '-', date: today() });
-          var chain = purchaseChain();
-          S.approvals.unshift({ id: nextId('APR-', S.approvals), type: 'Purchase', title: id + ': ' + v.item, project: v.project, requester: me().name, amount: +v.amount, date: today(), chain: chain, step: role === 'moderator' && chain[0] === 'Project Coordinator' ? 1 : 0, status: 'Pending', budgetLine: 'Checked against project budget', docs: [], priority: 'Normal' });
+          var chain = purchaseChain(v.project);
+          S.approvals.unshift({ id: nextId('APR-', S.approvals), type: 'Purchase', title: id + ': ' + v.item, project: v.project, requester: me().name, amount: +v.amount, date: today(), chain: chain, step: firstByMod(chain) ? 1 : 0, log: firstByMod(chain) ? [[chain[0], me().name, today()]] : [], status: 'Pending', budgetLine: 'Checked against project budget', docs: [], priority: 'Normal' });
           audit('Created', id); save(); if (canSee('procurement')) location.hash = '#/procurement'; render(); toast(id + ' submitted for approval');
         });
     },
@@ -1248,8 +1320,8 @@
       form('Leave request', 'Goes to your supervisor, then HR.',
         fieldH('Leave type', '<select class="select" name="type">' + opts(['Annual leave', 'Sick leave', 'Casual leave', 'Maternity / paternity leave']) + '</select>') +
         fieldH('Days', '<input class="input" name="days" type="number" min="1" value="2">') +
-        fieldH('From', '<input class="input" name="from" type="date" value="2026-11-16">') +
-        fieldH('To', '<input class="input" name="to" type="date" value="2026-11-17">') +
+        fieldH('From', '<input class="input" name="from" type="date" value="2026-12-16">') +
+        fieldH('To', '<input class="input" name="to" type="date" value="2026-12-17">') +
         fieldH('Reason', '<textarea class="input" name="reason" rows="2"></textarea>', true), 'Submit',
         function (v) {
           S.approvals.unshift({ id: nextId('APR-', S.approvals), type: 'Leave', title: v.type + ', ' + v.days + ' days (' + date(v.from).slice(0, 6) + ' - ' + date(v.to).slice(0, 6) + ')', project: '-', requester: me().name, amount: 0, date: today(), chain: isAdmin() ? ['HR Manager'] : ['HR Manager'], step: 0, status: 'Pending', budgetLine: 'Leave balance: 14 days', docs: [], priority: 'Normal' });
@@ -1266,7 +1338,7 @@
         fieldH('Project', picker('project', projItems(), { value: pre.project || '', req: true, what: 'a project', ph: 'Search project by name or code' }), true) +
         fieldH('Assign to (one or more)', picker('owners', staffItems(), { multi: true, req: true, what: 'who does the task', ph: 'Search staff by name or title', value: pp && ty !== 'General' ? pp.manager : '' }), true) +
         fieldH('Assigned by', '<input class="input" value="' + esc(me().name) + ' · ' + date(today()) + '" readonly>') +
-        fieldH('Deadline *', '<input class="input" name="due" type="date" required value="2026-11-20">'), 'Create task',
+        fieldH('Deadline *', '<input class="input" name="due" type="date" required value="2026-12-20">'), 'Create task',
         function (v) { var ow = v.owners.split('|'), tk = { id: nextId('T-', S.tasks, 'id', 3), title: v.title, purpose: v.purpose.trim(), type: v.type, project: v.project, owners: ow, by: me().name, at: today(), due: v.due, col: 'To do', pri: v.pri }; S.tasks.unshift(tk); notify(ow, '“' + v.title + '” was assigned to you by ' + me().name, '#/tasks', null, 'assign'); var tp = project(v.project); if (tp) hist(tp, (v.type === 'General' ? 'Task' : TT_NAME[v.type] + ' task') + ' "' + v.title + '" assigned to ' + ow.join(', ')); audit('Assigned task', tk.id + ' → ' + ow.join(', ')); save(); render(); toast('Task created and assigned to ' + ow.join(', ')); });
     },
     newActivity: function (el) {
@@ -1274,14 +1346,14 @@
         fieldH('Activity', '<input class="input" name="name" required>', true) +
         fieldH('Assign to (one or more)', picker('owners', staffItems(), { multi: true, req: true, what: 'who does the activity', ph: 'Search staff by name or title' }), true) +
         fieldH('Assigned by', '<input class="input" value="' + esc(me().name) + ' · ' + date(today()) + '" readonly>') +
-        fieldH('Deadline *', '<input class="input" name="due" type="date" required value="2026-11-30">'), 'Add activity',
+        fieldH('Deadline *', '<input class="input" name="due" type="date" required value="2026-12-30">'), 'Add activity',
         function (v) { var ow = v.owners.split('|'), ap = project(el.dataset.id); S.activities.push({ project: el.dataset.id, name: v.name, due: v.due, status: 'Planned', owners: ow, by: me().name, at: today() }); notify(ow, 'Activity “' + v.name + '” was assigned to you by ' + me().name, '#/project/' + el.dataset.id, null, 'assign'); if (ap) hist(ap, 'Activity "' + v.name + '" assigned to ' + ow.join(', ')); ui.tab.prj = 'activities'; save(); render(); toast('Activity added and assigned to ' + ow.join(', ')); });
     },
     newDistribution: function (el) {
-      form('Plan distribution', 'Goes to Program Coordinator, then Management, for approval before the date.',
+      form('Plan distribution', 'Goes to the coordinator of the department, then the Country Director, for approval before the date.',
         fieldH('Project', picker('project', projItems(), { value: el.dataset.id, req: true, what: 'a project', ph: 'Search project by name or code' }), true) +
         fieldH('Camp', '<select class="select" name="camp">' + opts(['Camp 1W', 'Camp 4', 'Camp 8E', 'Camp 13', 'Camp 15', 'Camp 26']) + '</select>') +
-        fieldH('Date', '<input class="input" name="date" type="date" value="2026-11-28">') +
+        fieldH('Date', '<input class="input" name="date" type="date" value="2026-12-28">') +
         fieldH('Item', '<select class="select" name="item">' + opts(S.stock.map(function (s) { return s.item; })) + '</select>') +
         fieldH('Households', '<input class="input" name="hh" type="number" min="1" value="1000">') +
         fieldH('', '<label class="row chkline"><input type="checkbox" class="chk" name="mk" checked> Create CiC and RRRC permission tasks (Recommended)</label>', true), 'Send for approval',
@@ -1316,7 +1388,7 @@
       form('Invite user', 'They get an email to set a password. Admin and finance roles must enable 2FA.',
         fieldH('Full name', '<input class="input" name="name" required>') +
         fieldH('Email', '<input class="input" name="email" type="email" required>') +
-        fieldH('Role', '<select class="select" name="role">' + opts(curUser().base === 'Admin' ? BASES.map(function (b) { return [b, b === 'Admin' ? 'Admin (Management)' : b === 'Moderator' ? 'Moderator (Coordinator)' : b]; }) : [['Staff', 'Staff']], 'Staff') + '</select>') +
+        fieldH('Role', '<select class="select" name="role">' + opts(curUser().base === 'Admin' ? BASES.map(function (b) { return [b, b === 'Admin' ? 'Admin (Country Director)' : b === 'Moderator' ? 'Moderator (Coordinator)' : b]; }) : [['Staff', 'Staff']], 'Staff') + '</select>') +
         fieldH('Office', '<select class="select" name="office">' + opts(['Dhaka', 'Cox\'s Bazar', 'Ukhiya', 'Camp 4', 'Camp 13']) + '</select>'), 'Send invite',
         function (v) { S.sysUsers.push({ id: nextId('U-', S.sysUsers, 'id', 3), name: v.name, email: v.email, base: v.role, custom: {}, temp: [], log: [[today(), 'Invited as ' + v.role, me().name]], office: v.office, last: 'Invited', status: 'Active', twofa: false }); audit('Invited user', v.email); save(); render(); toast('Invitation sent to ' + v.email); });
     },
@@ -1326,7 +1398,7 @@
         fieldH('Title', '<input class="input" name="title" required>') +
         fieldH('Department', '<select class="select" name="dept">' + opts(['Programs', 'WASH', 'Education', 'Finance', 'Procurement', 'M&E', 'Logistics', 'Security', 'Shelter']) + '</select>') +
         fieldH('Location', '<input class="input" name="location" value="Cox\'s Bazar">') +
-        fieldH('Joining date', '<input class="input" name="joined" type="date" value="2026-12-01">') +
+        fieldH('Joining date', '<input class="input" name="joined" type="date" value="2027-01-01">') +
         fieldH('Staff type', '<select class="select" name="type">' + opts(['National', 'Expat', 'Volunteer']) + '</select>'), 'Add',
         function (v) { S.staff.unshift({ id: nextId('EMP-', S.staff, 'id', 3), name: v.name, dept: v.dept, title: v.title, location: v.location, type: v.type, status: 'Active', joined: v.joined, salary: 0 }); save(); render(); toast(v.name + ' added'); });
     }
@@ -1447,7 +1519,14 @@
   function ppfBen(p) { return p.bens.reduce(function (s, b) { return s + (+b.q || 0); }, 0); }
 
   // ---------- Project PPF: filled in from the project, complete as PDF when the project is completed ----------
-  var PRJ_WAIT = ['Pending approval', 'To send to HQ', 'Sent to HQ', 'HQ query'], PRJ_OK = ['Ongoing', 'Completed', 'On hold'];
+  var PRJ_WAIT = ['Pending approval', 'To send to HQ', 'Sent to HQ', 'HQ query'], PRJ_OK = ['Ongoing', 'Completed', 'On hold', 'Waiting for Permission'];
+  // Project status shown in the words of the client's list
+  var PRJ_WORD = { 'Pending approval': 'Submitted', 'To send to HQ': 'Approved in the office', 'Sent to HQ': 'Waiting for Headquarter Permission', Completed: 'Project Implemented' };
+  function prjWord(p) { return PRJ_WORD[p.status] || p.status; }
+  function prjBadge(p) {
+    var w = prjWord(p), c = { Submitted: 'info', 'Approved in the office': 'violet', 'Waiting for Headquarter Permission': 'violet', 'Waiting for Permission': 'warn', 'Project Implemented': 'ok' }[w], r = p.status === 'Ongoing' && prjReg(p);
+    return (c ? '<span class="badge ' + c + '">' + w + '</span>' : badge(w)) + (r && /^Approved by/.test(r.status) ? ' <span class="badge ok">' + esc(r.status) + '</span>' : '');
+  }
   function ppfNo(p) { return p.id + '-PPF'; }
   function ppfOf(p) {
     if (p.ppf) return p.ppf;
@@ -1569,7 +1648,7 @@
       fieldH('Type', '<select class="select" name="type">' + opts(DOC_TYPES, DOC_KTYPE[k] || 'Other') + '</select>') +
       (p ? '' : fieldH('Project', '<select class="select" name="project"><option value="-">Office (no project)</option>' + VP().map(function (q) { return '<option value="' + q.id + '">' + q.id + ' - ' + esc(q.name) + '</option>'; }).join('') + '</select>')) +
       fieldH('Valid until (if it expires)', '<input class="input" type="date" name="expiry">') +
-      fieldH('Who can see it', '<select class="select" name="access">' + opts(['Project team', 'Management', 'Finance', 'Procurement', 'Logistics', 'Everyone']) + '</select>') +
+      fieldH('Who can see it', '<select class="select" name="access">' + opts(['Project team', 'Country Director', 'Finance', 'Procurement', 'Logistics', 'Everyone']) + '</select>') +
       fieldH('File', '<input class="input" type="file" name="file" required>', true), 'Upload',
       function (v) {
         if (!v.file) { toast('Choose a file to upload'); return; }
@@ -1668,7 +1747,7 @@
     }
     var id = nextId('PRJ-' + today().slice(0, 4) + '-', S.projects, 'id', 3);
     var camps = (v.camps || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
-    var p = { id: id, name: v.name.trim(), program: v.program, camps: camps.length ? camps : x.locations.map(function (l) { return l.v; }).slice(0, 3), budget: Math.round(tot.local), spent: 0, status: 'Draft', progress: 0, start: v.start, end: v.end, manager: v.manager, beneficiaries: 0, target: ppfBen(x), risk: 'Low', ppf: x, history: [], team: [{ n: v.manager, r: 'Project manager', by: me().name, at: today() }] };
+    var p = { id: id, name: v.name.trim(), program: v.program, camps: camps.length ? camps : x.locations.map(function (l) { return l.v; }).slice(0, 3), budget: Math.round(tot.local), spent: 0, status: 'Draft', progress: 0, start: v.start, end: v.end, manager: v.manager, beneficiaries: 0, target: ppfBen(x), ppf: x, history: [], team: [{ n: v.manager, r: 'Project manager', by: me().name, at: today() }] };
     hist(p, 'Project created'); hist(p, v.manager + ' assigned as project manager');
     S.projects.unshift(p); audit('Created project', id);
     if (!draft) submitProjectObj(p);
@@ -1677,11 +1756,11 @@
   }
 
   function submitProjectObj(p) {
-    var chain = (S.chains.filter(function (c) { return c.name === 'New project'; })[0] || { steps: ['Program Coordinator', 'Management'] }).steps.slice();
-    var skip = !isAdmin() && chain[0] === 'Program Coordinator' && chain.length > 1, x = ppfOf(p), tot = ppfTotals(x);
+    var chain = chainFor('New project', p.id);
+    var skip = firstByMod(chain), x = ppfOf(p), tot = ppfTotals(x);
     var old = prjApproval(p); if (old) S.approvals.splice(S.approvals.indexOf(old), 1);
-    S.approvals.unshift({ id: nextId('APR-', S.approvals), type: 'Project', title: 'New project: ' + p.name, project: p.id, requester: me().name, amount: p.budget, date: today(), chain: chain, step: skip ? 1 : 0, status: 'Pending', budgetLine: x.missing ? 'Program envelope' : usd(Math.round(tot.total), x.currency) + ' (project budget)', docs: [ppfNo(p) + '.pdf'], priority: 'Normal', log: skip ? [['Program Coordinator', me().name, today()]] : [] });
-    p.status = 'Pending approval'; hist(p, 'Submitted for approval'); if (skip) hist(p, 'Approved by Program Coordinator');
+    S.approvals.unshift({ id: nextId('APR-', S.approvals), type: 'Project', title: 'New project: ' + p.name, project: p.id, requester: me().name, amount: p.budget, date: today(), chain: chain, step: skip ? 1 : 0, status: 'Pending', budgetLine: x.missing ? 'Program envelope' : usd(Math.round(tot.total), x.currency) + ' (project budget)', docs: [ppfNo(p) + '.pdf'], priority: 'Normal', log: skip ? [[chain[0], me().name, today()]] : [] });
+    p.status = 'Pending approval'; hist(p, 'Submitted for approval'); if (skip) hist(p, 'Approved by ' + chain[0]);
     audit('Submitted project', p.id);
   }
 
@@ -1690,7 +1769,7 @@
     var p = project(a.project); if (!p) return;
     if (d === 'Approved') {
       hist(p, 'Approved by ' + stepName);
-      if (a.status === 'Approved') { p.status = 'To send to HQ'; hist(p, 'Approved inside the office. Ready for Management to send to HQ'); }
+      if (a.status === 'Approved') { p.status = 'To send to HQ'; hist(p, 'Approved inside the office. Ready for the Country Director to send to HQ'); }
     } else {
       p.status = d === 'Returned' ? 'Draft' : d;
       hist(p, d + ' by ' + stepName + (rm ? ': ' + rm : ''));
@@ -1699,8 +1778,9 @@
 
   function hqApply(p, dec, d, ref) {
     p.hq = { status: dec, date: d || today(), ref: ref || '' };
-    p.status = dec === 'Approved' ? 'Ongoing' : dec;
-    hist(p, 'HQ ' + dec.toLowerCase() + (ref ? ' (' + ref + ')' : '') + (dec === 'Approved' ? '. Project is Ongoing' : ''));
+    var wr = prjReg(p), hold = dec === 'Approved' && wr && wr.status === 'Waiting for Permission';
+    p.status = dec === 'Approved' ? (hold ? 'Waiting for Permission' : 'Ongoing') : dec;
+    hist(p, 'HQ ' + dec.toLowerCase() + (ref ? ' (' + ref + ')' : '') + (dec === 'Approved' ? (hold ? '. Waiting for camp permission' : '. Project is Ongoing') : ''));
     var r = p.hqReg && byId(S.register, p.hqReg, 'ref'), rs = dec === 'Approved' ? 'Approved by Headquarter' : dec === 'Rejected' ? 'Not Approved' : '';
     if (r && rs && r.status !== rs) { r.status = rs; r.history.push([p.hq.date, rs]); if (ref) r.hq = ref; }
     if (dec === 'Approved' && !S.closeouts.some(function (c) { return c.project === p.id; })) S.closeouts.unshift({ project: p.id, stage: 'Whole project', delivered: p.end, paid: '', items: { ack: false, pcr: false, fin: false, inv: false, media: false, benlist: false } });
@@ -1811,31 +1891,38 @@
   }
 
   // ---------- Document register (TDF reference) ----------
-  var MPC_PRG = 'PRG-06'; // Multipurpose Center: a program of SCD, its letters are numbered TDF-MPC-…
+  var MPC_PRG = 'PRG-06'; // Multipurpose Center: under Education (Program Coordinator), its letters are numbered TDF-MPC-…
   var REG_FLOW = {
-    Official: ['Submitted to Coordination Office', 'Received by CiC', 'Approved by CiC', 'Received by RRRC', 'Approved by RRRC', 'Sent to Headquarter', 'Approved by Headquarter', 'Project Implemented', 'Not Approved'],
-    Finance: ['Submitted to Coordination Office', 'Sent to Headquarter', 'Approved by Headquarter', 'Not Approved']
+    Official: ['Submitted', 'Waiting for Permission (CiC)', 'Approved by CiC', 'Waiting for Permission (RRRC)', 'Approved by RRRC', 'Waiting for Headquarter Permission', 'Approved by Headquarter', 'Project Implemented', 'Not Approved'],
+    Finance: ['Submitted', 'Waiting for Headquarter Permission', 'Approved by Headquarter', 'Not Approved']
   };
+  // 'Waiting for Permission (CiC)': the bracket stays in the history, the status shows the client's words
+  function regWord(x) { return String(x).replace(/ \((CiC|RRRC)\)$/, ''); }
+  function regWait(r) { return /^Waiting/.test(r.status); }
+  function regLast(r) { return r.history.length ? r.history[r.history.length - 1][0] : (r.date || today()); }
+  function regWho(r) { var w = r.history.filter(function (x) { return /\((CiC|RRRC)\)$/.test(x[1]); }).pop(); return w ? w[1].replace(/^.*\(|\)$/g, '') : 'CiC / RRRC'; }
   function regOpen(r) { return !/^Approved|^Not Approved|^Project Implemented/.test(r.status); }
-  function regBadge(s) { var c = /^Not/.test(s) ? 'bad' : /^Approved|^Project Implemented/.test(s) ? 'ok' : /Headquarter/.test(s) ? 'violet' : /CiC|RRRC/.test(s) ? 'warn' : 'info'; return '<span class="badge ' + c + '">' + esc(s) + '</span>'; }
+  function regBadge(s) { if (!s) return '<span class="muted small">No status yet</span>'; var c = /^Not/.test(s) ? 'bad' : /^Approved|^Project Implemented/.test(s) ? 'ok' : /Headquarter/.test(s) ? 'violet' : /^Waiting/.test(s) ? 'warn' : 'info'; return '<span class="badge ' + c + '">' + esc(s) + '</span>'; }
   function refCode(pid, dp) { var p = pid && project(pid); return p && p.program === MPC_PRG ? 'MPC' : dp; }
-  function prjRef(p) { var r = S.register.filter(function (x) { return x.kind === 'Official' && x.about && x.about[0] === 'Project' && x.about[1] === p.id; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0]; return r ? r.ref : ''; }
+  function prjRef(p) { var r = prjReg(p); return r ? r.ref : ''; }
+  function prjReg(p) { return S.register.filter(function (x) { return x.kind === 'Official' && x.about && x.about[0] === 'Project' && x.about[1] === p.id; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; })[0]; }
   function regRef(kind, dp, d, code) { var yr = d.slice(0, 4), n = 1 + S.register.filter(function (r) { return r.kind === kind && (kind === 'Official' || r.dept === dp) && r.date.slice(0, 4) === yr; }).reduce(function (m, r) { return Math.max(m, +String(r.ref).split('-').pop() || 0); }, 0); return (kind === 'Finance' ? 'BD' : 'TDF') + '-' + (code || dp) + '-' + d.replace(/-/g, '') + '-' + String(n).padStart(3, '0'); }
   PAGES.register = function () {
     var t = tabs('reg', [['Official', 'Official documents', S.register.filter(function (r) { return r.kind === 'Official'; }).length], ['Finance', 'Finance documents', S.register.filter(function (r) { return r.kind === 'Finance'; }).length]]);
     var dp = ui.filter.regDept || '';
-    var list = S.register.filter(function (r) { return r.kind === t.cur && (!dp || r.dept === dp); }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+    var list = S.register.filter(function (r) { return r.kind === t.cur && (!dp || r.dept === dp); }).sort(function (a, b) { return (a.date || a.at) < (b.date || b.at) ? 1 : -1; });
     var h = head('Document Register', 'Official and finance documents sent from the Bangladesh Coordination Office, with their reference numbers and approval status at CiC, RRRC and TDV Headquarter. Replaces the TDF reference Excel sheets.', '<button class="btn" data-act="toast" data-msg="Register exported to Excel in the TDF reference layout (demo)">' + ic('down') + 'Excel</button><button class="btn primary" data-act="newReg">' + ic('plus') + 'New entry</button>');
     var all = S.register;
-    h += '<div class="grid g4" style="margin-bottom:16px">' + kpi('map', 'warn', 'At CiC', all.filter(function (r) { return r.status === 'Received by CiC'; }).length, 'received, waiting', '#/register') + kpi('shield', 'warn', 'At RRRC', all.filter(function (r) { return r.status === 'Received by RRRC'; }).length, 'received, waiting', '#/register') + kpi('mega', '', 'At Headquarter', all.filter(function (r) { return r.status === 'Sent to Headquarter'; }).length, 'sent to Ankara', '#/register') + kpi('check', 'ok', 'Approved', all.filter(function (r) { return /^Approved|^Project Implemented/.test(r.status); }).length, all.filter(function (r) { return r.status === 'Not Approved'; }).length + ' not approved', '#/register') + '</div>';
+    var cnt = function (f) { return all.filter(f).length; }, wt = all.filter(function (r) { return r.status === 'Waiting for Permission'; });
+    h += '<div class="grid g4" style="margin-bottom:16px">' + kpi('file', '', 'Submitted', cnt(function (r) { return r.status === 'Submitted'; }), cnt(function (r) { return !r.status; }) + ' with no status yet', '#/register') + kpi('shield', 'warn', 'Waiting for Permission', wt.length, wt.filter(function (r) { return regWho(r) === 'CiC'; }).length + ' at CiC, ' + wt.filter(function (r) { return regWho(r) === 'RRRC'; }).length + ' at RRRC', '#/register') + kpi('mega', '', 'Waiting for Headquarter Permission', cnt(function (r) { return r.status === 'Waiting for Headquarter Permission'; }), 'sent to Ankara', '#/register') + kpi('check', 'ok', 'Approved or implemented', cnt(function (r) { return /^Approved|^Project Implemented/.test(r.status); }), cnt(function (r) { return r.status === 'Not Approved'; }) + ' not approved', '#/register') + '</div>';
     h += t.html + '<div class="card"><div class="toolbar"><select class="select" data-act="filter" data-k="regDept"><option value="">All departments</option>' + S.departments.map(function (d) { return '<option value="' + d.code + '" ' + (dp === d.code ? 'selected' : '') + '>' + d.code + ' - ' + esc(d.name) + '</option>'; }).join('') + '</select><span class="small muted">Reference format: <b>' + (t.cur === 'Finance' ? 'BD' : 'TDF') + '-DEPT-YYYYMMDD-SERIAL</b>, generated automatically</span></div>';
     var cols = [
       { t: 'SL', cls: 'num muted', v: function (r, i) { return i + 1; } },
       { t: 'Particular', v: function (r) { return '<b>' + esc(r.particular) + '</b>' + (r.type ? '<div class="small muted">' + esc(ptl(r.type)) + '</div>' : '') + (r.about ? '<div class="small muted">' + esc(aboutText(r)) + '</div>' : ''); } },
-      { t: 'Dept', v: function (r) { var c = String(r.ref).split('-')[1]; return '<span class="tag">' + r.dept + '</span>' + (c !== r.dept ? '<div class="small muted">' + esc(c) + '</div>' : ''); } },
+      { t: 'Dept', v: function (r) { var c = String(r.ref).split('-')[1]; return '<span class="tag">' + r.dept + '</span>' + (c && c !== r.dept ? '<div class="small muted">' + esc(c) + '</div>' : ''); } },
       { t: 'Date', v: function (r) { return date(r.date); } },
       { t: 'BD Coordination Office ref.', cls: 'num', v: function (r) { return '<b>' + esc(r.ref) + '</b>'; } },
-      { t: 'Status', v: function (r) { return regBadge(r.status) + (regOpen(r) ? '<div class="small muted">' + daysSince(r.history[r.history.length - 1][0]) + ' days</div>' : ''); } }
+      { t: 'Status', v: function (r) { return regBadge(r.status) + (regWait(r) ? '<div class="small muted">' + (r.status === 'Waiting for Permission' ? regWho(r) + ' · ' : '') + daysSince(regLast(r)) + ' days</div>' : ''); } }
     ];
     if (t.cur === 'Official') cols.push({ t: 'RRRC / CiC ref.', cls: 'num', v: function (r) { return esc(r.ext) || '-'; } });
     cols.push({ t: 'TDV HQ ref.', cls: 'num', v: function (r) { return esc(r.hq) || '-'; } });
@@ -1845,10 +1932,10 @@
   };
   function openReg(ref) {
     var r = byId(S.register, ref, 'ref'); if (!r) return; var d = dept(r.dept) || {};
-    var flow = REG_FLOW[r.kind], next = flow.filter(function (s) { return s !== r.status && r.history.map(function (x) { return x[1]; }).indexOf(s) < 0; });
+    var flow = REG_FLOW[r.kind], next = flow.filter(function (s) { return regWord(s) !== r.status && r.history.map(function (x) { return x[1]; }).indexOf(s) < 0; });
     overlay('<div class="drawer"><div class="dh"><div style="flex:1"><div class="small muted">' + r.kind + ' document · ' + esc(d.name || r.dept) + '</div><h3 style="margin-top:4px">' + esc(r.particular) + '</h3><div style="margin-top:8px">' + regBadge(r.status) + '</div></div><button class="btn sm ghost" data-act="close" aria-label="Close">' + ic('x') + '</button></div><div class="db">' +
       '<dl class="kv"><dt>BD office ref.</dt><dd><b>' + esc(r.ref) + '</b></dd><dt>Date</dt><dd>' + date(r.date) + '</dd><dt>Department</dt><dd>' + r.dept + '</dd><dt>Linked to</dt><dd>' + aboutLink(r) + '</dd>' + (r.kind === 'Official' ? '<dt>RRRC / CiC ref.</dt><dd>' + (esc(r.ext) || '-') + '</dd>' : '') + '<dt>TDV HQ ref.</dt><dd>' + (esc(r.hq) || '-') + '</dd><dt>' + (r.kind === 'Official' ? 'PCR' : 'Approved document') + '</dt><dd>' + (r.link ? esc(r.link) : '-') + '</dd></dl>' +
-      '<div class="section-t">Status history</div><div class="timeline">' + r.history.map(function (x) { return '<div><b>' + esc(x[1]) + '</b><div class="small muted">' + date(x[0]) + '</div></div>'; }).join('') + '</div>' +
+      '<div class="section-t">Status history</div><div class="timeline">' + (r.history.length ? r.history.map(function (x) { return '<div><b>' + esc(x[1]) + '</b><div class="small muted">' + date(x[0]) + '</div></div>'; }).join('') : '<div class="muted">No status recorded yet</div>') + '</div>' +
       (regOpen(r) ? '<div class="section-t">Update status</div><div class="form-grid"><div class="field"><label>New status</label><select class="select" id="regNext">' + opts(next) + '</select></div><div class="field"><label>Date</label><input class="input" type="date" id="regDate" value="' + today() + '"></div>' + (r.kind === 'Official' ? '<div class="field"><label>RRRC / CiC ref.</label><input class="input" id="regExt" value="' + esc(r.ext) + '"></div>' : '') + '<div class="field"><label>TDV HQ ref.</label><input class="input" id="regHq" value="' + esc(r.hq) + '"></div><div class="field full"><label>' + (r.kind === 'Official' ? 'PCR file' : 'Approved document') + '</label><input class="input" id="regLink" value="' + esc(r.link) + '" placeholder="Upload or file name"></div></div>' : '<div class="notice" style="margin-top:14px">' + ic('check') + '<span>Closed. No further status changes.</span></div>') +
       '</div>' + (regOpen(r) ? '<div class="df"><button class="btn primary" data-act="regUpdate" data-id="' + esc(r.ref) + '">Save status</button></div>' : '') + '</div>');
   }
@@ -1857,12 +1944,12 @@
   PAGES.org = function () {
     var o = S.org, P = S.people;
     function boxp(title, name, cls) { return '<div class="ob ' + (cls || '') + '"><b>' + esc(title) + '</b>' + (name ? '<span>' + esc(name) + '</span>' : '') + '</div>'; }
-    var unitName = {}; S.staff.forEach(function (s) { unitName[s.title] = s.name; }); unitName['Social and Cultural Development Department'] = P['Social and Cultural Development Coordinator']; unitName['Purchase & Procurement'] = 'Tanvir Ahmed';
+    var unitName = {}; S.staff.forEach(function (s) { unitName[s.title] = s.name; }); unitName['Purchase and Procurement'] = 'Tanvir Ahmed'; unitName['Civil Engineer'] = 'Engr. Tariqul Alam'; unitName['Multipurpose Center'] = unitName['Soap Training Center'] = P['Social and Cultural Development Coordinator'];
     var h = head('Organisation', 'Bangladesh Coordination Office, Cox\'s Bazar. Approval chains and permissions follow this structure.', isAdmin() ? '<a class="btn" href="#/workflow">' + ic('list') + 'Approval workflows</a>' : '');
     h += '<div class="card card-b"><div class="orgc"><div class="ol">' + boxp(o.top, P[o.top], 'top') + '</div><div class="ol">' + boxp(o.middle, P[o.middle], 'mid') + '</div><div class="obr">' + o.branches.map(function (b) {
-      return '<div class="ocol">' + boxp(b.title, P[b.title], 'br') + '<div class="ounits">' + b.units.map(function (u) { return boxp(u, unitName[u] || ''); }).join('') + '</div></div>';
+      return '<div class="ocol">' + boxp(b.title, P[b.title], 'br') + '<div class="ounits">' + b.units.map(function (u) { return boxp(u, unitName[u] || (o.notes || {})[u] || ''); }).join('') + '</div></div>';
     }).join('') + '</div></div></div>';
-    h += '<div class="card" style="margin-top:16px"><div class="card-h"><h3>Departments and their forms</h3></div>' + table([
+    h += '<div class="card" style="margin-top:16px"><div class="card-h"><h3>Departments and their requisition forms</h3></div>' + table([
       { t: 'Code', v: function (d) { return '<span class="tag">' + d.code + '</span>'; } },
       { t: 'Department', v: function (d) { return '<b>' + esc(d.name) + '</b>'; } },
       { t: 'Head', v: function (d) { return esc(d.head) + '<div class="small muted">' + esc(d.title) + '</div>'; } },
@@ -1914,7 +2001,7 @@
       fieldH('Estimated amount (BDT)', '<input class="input" name="amount" type="number" min="0" required placeholder="250000">') +
       fieldH('Project', picker('project', projItems(), { value: r.project, req: true, what: 'a project', ph: 'Search project by name or code' })), 'Create purchase request',
       function (v) {
-        var id = nextId('PR-', S.procurement), chain = purchaseChain();
+        var id = nextId('PR-', S.procurement), chain = purchaseChain(r.project);
         S.procurement.unshift({ id: id, item: v.item, project: v.project, amount: +v.amount, stage: 'PR', supplier: '-', date: today(), req: r.id });
         S.approvals.unshift({ id: nextId('APR-', S.approvals), type: 'Purchase', title: id + ': from ' + r.id, project: v.project, requester: me().name, amount: +v.amount, date: today(), chain: chain, step: 0, status: 'Pending', budgetLine: 'From approved requisition ' + r.id, docs: [r.id + '.pdf'], priority: 'Normal' });
         r.pr = id; audit('Sent to procurement', r.id + ' → ' + id); save(); if (canSee('procurement')) location.hash = '#/procurement'; render(); toast(id + ' created from ' + r.id);
@@ -1940,7 +2027,7 @@
       });
     var m = document.querySelector('#mform'); if (m) m.style.width = '760px';
   };
-  function cashPrjOpts() { return '<option value="">Office (no project)</option>' + VP().filter(function (p) { return ['Ongoing', 'Completed', 'Sent to HQ', 'To send to HQ'].indexOf(p.status) > -1; }).map(function (p) { return '<option value="' + p.id + '">' + p.id + ' - ' + esc(p.name) + '</option>'; }).join(''); }
+  function cashPrjOpts() { return '<option value="">Office (no project)</option>' + VP().filter(function (p) { return ['Ongoing', 'Completed', 'Waiting for Permission', 'Sent to HQ', 'To send to HQ'].indexOf(p.status) > -1; }).map(function (p) { return '<option value="' + p.id + '">' + p.id + ' - ' + esc(p.name) + '</option>'; }).join(''); }
   ACT.cashIn = function () {
     form('Add money in', 'Money that came into the accounts. HQ advances are best recorded from the advance itself (Record money received).',
       fieldH('Date', '<input class="input" type="date" name="date" value="' + today() + '" required>') +
@@ -1993,14 +2080,14 @@
   ACT.newReg = function () {
     form('New register entry', 'The BD Coordination Office reference number is generated when you save.',
       fieldH('Register', '<select class="select" name="kind">' + opts([['Official', 'Official documents (TDF-…)'], ['Finance', 'Finance documents (BD-…)']], ui.tab.reg || 'Official') + '</select>') +
-      fieldH('Department', '<select class="select" name="dept">' + opts(S.departments.map(function (d) { return [d.code, d.code + ' - ' + d.name]; }).concat([['MPC', 'SCD - Multipurpose Center (numbered MPC)']])) + '</select>') +
+      fieldH('Department', '<select class="select" name="dept">' + opts(S.departments.map(function (d) { return [d.code, d.code + ' - ' + d.name]; }).concat([['MPC', 'EDU - Multipurpose Center (numbered MPC)']])) + '</select>') +
       fieldH('Particular', '<input class="input" name="particular" required placeholder="e.g. Permission for distribution in Camp 4">', true) +
       fieldH('Date', '<input class="input" name="date" type="date" value="' + today() + '">') +
-      fieldH('Status', '<select class="select" name="status">' + opts(['Submitted to Coordination Office', 'Received by CiC', 'Received by RRRC', 'Sent to Headquarter']) + '</select>'), 'Save and generate reference',
+      fieldH('Status', '<select class="select" name="status">' + opts(['Submitted', 'Waiting for Permission (CiC)', 'Waiting for Permission (RRRC)', 'Waiting for Headquarter Permission']) + '</select>'), 'Save and generate reference',
       function (v) {
-        var code = v.dept; if (v.dept === 'MPC') v.dept = 'SCD';
+        var code = v.dept; if (v.dept === 'MPC') v.dept = 'EDU';
         var ref = regRef(v.kind, v.dept, v.date, code);
-        S.register.unshift({ kind: v.kind, particular: v.particular, dept: v.dept, date: v.date, ref: ref, status: v.status, ext: '', hq: '', link: '', history: [[v.date, 'Submitted to Coordination Office']].concat(v.status !== 'Submitted to Coordination Office' ? [[v.date, v.status]] : []) });
+        S.register.unshift({ kind: v.kind, particular: v.particular, dept: v.dept, date: v.date, ref: ref, status: regWord(v.status), ext: '', hq: '', link: '', history: [[v.date, 'Submitted']].concat(v.status !== 'Submitted' ? [[v.date, v.status]] : []) });
         ui.tab.reg = v.kind; audit('Register entry', ref); save(); location.hash = '#/register'; render(); toast('Reference ' + ref + ' created');
       });
   };
@@ -2008,12 +2095,13 @@
   ACT.regUpdate = function (el) {
     var r = byId(S.register, el.dataset.id, 'ref'), g = function (id) { var x = document.getElementById(id); return x ? x.value : null; };
     var st = g('regNext'); if (!st) return;
-    r.status = st; r.history.push([g('regDate') || today(), st]);
+    r.status = regWord(st); r.history.push([g('regDate') || today(), st]);
     if (g('regExt') !== null) r.ext = g('regExt'); r.hq = g('regHq'); r.link = g('regLink');
     var lp = r.about && r.about[0] === 'Project' && project(r.about[1]);
     var la = S.approvals.filter(function (x) { return x.hq && x.hq.reg === r.ref && hqOpen(x); })[0];
     if (la && (st === 'Approved by Headquarter' || st === 'Not Approved')) hqRecordDo(la, { dec: st === 'Approved by Headquarter' ? 'Approved' : 'Rejected', d: g('regDate') || today(), ref: r.hq, remark: 'Recorded from the Document Register', files: '' });
     else if (lp && lp.status === 'Sent to HQ' && (st === 'Approved by Headquarter' || st === 'Not Approved')) hqApply(lp, st === 'Approved by Headquarter' ? 'Approved' : 'Rejected', g('regDate') || today(), r.hq);
+    else if (lp && lp.status === 'Waiting for Permission' && /^Approved by (CiC|RRRC)$/.test(st)) { lp.status = 'Ongoing'; hist(lp, st + ' (' + r.ref + '). Work can start'); }
     audit('Register status: ' + st, r.ref); save(); render(); toast(r.ref + ': ' + st);
   };
   ACT.ppfAddRow = function (el) {
@@ -2112,12 +2200,12 @@
   }
   function planDist(v) {
     var id = nextId('DST-', S.distributions), p = project(v.project);
-    var chain = (S.chains.filter(function (c) { return c.name === 'Distribution plan'; })[0] || { steps: ['Program Coordinator', 'Management'] }).steps.slice();
-    var skip = !isAdmin() && chain[0] === 'Program Coordinator' && chain.length > 1, aid = nextId('APR-', S.approvals);
+    var chain = chainFor('Distribution plan', v.project);
+    var skip = firstByMod(chain), aid = nextId('APR-', S.approvals);
     var dd = { id: id, project: v.project, camp: v.camp, date: v.date, item: v.item, qty: +v.hh, households: +v.hh, status: 'Pending approval', apr: aid };
     S.distributions.push(dd);
-    S.approvals.unshift({ id: aid, type: 'Distribution', dist: id, title: id + ': ' + v.item + ', ' + v.camp + ' (' + (+v.hh).toLocaleString('en-IN') + ' households)', project: v.project, requester: me().name, amount: 0, date: today(), chain: chain, step: skip ? 1 : 0, status: 'Pending', budgetLine: '-', docs: [], priority: 'Normal', log: skip ? [['Program Coordinator', me().name, today()]] : [] });
-    if (p) { hist(p, 'Distribution ' + id + ' planned for ' + v.camp + ' on ' + date(v.date) + ', sent for approval'); if (skip) hist(p, id + ' approved by Program Coordinator'); }
+    S.approvals.unshift({ id: aid, type: 'Distribution', dist: id, title: id + ': ' + v.item + ', ' + v.camp + ' (' + (+v.hh).toLocaleString('en-IN') + ' households)', project: v.project, requester: me().name, amount: 0, date: today(), chain: chain, step: skip ? 1 : 0, status: 'Pending', budgetLine: '-', docs: [], priority: 'Normal', log: skip ? [[chain[0], me().name, today()]] : [] });
+    if (p) { hist(p, 'Distribution ' + id + ' planned for ' + v.camp + ' on ' + date(v.date) + ', sent for approval'); if (skip) hist(p, id + ' approved by ' + chain[0]); }
     var made = [];
     if (v.mk && p) ['CiC', 'RRRC'].forEach(function (ty) {
       if (permTasks(p.id, ty).some(function (t) { return t.col !== 'Done'; })) return;
@@ -2139,16 +2227,16 @@
     save(); render();
   };
 
-  // ---------- HQ: Management sends, and records HQ's decision ----------
+  // ---------- HQ: The Country Director sends, and records HQ's decision ----------
   var HQ_ST = { 'To send': 'To send to HQ', Sent: 'Sent to HQ', Query: 'HQ query', Approved: 'Approved by HQ', Rejected: 'Rejected by HQ' };
-  function purchaseChain() { return (S.chains.filter(function (c) { return c.name === 'Purchase request'; })[0] || { steps: ['Program Coordinator', 'Finance Manager', 'Management'] }).steps.slice(); }
+  function purchaseChain(pid) { return chainFor('Purchase request', pid); }
   function hqNeeded(a) { return a.type === 'Project' || a.type === 'Advance' || a.type === 'Budget' || (a.type === 'Purchase' && a.amount > 1000000); }
   function hqOpen(a) { return !!a.hq && ['To send', 'Sent', 'Query'].indexOf(a.hq.status) > -1; }
   function hqBadge(st) { return '<span class="badge ' + (st === 'Approved' ? 'ok' : st === 'Rejected' ? 'bad' : st === 'Query' ? 'warn' : 'violet') + '">' + HQ_ST[st] + '</span>'; }
   function hqLog(a, text, files, note, d) { a.hq.log.push([d || today(), text, me().name, files || [], note || '']); }
   function hqFlag(a, manual) {
     a.hq = { status: 'To send', log: [], manual: !!manual };
-    hqLog(a, manual ? 'Management chose to send this to HQ' : 'Approved by Management. Needs to go to HQ');
+    hqLog(a, manual ? 'The Country Director chose to send this to HQ' : 'Approved by the Country Director. Needs to go to HQ');
     if (!manual) notify(S.users.admin.name, 'Send to HQ: ' + a.title, 'apr:' + a.id, 'hq:' + a.id, 'hq', true);
     var p = a.type !== 'Project' && a.project && project(a.project); if (p) hist(p, a.id + ' approved, to be sent to HQ');
   }
@@ -2164,11 +2252,13 @@
     var files = v.files ? v.files.split('|') : [], d = v.d || today();
     if (!a.hq) hqFlag(a, true);
     var again = a.hq.status === 'Query';
+    var own = a.type === 'Project' && project(a.project) && prjReg(project(a.project)); // the letter already has a number: keep it
+    if (!a.hq.reg && own) a.hq.reg = own.ref;
     if (!a.hq.reg) {
       var g = hqRegFor(a), ref = regRef(g.kind, g.dept, d, g.kind === 'Official' && g.about && g.about[0] === 'Project' ? refCode(g.about[1], g.dept) : '');
-      S.register.unshift({ kind: g.kind, particular: g.particular, dept: g.dept, date: d, ref: ref, about: g.about, status: 'Sent to Headquarter', ext: '', hq: '', link: g.link || '', history: [[d, 'Submitted to Coordination Office'], [d, 'Sent to Headquarter']] });
+      S.register.unshift({ kind: g.kind, particular: g.particular, dept: g.dept, date: d, ref: ref, about: g.about, status: 'Waiting for Headquarter Permission', ext: '', hq: '', link: g.link || '', history: [[d, 'Submitted'], [d, 'Waiting for Headquarter Permission']] });
       a.hq.reg = ref;
-    } else { var r = byId(S.register, a.hq.reg, 'ref'); if (r) { r.status = 'Sent to Headquarter'; r.history.push([d, again ? 'Reply sent to Headquarter' : 'Sent to Headquarter']); } }
+    } else { var r = byId(S.register, a.hq.reg, 'ref'); if (r) { r.status = 'Waiting for Headquarter Permission'; r.history.push([d, again ? 'Reply sent to Headquarter' : 'Waiting for Headquarter Permission']); } }
     a.hq.status = 'Sent'; a.hq.sent = d;
     hqLog(a, (again ? 'Reply sent to HQ' : 'Sent to HQ') + ' under ' + a.hq.reg, files, v.note, d);
     if (a.type === 'Advance') { var ad = byId(S.advances, a.adv); if (ad) ad.reg = a.hq.reg; }
@@ -2183,7 +2273,7 @@
     hqLog(a, dec === 'Query' ? 'HQ asked a question' + (v.ref ? ' (' + v.ref + ')' : '') : 'HQ ' + dec.toLowerCase() + (v.ref ? ' (' + v.ref + ')' : ''), files, v.remark, d);
     var r = a.hq.reg && byId(S.register, a.hq.reg, 'ref');
     if (r) { var rs = dec === 'Approved' ? 'Approved by Headquarter' : dec === 'Rejected' ? 'Not Approved' : ''; if (rs) { if (r.status !== rs) { r.status = rs; r.history.push([d, rs]); } } else r.history.push([d, 'Query from Headquarter']); if (v.ref) r.hq = v.ref; }
-    files.forEach(function (f) { if (p) S.documents.unshift({ id: nextId('DOC-', S.documents, 'id', 3), name: 'HQ letter - ' + a.title, file: f, type: 'HQ letter', project: p.id, version: 'v1', owner: me().name, at: today(), expiry: '-', access: 'Management', apr: a.id }); });
+    files.forEach(function (f) { if (p) S.documents.unshift({ id: nextId('DOC-', S.documents, 'id', 3), name: 'HQ letter - ' + a.title, file: f, type: 'HQ letter', project: p.id, version: 'v1', owner: me().name, at: today(), expiry: '-', access: 'Country Director', apr: a.id }); });
     if (a.type === 'Project' && p) { if (dec === 'Query') { p.status = 'HQ query'; hist(p, 'HQ asked a question' + (v.remark ? ': ' + v.remark : '')); } else hqApply(p, dec, d, v.ref); }
     else if (p) hist(p, a.id + ': HQ ' + (dec === 'Query' ? 'asked a question' : dec.toLowerCase()));
     if (a.type === 'Advance' && dec === 'Approved') { var ad = byId(S.advances, a.adv); if (ad) ad.received = advTotal(ad); }
@@ -2197,7 +2287,7 @@
     if (isAdmin()) {
       if (a.hq.status === 'To send' || a.hq.status === 'Query') h += '<div class="row wrap" style="margin-top:10px"><button class="btn sm primary" data-act="hqSend" data-id="' + a.id + '">' + ic('mega') + (a.hq.status === 'Query' ? 'Reply and send to HQ again' : 'Send to HQ') + '</button></div>';
       if (a.hq.status === 'Sent') h += '<div class="row wrap" style="margin-top:10px"><button class="btn sm primary" data-act="hqRecord" data-id="' + a.id + '">' + ic('mega') + 'Record HQ decision</button></div>';
-    } else if (hqOpen(a)) h += '<p class="small muted" style="margin-top:8px">Management sends this to HQ and records HQ’s decision.</p>';
+    } else if (hqOpen(a)) h += '<p class="small muted" style="margin-top:8px">The Country Director sends this to HQ and records HQ’s decision.</p>';
     return h;
   }
   ACT.hqSend = function (el) {
@@ -2227,7 +2317,7 @@
     reqCat: function (el) { var p = document.getElementById('reqChainPrev'); if (p) p.innerHTML = reqChainPreview(el.value); var t = document.getElementById('reqTitle'); if (t) t.value = S.reqTemplates[el.value].requester; }
   };
   // ---------- Per-person access ----------
-  function roleLabel(u) { return u.base === 'Admin' ? 'Admin (Management)' : u.base === 'Moderator' ? 'Moderator (Coordinator)' : u.base; }
+  function roleLabel(u) { return u.base === 'Admin' ? 'Admin (Country Director)' : u.base === 'Moderator' ? 'Moderator (Coordinator)' : u.base; }
   // Money pages: only Finance Manager and Admin by default; Finance Manager may give them to anyone
   var MONEY = ['advances', 'receipts', 'finance', 'procurement', 'payroll'];
   function isFinV() { return curUser().base === 'Finance Manager'; }
@@ -2262,13 +2352,13 @@
     ].concat(money_ ? [{ t: 'Amount', cls: 'right num', v: function (o) { return money(o.amount); } }] : []).concat([
       { t: 'Stage', v: function (o) { return '<span class="badge ' + (o.stage === 'Paid' ? 'ok' : 'info') + '">' + o.stage + '</span>'; } },
       { t: 'On time', v: function (o) { if (!o.delivered) return '<span class="muted small">-</span>'; var late = daysBetween(o.due, o.delivered); return late > 0 ? '<span class="badge warn">Late ' + late + (late > 1 ? ' days' : ' day') + '</span>' : '<span class="badge ok">On time</span>'; } }
-    ]), list, { link: function (o) { return '#/project/' + o.project; }, empty: 'No orders from this supplier yet.' }) + (money_ ? '' : '<p class="small muted" style="padding:0 16px 12px">Amounts are shown to Finance and Management only.</p>') + '</div></div>';
+    ]), list, { link: function (o) { return '#/project/' + o.project; }, empty: 'No orders from this supplier yet.' }) + (money_ ? '' : '<p class="small muted" style="padding:0 16px 12px">Amounts are shown to Finance and the Country Director only.</p>') + '</div></div>';
     return h;
   }
   function daysBetween(a, b) { return Math.round((new Date(b) - new Date(a)) / 86400000); }
   ACT.openSupplier = function (el) { location.hash = '#/supplier/' + (el.dataset.id || el.dataset.i); };
   ACT.newSupplier = function () {
-    form('Add supplier', 'New suppliers start as Under review until Management approves them.',
+    form('Add supplier', 'New suppliers start as Under review until the Country Director approves them.',
       fieldH('Supplier name', '<input class="input" name="name" required>', true) +
       fieldH('Category', '<input class="input" name="category" required placeholder="Food, NFI / Shelter, Hygiene…">') +
       fieldH('City', '<input class="input" name="city" required>') +
@@ -2369,7 +2459,7 @@
     var can = canManage(u) || finGrant(u), adm = u.base === 'Admin', v = curUser(), vAdm = v.base === 'Admin';
     var h = head(esc(u.name) + ' ' + badge(u.status), esc(u.email) + ' · ' + esc(u.office), '', '<a href="#/users">Users & Roles</a> / ' + esc(u.name));
     if (adm) h += '<div class="notice" style="margin-bottom:14px">' + ic('shield') + '<span><b>Admin has full access to everything.</b> It cannot be reduced.</span></div>';
-    else if (!can) h += '<div class="notice warn" style="margin-bottom:14px">' + ic('lock') + '<span>Only <b>Admin (Management)</b> can change ' + esc(u.name) + '’s access. The Finance Manager can give the money pages to others, not to themself.</span></div>';
+    else if (!can) h += '<div class="notice warn" style="margin-bottom:14px">' + ic('lock') + '<span>Only <b>Admin (Country Director)</b> can change ' + esc(u.name) + '’s access. The Finance Manager can give the money pages to others, not to themself.</span></div>';
     else if (!vAdm && finGrant(u)) h += '<div class="notice" style="margin-bottom:14px">' + ic('coins') + '<span>As <b>Finance Manager</b> you can give ' + esc(u.name) + ' access to the money pages (' + MONEY.map(navLabel).join(', ') + '), for good or until a date. Other pages are set by Admin.</span></div>';
     var temps = (u.temp || []).map(function (t, i) { return { t: t, i: i }; });
     h += '<div class="grid g2"><div class="card"><div class="card-h"><h3>Base role</h3></div><div class="card-b">' +
@@ -2509,12 +2599,12 @@
     var c = function (st) { return o.filter(function (a) { return a.hq.status === st; }).length; }, parts = [];
     if (c('Sent')) parts.push(c('Sent') + (c('Sent') > 1 ? ' items are' : ' item is') + ' with HQ, waiting for the decision');
     if (c('Query')) parts.push(c('Query') + ' HQ ' + (c('Query') > 1 ? 'queries need' : 'query needs') + ' a reply');
-    if (c('To send')) parts.push(c('To send') + ' to be sent to HQ by Management');
+    if (c('To send')) parts.push(c('To send') + ' to be sent to HQ by the Country Director');
     return '<div class="notice" style="margin-bottom:14px">' + ic('mega') + '<span style="flex:1">' + parts.join(' · ') + ': ' + o.map(function (a) { return '<b>' + esc(a.title.split(':')[0]) + '</b>'; }).join(', ') + '</span><button class="btn sm" data-act="prjTab" data-tab="history">See details</button></div>';
   }
   function prjHqTable(p) {
     var list = prjHqAll(p.id);
-    return '<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>Sent to HQ</h3><div class="spacer"></div><span class="small muted">Everything from this project that Management sent or must send to HQ</span></div>' + table([
+    return '<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>Sent to HQ</h3><div class="spacer"></div><span class="small muted">Everything from this project that the Country Director sent or must send to HQ</span></div>' + table([
       { t: 'What', v: function (a) { return '<b>' + esc(a.title) + '</b><div class="small muted">' + a.id + ' · ' + a.type + (a.amount ? ' · ' + short(a.amount) : '') + '</div>'; } },
       { t: 'Register ref.', cls: 'num', v: function (a) { return a.hq.reg ? esc(a.hq.reg) : '<span class="muted small">not sent yet</span>'; } },
       { t: 'Sent', v: function (a) { var s = a.hq.log.filter(function (x) { return /^Sent to HQ/.test(x[1]); })[0]; return s ? date(s[0]) + '<div class="small muted">by ' + esc(s[2]) + '</div>' : '-'; } },
@@ -2614,6 +2704,8 @@
   // ---------- Project progress (from indicators, else activities) and Reports, on the dashboard ----------
   function indOf(pid) { return (S.indicators || []).filter(function (i) { return i.project === pid; }); }
   function prjProgress(p) {
+    if (p.status === 'Completed') return { pct: 100, src: 'implemented' };
+    if (p.status !== 'Ongoing' && p.status !== 'On hold') return { pct: p.progress || 0, src: 'work has not started' };
     var ind = indOf(p.id);
     if (ind.length) return { pct: Math.round(ind.reduce(function (s, i) { return s + Math.min(100, pct(i.actual, i.target)); }, 0) / ind.length), src: 'from ' + ind.length + (ind.length > 1 ? ' indicators' : ' indicator') };
     var acts = S.activities.filter(function (x) { return x.project === p.id; });
@@ -2723,8 +2815,8 @@
   PAGES.advances = function () {
     var fm = ui.filter.advM || '', allM = [].concat.apply([], S.advances.map(advMonths)).filter(function (m, i, x) { return x.indexOf(m) === i; }).sort();
     var all = S.advances.filter(function (ad) { return !fm || advMonths(ad).indexOf(fm) > -1; });
-    var h = head('Advance Requests', 'Monthly advance requests for regular expenses, sent from each department to TDV Headquarter. When Management sends it to HQ, the BD- finance register entry is created, and spending is matched against the advance.', '<button class="btn primary" data-act="newAdv">' + ic('plus') + 'New advance request</button>');
-    h += '<div class="grid g4" style="margin-bottom:16px">' + kpi('clock', 'warn', 'In approval', all.filter(function (a) { return advStatus(a) === 'In approval'; }).length, 'Finance and Management', '#/advances') + kpi('mega', '', 'At Headquarter', all.filter(function (a) { return advStatus(a) === 'At HQ'; }).length, short(all.filter(function (a) { return advStatus(a) === 'At HQ'; }).reduce(function (s, a) { return s + advTotal(a); }, 0)) + ' requested', '#/advances') + kpi('coins', 'ok', 'Received', short(all.reduce(function (s, a) { return s + (a.received || 0); }, 0)), 'from HQ', '#/advances') + kpi('wallet', '', 'Spent from advances', short(all.filter(function (a) { return a.received; }).reduce(function (s, a) { return s + advUsed(a); }, 0)), 'payments and Form 250', '#/advances') + '</div>';
+    var h = head('Advance Requests', 'Monthly advance requests for regular expenses, sent from each department to TDV Headquarter. When the Country Director sends it to HQ, the BD- finance register entry is created, and spending is matched against the advance.', '<button class="btn primary" data-act="newAdv">' + ic('plus') + 'New advance request</button>');
+    h += '<div class="grid g4" style="margin-bottom:16px">' + kpi('clock', 'warn', 'In approval', all.filter(function (a) { return advStatus(a) === 'In approval'; }).length, 'Finance and the Country Director', '#/advances') + kpi('mega', '', 'At Headquarter', all.filter(function (a) { return advStatus(a) === 'At HQ'; }).length, short(all.filter(function (a) { return advStatus(a) === 'At HQ'; }).reduce(function (s, a) { return s + advTotal(a); }, 0)) + ' requested', '#/advances') + kpi('coins', 'ok', 'Received', short(all.reduce(function (s, a) { return s + (a.received || 0); }, 0)), 'from HQ', '#/advances') + kpi('wallet', '', 'Spent from advances', short(all.filter(function (a) { return a.received; }).reduce(function (s, a) { return s + advUsed(a); }, 0)), 'payments and Form 250', '#/advances') + '</div>';
     h += '<div class="card"><div class="toolbar"><span class="small muted">Month</span><select class="select" data-chg="advM" style="width:180px"><option value="">All months</option>' + allM.map(function (m) { return '<option value="' + m + '"' + (m === fm ? ' selected' : '') + '>' + monthName(m) + '</option>'; }).join('') + '</select><span class="small muted">' + (fm ? all.length + ' advances cover ' + monthName(fm) + '; amounts show that month\'s share' : all.length + ' advances') + '</span></div>' + table([
       { t: 'Request', v: function (a) { return '<b>' + a.id + '</b><div class="small muted">' + date(a.date) + '</div>'; } },
       { t: 'For months', v: function (a) { var n = advMonths(a).length; return '<b>' + esc(advLabel(a)) + '</b>' + (n > 1 ? '<div class="small muted">' + n + ' months · ' + short(advPerMonth(a)) + ' a month</div>' : ''); } },
@@ -2747,7 +2839,7 @@
       (a ? hqPanel(a) : '') +
       '<div class="section-t">Lines</div>' + table([{ t: 'Expense', v: function (l) { return esc(l[0]); } }, { t: 'Amount (whole period)', cls: 'right num', v: function (l) { return money(l[1]); } }].concat(advMonths(ad).length > 1 ? [{ t: 'Per month', cls: 'right num', v: function (l) { return '<span class="muted">' + money(Math.round(l[1] / advMonths(ad).length)) + '</span>'; } }] : []), ad.lines) +
       '<div class="row" style="margin:10px 2px"><span class="muted">Total requested</span><div class="spacer"></div><b>' + money(tot) + '</b></div>' +
-      '<div class="section-t">Register</div><dl class="kv"><dt>BD office ref.</dt><dd>' + (ad.reg ? '<button class="btn sm" data-act="openReg" data-id="' + esc(ad.reg) + '">' + esc(ad.reg) + '</button>' : '<span class="muted">Created when Management sends it to HQ</span>') + '</dd><dt>Approved by HQ</dt><dd>' + (ad.received ? money(ad.received) : '-') + '</dd><dt>In Cash Receipts</dt><dd>' + (advIn(ad) ? '<b>' + money(advIn(ad)) + '</b> <a class="small" href="#/receipts">open</a>' : '<span class="muted">Not recorded yet</span>') + '</dd></dl>' +
+      '<div class="section-t">Register</div><dl class="kv"><dt>BD office ref.</dt><dd>' + (ad.reg ? '<button class="btn sm" data-act="openReg" data-id="' + esc(ad.reg) + '">' + esc(ad.reg) + '</button>' : '<span class="muted">Created when the Country Director sends it to HQ</span>') + '</dd><dt>Approved by HQ</dt><dd>' + (ad.received ? money(ad.received) : '-') + '</dd><dt>In Cash Receipts</dt><dd>' + (advIn(ad) ? '<b>' + money(advIn(ad)) + '</b> <a class="small" href="#/receipts">open</a>' : '<span class="muted">Not recorded yet</span>') + '</dd></dl>' +
       (ad.received ? '<div class="section-t">Settlement</div><dl class="kv"><dt>Salaries and bank payments</dt><dd>' + money(ad.other || 0) + '</dd>' + rc.map(function (r) { return '<dt>' + r.id + '</dt><dd>' + money(rcTotal(r)) + ' <span class="small muted">' + esc(r.items[0].d) + '</span></dd>'; }).join('') + '<dt>Used</dt><dd><b>' + money(advUsed(ad)) + '</b> of ' + money(ad.received) + '</dd><dt>Balance</dt><dd><b>' + money(ad.received - advUsed(ad)) + '</b> to carry forward or return</dd></dl>' : '') +
       '</div><div class="df">' + acts + '</div></div>');
   }
@@ -2756,7 +2848,7 @@
     function sg(label, role, i) { var lg = a && a.log && a.log[i]; return '<div class="sg"><div class="sl">' + (lg ? '<span class="dsig">✓ Signed in ERP · ' + date(lg[2]) + '</span>' : '') + '</div><div class="sk">' + label + '</div><b>' + esc(lg ? lg[1] : (S.people[role] || role)) + '</b><span>' + esc(role) + '</span></div>'; }
     return letterhead(ad.reg || ad.id, ad.date, ad.dept) + '<p>To<br>Türkiye Diyanet Vakfı<br>Headquarter, Ankara</p><p class="subj">Subject: Advance Request for Regular Expenses, ' + advLabel(ad) + '</p><p>Dear Sir,</p><p>We kindly request an advance for the regular expenses of the ' + esc(d.name || ad.dept) + ' for ' + monthName(ad.month) + ', as detailed below.</p>' +
       '<table class="pt"><thead><tr><th style="width:46px">Sl.</th><th>Expense</th><th style="width:160px">Amount (BDT)</th></tr></thead><tbody>' + ad.lines.map(function (l, i) { return '<tr><td>' + (i + 1) + '</td><td>' + esc(l[0]) + '</td><td class="r">' + Number(l[1]).toLocaleString('en-IN') + '</td></tr>'; }).join('') + '<tr class="tot"><td colspan="2" class="r">Total</td><td class="r">' + tot.toLocaleString('en-IN') + '</td></tr></tbody></table>' +
-      '<p><b>In words:</b> ' + words(tot) + ' taka only.</p><div class="signs" style="grid-template-columns:1fr 1fr">' + sg('Checked by', 'Finance Manager', 0) + sg('Approved by', 'Management', 1) + '</div><div class="pfoot">Printed from TDV ERP · ' + ad.id + (a ? ' · approval ' + a.id : '') + '</div>';
+      '<p><b>In words:</b> ' + words(tot) + ' taka only.</p><div class="signs" style="grid-template-columns:1fr 1fr">' + sg('Checked by', 'Finance Manager', 0) + sg('Approved by', 'Country Director', 1) + '</div><div class="pfoot">Printed from TDV ERP · ' + ad.id + (a ? ' · approval ' + a.id : '') + '</div>';
   }
   function afterDecide(a, stepName, d, rm) {
     if (a.type === 'Project') { projectAfterDecide(a, stepName, d, rm); return; }
@@ -2814,8 +2906,8 @@
     ], [
       ['Requisition letter', 'Letterhead, item table, 3 or 4 signature boxes by form type', '<button class="btn sm" data-act="printReq" data-id="REQ-2026-0041">' + ic('eye') + 'Preview</button>'],
       ['Form 250 Gider (Ödeme) Makbuzu', 'Turkish / English, Turkish number format, amount in words', '<button class="btn sm" data-act="printReceipt" data-id="F250-2026-0112">' + ic('eye') + 'Preview</button>'],
-      ['Advance request letter', 'To HQ Ankara, expense lines, Finance and Management signatures', '<button class="btn sm" data-act="printAdv" data-id="ADV-2026-011">' + ic('eye') + 'Preview</button>'],
-      ['Project PPF (Form V3)', 'Built from the project, exported as PDF when the project is completed', '<button class="btn sm" data-act="openPPF" data-id="PRJ-2026-047">' + ic('eye') + 'Preview</button>']
+      ['Advance request letter', 'To HQ Ankara, expense lines, Finance and the Country Director signatures', '<button class="btn sm" data-act="printAdv" data-id="ADV-2026-011">' + ic('eye') + 'Preview</button>'],
+      ['Project PPF (Form V3)', 'Built from the project, exported as PDF when the project is completed', '<button class="btn sm" data-act="openPPF" data-id="PRJ-2026-120">' + ic('eye') + 'Preview</button>']
     ]) + '</div>';
     return h;
   };
@@ -2826,7 +2918,7 @@
   ACT.newAdv = function () {
     var nm = new Date(today() + 'T00:00:00'); nm.setMonth(nm.getMonth() + 1); var mv = nm.toISOString().slice(0, 7);
     var defs = ['Staff salaries', 'Honorarium (imam / teachers)', 'Office rent and utilities', 'Field transport', 'Programme running costs', 'Other'];
-    form('New advance request', 'Regular expenses for one department, for one month or several. Finance and Management approve, then Management sends it to HQ.',
+    form('New advance request', 'Regular expenses for one department, for one month or several. Finance and the Country Director approve, then the Country Director sends it to HQ.',
       fieldH('Department', '<select class="select" name="dept">' + opts(S.departments.map(function (d) { return [d.code, d.code + ' - ' + d.name]; }), 'WFD') + '</select>') +
       fieldH('For months (pick one or more)', '<div class="mpick">' + (function () { var m = today().slice(0, 7), out = ''; for (var i = 0; i < 12; i++) { out += '<label class="mchip"><input type="checkbox" name="m_' + m + '"' + (m === mv ? ' checked' : '') + '> ' + mShort(m) + ' ' + m.slice(2, 4) + '</label>'; m = nextM(m); } return out; })() + '</div><div class="small muted" style="margin-top:4px">Write each amount for the whole period; the per-month share is shown on the request.</div>', true) +
       '<div class="full">' + itemRows(6, [{ t: 'Expense', f: function (i) { return '<input class="input sm" name="l' + i + '" value="' + defs[i] + '">'; } }, { t: 'Amount (BDT)', w: '160px', f: function (i) { return '<input class="input sm" type="number" min="0" name="a' + i + '">'; } }]) + '</div>', 'Submit for approval',
@@ -2845,7 +2937,7 @@
   ACT.coStart = function (el) { var p = project(el.dataset.id); S.closeouts.unshift({ project: p.id, stage: 'Whole project', delivered: p.end, paid: '', items: { ack: false, pcr: false, fin: false, inv: false, media: false, benlist: false } }); hist(p, 'Close-out started'); audit('Started close-out', p.id); save(); render(); toast('Close-out started'); };
   ACT.coSubmit = function (el) {
     var c = S.closeouts[+el.dataset.i], p = project(c.project), dp = projDept(c.project) || 'BCO', ref = regRef('Official', dp, today(), refCode(c.project, dp));
-    S.register.unshift({ kind: 'Official', particular: 'Project Completion Report - ' + (p ? p.name : c.project) + ' (' + c.stage + ')', dept: dp, date: today(), ref: ref, about: ['Project', c.project], status: 'Sent to Headquarter', ext: '', hq: '', link: 'PCR-' + c.project + '.pdf', history: [[today(), 'Submitted to Coordination Office'], [today(), 'Sent to Headquarter']] });
+    S.register.unshift({ kind: 'Official', particular: 'Project Completion Report - ' + (p ? p.name : c.project) + ' (' + c.stage + ')', dept: dp, date: today(), ref: ref, about: ['Project', c.project], status: 'Waiting for Headquarter Permission', ext: '', hq: '', link: 'PCR-' + c.project + '.pdf', history: [[today(), 'Submitted'], [today(), 'Waiting for Headquarter Permission']] });
     c.submitted = today(); c.reg = ref; audit('Sent close-out pack', c.project + ' → ' + ref); save(); render(); toast('Pack sent to HQ as ' + ref);
   };
   CHG.cashM = function (el) { ui.filter.cashM = el.value; render(); };
