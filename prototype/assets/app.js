@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v53', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v54', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -146,7 +146,7 @@
   // Access: None / View / Edit per page. Admin has everything. Others start from a role template,
   // can have per-person changes (custom) and temporary access with an end date.
   var LV = ['none', 'view', 'edit'], LVN = { none: 'None', view: 'View', edit: 'Edit' }, BASES = ['Admin', 'Moderator', 'Finance Manager', 'Staff'];
-  function pageKey(id) { return id === 'project' ? 'projects' : id === 'user' ? 'users' : id === 'supplier' ? 'suppliers' : id === 'vehicle' ? 'assets' : id; }
+  function pageKey(id) { return id === 'project' ? 'projects' : id === 'user' ? 'users' : id === 'supplier' ? 'suppliers' : id === 'purchase' ? 'procurement' : id === 'vehicle' ? 'assets' : id; }
   function curUser() { var u = me(); return S.sysUsers.filter(function (x) { return x.email === u.email; })[0] || { base: isAdmin() ? 'Admin' : isFin() ? 'Finance Manager' : 'Moderator', custom: {}, temp: [] }; }
   function tmplLevel(b, id) { if (b === 'Admin') return 'edit'; return (S.roleAccess[b] || {})[id] || 'none'; }
   function tempActive(t) { return t.until >= today(); }
@@ -264,6 +264,7 @@
     else if (r.page === 'project' && r.id) html = projectDetail(r.id);
     else if (r.page === 'user' && r.id) html = userPage(r.id);
     else if (r.page === 'supplier' && r.id) html = supplierPage(r.id);
+    else if (r.page === 'purchase' && r.id) html = purchasePage(r.id);
     else if (r.page === 'vehicle' && r.id) html = vehiclePage(r.id);
     else if (PAGES[r.page]) html = PAGES[r.page](r);
     else html = PAGES.dashboard(r);
@@ -572,7 +573,7 @@
         { t: 'Variance', cls: 'right num', v: function (l, i) { var v = Math.round(p.budget * l[1]) - lineAct(l, i); return '<span style="color:' + (v < 0 ? 'var(--bad)' : 'var(--ok)') + '">' + money(v) + '</span>'; } },
         { t: 'Used', v: function (l, i) { var u = Math.round(lineAct(l, i) / (p.budget * l[1]) * 100); return '<div class="row">' + barHtml(u, burnCls(u)) + '<span class="small">' + u + '%</span></div>'; } },
         { t: 'Status', v: function (l) { var a = lineReq(p.id, l[0]); return a ? '<span data-act="openApproval" data-id="' + a.id + '" style="cursor:pointer">' + badge(lineSt(a)) + '<div class="small muted">' + a.type + ' · ' + a.id + ' · ' + date(a.date) + '</div></span>' : '<span class="muted small">No request</span>'; } }
-      ], lines) + '</div><p class="small muted">Status shows the latest request on each budget line (purchase, payment or budget revision). ' + (isAdmin() || isFinV() ? 'Budget changes are made by Finance and the Country Director.' : 'View only. Budget changes go through Finance and the Country Director.') + '</p>';
+      ], lines) + '</div><p class="small muted">Status shows the latest request on each budget line (purchase, payment or budget revision). ' + (isAdmin() || isFinV() ? 'Budget changes are made by Finance and the Country Director.' : 'View only. Budget changes go through Finance and the Country Director.') + '</p>' + prjPurchases(p.id);
     } else if (t.cur === 'activities') {
       h += '<div class="card">' + table([
         { t: 'Activity', v: function (x) { return '<b>' + esc(x.name) + '</b>'; } },
@@ -880,17 +881,18 @@
   PAGES.procurement = function () {
     var st = ui.filter.procStage || '';
     var list = S.procurement.filter(function (p) { return !st || p.stage === st; });
-    var h = head('Procurement', 'PR → RFQ → quotation comparison → PO → GRN → invoice → payment request.', '<button class="btn primary" data-act="newPR">' + ic('plus') + 'Purchase request</button>');
+    var h = head('Procurement', 'PR → RFQ → quotation comparison → PO → GRN → invoice → payment request. Click a purchase to see its quotations.', '<button class="btn primary" data-act="newPR">' + ic('plus') + 'Purchase request</button>');
     h += '<div class="pipe" style="margin-bottom:16px">' + STAGES.map(function (s) { var n = S.procurement.filter(function (p) { return p.stage === s; }).length; return '<div class="' + (st === s ? 'on' : '') + '" data-act="procStage" data-v="' + s + '"><b>' + n + '</b><span>' + s + '</span></div>'; }).join('') + '</div>';
     h += '<div class="card"><div class="toolbar"><span class="muted small">' + (st ? 'Stage: <b>' + st + '</b> · <a href="javascript:void 0" data-act="procStage" data-v="">show all</a>' : 'All stages') + '</span></div>' + table([
-      { t: 'PR', v: function (p) { return '<b>' + p.id + '</b><div class="small muted">' + date(p.date) + '</div>'; } },
+      { t: 'PR', v: function (p) { return '<b class="nw">' + p.id + '</b><div class="small muted nw">' + date(p.date) + '</div>'; } },
       { t: 'Items', v: function (p) { return esc(p.item); } },
       { t: 'Project', v: function (p) { return esc(pname(p.project)); } },
-      { t: 'Supplier', v: function (p) { var sp = supByName(p.supplier); return sp ? '<a href="#/supplier/' + sp.id + '">' + esc(p.supplier) + '</a>' : esc(p.supplier); } },
-      { t: 'Amount', cls: 'right num', v: function (p) { return money(p.amount); } },
+      { t: 'Quotations', v: qtCount },
+      { t: 'Supplier', v: prSup },
+      { t: 'Amount', cls: 'right num nw', v: function (p) { return money(p.amount); } },
       { t: 'Stage', v: function (p) { return '<span class="badge ' + (p.stage === 'Paid' ? 'ok' : 'info') + '">' + p.stage + '</span>'; } },
-      { t: '', cls: 'right', v: function (p) { return p.stage !== 'Paid' && (isAdmin() || ['PR', 'RFQ', 'Quotation', 'GRN'].indexOf(p.stage) > -1) ? '<button class="btn sm" data-act="advanceProc" data-id="' + p.id + '">Next: ' + STAGES[STAGES.indexOf(p.stage) + 1] + '</button>' : ''; } }
-    ], list) + '</div>';
+      { t: '', cls: 'right', v: prNext }
+    ], list, { link: function (p) { return '#/purchase/' + p.id; }, empty: 'Nothing at this stage.' }) + '</div>';
     return h;
   };
 
@@ -1204,6 +1206,7 @@
       (a.req ? '<div class="row wrap" style="margin-top:14px"><button class="btn sm" data-act="openReq" data-id="' + a.req + '">' + ic('list') + 'Open requisition</button><button class="btn sm" data-act="printReq" data-id="' + a.req + '">' + ic('print') + 'Requisition letter</button></div>' : '') +
       (a.type === 'Distribution' ? letterStatus(a.project) : '') +
       (a.type === 'Project' && a.project !== '-' ? '<div class="row wrap" style="margin-top:14px"><button class="btn sm" data-act="openPPF" data-id="' + a.project + '">' + ic('file') + 'Open project PPF</button></div>' : '') +
+      aprQuotes(a) +
       '<div class="section-t">Attachments</div>' + (a.docs.length ? a.docs.map(function (d) { return '<div class="file">' + ic('file') + esc(d) + '<div class="spacer"></div><button class="btn sm ghost" data-act="toast" data-msg="Preview of ' + esc(d) + ' (demo)">' + ic('eye') + '</button></div>'; }).join('') : '<p class="muted small">No attachments.</p>') +
       '<div class="section-t">History</div><div class="timeline">' + hist + '</div>' + hqPanel(a) +
       (act ? '<div class="section-t">Remarks</div><textarea class="input" id="remark" rows="3" style="width:100%" placeholder="Optional for approve, required for return or reject"></textarea>' : (a.status === 'Pending' ? '<div class="notice" style="margin-top:18px">' + ic('clock') + '<span>Waiting for <b>' + esc(curStep(a)) + '</b>. ' + (isAdmin() ? 'First-level steps are handled by moderators.' : 'You will be notified when it moves.') + '</span></div>' : '')) +
@@ -1274,9 +1277,9 @@
     filter: function () {},
     procStage: function (el) { ui.filter.procStage = el.dataset.v; render(); },
     advanceProc: function (el) { var p = S.procurement.filter(function (x) { return x.id === el.dataset.id; })[0], nx = STAGES[STAGES.indexOf(p.stage) + 1];
-      if (nx === 'PO') { form('Purchase order for ' + p.id, esc(p.item) + ' · ' + esc(pname(p.project)), fieldH('Supplier (from the quotation comparison)', '<select class="select" name="sup" required>' + S.suppliers.filter(function (x) { return x.status !== 'Blacklisted'; }).map(function (x) { return '<option>' + esc(x.name) + '</option>'; }).join('') + '</select>', true) + fieldH('Delivery due', '<input class="input" type="date" name="due" required value="' + addDays(today(), 14) + '">'), 'Issue PO', function (v) { p.stage = 'PO'; p.supplier = v.sup; p.po = today(); p.due = v.due; audit('PO issued', p.id + ' → ' + v.sup); save(); render(); toast('PO issued to ' + v.sup + '. It now shows on the supplier page'); }); return; }
+      if (preOrder(p)) return;
       if (nx === 'GRN') p.delivered = today();
-      p.stage = nx; if (p.stage === 'RFQ') p.supplier = '3 invited'; audit('Moved to ' + p.stage, p.id); save(); render(); toast(p.id + ' moved to ' + p.stage); },
+      p.stage = nx; audit('Moved to ' + p.stage, p.id); save(); render(); toast(p.id + ' moved to ' + p.stage); },
     moveTask: function (el) { var c = ['To do', 'In progress', 'Review', 'Done'], t = S.tasks.filter(function (x) { return x.id === el.dataset.id; })[0], nx = c[(c.indexOf(t.col) + 1) % 4]; if (nx === 'Done') { taskDone(t); return; } t.col = nx; save(); render(); toast('“' + t.title + '” → ' + t.col); },
     doneActivity: function (el) { S.activities.forEach(function (a) { if (a.name === el.dataset.n) a.status = 'Done'; }); save(); render(); toast('Activity marked done'); },
     completeDist: function (el) { var d = S.distributions.filter(function (x) { return x.id === el.dataset.id; })[0]; d.status = 'Completed'; var p = project(d.project); if (p) p.beneficiaries += d.households; audit('Completed distribution', d.id); save(); render(); toast(d.id + ' completed: stock reduced, ' + d.households.toLocaleString('en-IN') + ' households added'); },
@@ -1424,7 +1427,7 @@
   function apr(id) { return byId(S.approvals, id); }
   function dept(code) { return byId(S.departments, code, 'code'); }
   function daysSince(d) { return -daysTo(d); }
-  function addDays(d, n) { var x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); }
+  function addDays(d, n) { var x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); }
   function dmy(d) { return d ? d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4) : ''; }
   function trn(n) { return Number(n || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function usd(n, c) { return (c || 'USD') + ' ' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
@@ -1490,7 +1493,7 @@
     overlay('<div class="drawer"><div class="dh"><div style="flex:1"><div class="small muted">' + r.id + ' · ' + r.cat + ' requisition · ' + S.reqTemplates[r.cat].dept + '</div><h3 style="margin-top:4px">' + esc(r.subject) + '</h3><div style="margin-top:8px">' + badge(st) + '</div></div><button class="btn sm ghost" data-act="close" aria-label="Close">' + ic('x') + '</button></div>' +
       '<div class="db"><div class="section-t" style="margin-top:0">Signature chain (as on the paper form)</div>' + chainSteps(reqLabels(r), reqNames(r), a) +
       (a && a.remark ? '<div class="notice warn" style="margin-top:12px">' + ic('alert') + '<span><b>' + esc(a.status) + ':</b> ' + esc(a.remark) + '</span></div>' : '') +
-      '<div class="section-t">Details</div><dl class="kv"><dt>Date</dt><dd>' + date(r.date) + '</dd><dt>Requested by</dt><dd>' + esc(r.requester) + ', ' + esc(r.reqTitle) + (r.school ? '<div class="small muted">' + esc(r.school) + '</div>' : '') + '</dd><dt>Project</dt><dd>' + (r.project ? '<a href="#/project/' + r.project + '">' + esc(pname(r.project)) + '</a>' : '-') + '</dd><dt>Approval</dt><dd>' + (a ? a.id : '-') + '</dd>' + (r.pr ? '<dt>Purchase request</dt><dd>' + (canSee('procurement') ? '<a href="#/procurement">' + r.pr + '</a>' : r.pr) + '</dd>' : '') + '</dl>' +
+      '<div class="section-t">Details</div><dl class="kv"><dt>Date</dt><dd>' + date(r.date) + '</dd><dt>Requested by</dt><dd>' + esc(r.requester) + ', ' + esc(r.reqTitle) + (r.school ? '<div class="small muted">' + esc(r.school) + '</div>' : '') + '</dd><dt>Project</dt><dd>' + (r.project ? '<a href="#/project/' + r.project + '">' + esc(pname(r.project)) + '</a>' : '-') + '</dd><dt>Approval</dt><dd>' + (a ? a.id : '-') + '</dd>' + (r.pr ? '<dt>Purchase request</dt><dd>' + (canSee('procurement') ? '<a href="#/purchase/' + r.pr + '">' + r.pr + '</a>' : r.pr) + '</dd>' : '') + '</dl>' +
       '<div class="section-t">Why it is needed</div><p style="margin:0">' + esc(r.reason) + '</p>' +
       '<div class="section-t">Item details</div>' + table([{ t: 'Sl.', v: function (x, i) { return i + 1; } }, { t: 'Particular', v: function (x) { return esc(x.p); } }, { t: 'Quantity', v: function (x) { return esc(x.q); } }, { t: 'Remarks', v: function (x) { return esc(x.r) || '-'; } }], r.items) +
       '</div><div class="df">' + acts + '</div></div>');
@@ -2364,9 +2367,154 @@
     ].concat(money_ ? [{ t: 'Amount', cls: 'right num', v: function (o) { return money(o.amount); } }] : []).concat([
       { t: 'Stage', v: function (o) { return '<span class="badge ' + (o.stage === 'Paid' ? 'ok' : 'info') + '">' + o.stage + '</span>'; } },
       { t: 'On time', v: function (o) { if (!o.delivered) return '<span class="muted small">-</span>'; var late = daysBetween(o.due, o.delivered); return late > 0 ? '<span class="badge warn">Late ' + late + (late > 1 ? ' days' : ' day') + '</span>' : '<span class="badge ok">On time</span>'; } }
-    ]), list, { link: function (o) { return '#/project/' + o.project; }, empty: 'No orders from this supplier yet.' }) + (money_ ? '' : '<p class="small muted" style="padding:0 16px 12px">Amounts are shown to Finance and the Country Director only.</p>') + '</div></div>';
+    ]), list, { link: function (o) { return '#/project/' + o.project; }, empty: 'No orders from this supplier yet.' }) + (money_ ? '' : '<p class="small muted" style="padding:0 16px 12px">Amounts are shown to Finance and the Country Director only.</p>') + '</div></div>' + supQuotes(sp, money_);
     return h;
   }
+  // ---------- Quotations: one record per supplier price, shown on the purchase, the supplier, the project budget and the approval ----------
+  BADGE.ok.push('Chosen', 'Lowest price'); BADGE.bad.push('Expired');
+  function prById(id) { return byId(S.procurement, id); }
+  function quotesOf(pr) { return S.quotes.filter(function (q) { return q.pr === pr; }).sort(function (a, b) { return a.amount - b.amount; }); }
+  function pickedOf(pr) { return quotesOf(pr).filter(function (q) { return q.picked; })[0]; }
+  function preOrder(p) { return STAGES.indexOf(p.stage) < STAGES.indexOf('PO'); }
+  function prApr(p) { return S.approvals.filter(function (a) { return a.type === 'Purchase' && a.title.indexOf(p.id + ':') === 0; })[0]; }
+  function prEd() { return access('procurement') === 'edit'; }
+  function supLink(n) { var sp = supByName(n); return sp && canSee('suppliers') ? '<a href="#/supplier/' + sp.id + '">' + esc(n) + '</a>' : esc(n); }
+  function qtCount(p) { var n = quotesOf(p.id).length, m = (p.invited || []).length; return n || m ? '<b>' + n + '</b> <span class="muted small">' + (m > n ? 'of ' + m + ' received' : 'received') + '</span>' : '<span class="muted small">None yet</span>'; }
+  function prSup(p) { if (!preOrder(p)) return supLink(p.supplier); var q = pickedOf(p.id); return q ? supLink(q.supplier) + '<div class="small muted">Chosen, no PO yet</div>' : '<span class="muted small">Not chosen yet</span>'; }
+  function prNext(p) {
+    var b = function (act, label, cls) { return '<button class="btn sm ' + (cls || '') + '" data-act="' + act + '" data-id="' + p.id + '">' + label + '</button>'; };
+    if (p.stage === 'Paid' || !prEd()) return '';
+    if (p.stage === 'PR') return b('inviteSup', 'Invite suppliers');
+    if (p.stage === 'RFQ') return b('addQuote', 'Add quotation');
+    if (p.stage === 'Quotation') return pickedOf(p.id) ? (poWait(p) ? '<span class="muted small">Waiting for approval</span>' : b('issuePO', 'Issue PO')) : b('openPurchase', 'Compare');
+    return isAdmin() || p.stage === 'GRN' ? b('advanceProc', 'Next: ' + STAGES[STAGES.indexOf(p.stage) + 1]) : '';
+  }
+  function poWait(p) { var a = prApr(p); return a && a.status !== 'Approved' ? a : null; }
+  function qtExpired(q, p) { return preOrder(p) && q.valid && q.valid < today(); }
+  function qtyOf(p) { var m = / x ([\d,]+)$/.exec(p.item); return m ? +m[1].replace(/,/g, '') : 0; }
+  function quoteGrid(p, act) {
+    var qs = quotesOf(p.id), low = qs[0].amount, fast = Math.min.apply(null, qs.map(function (q) { return q.days; })), qty = qtyOf(p);
+    var row = function (label, f) { return '<tr><th>' + label + '</th>' + qs.map(function (q) { return '<td class="' + (q.picked ? 'pick' : '') + '">' + f(q) + '</td>'; }).join('') + '</tr>'; };
+    return '<div class="table-wrap"><table class="t qgrid"><thead><tr><th></th>' + qs.map(function (q) { return '<th class="' + (q.picked ? 'pick' : '') + '">' + supLink(q.supplier) + '<div>' + (q.picked ? badge('Chosen') : qtExpired(q, p) ? badge('Expired') : '') + '</div></th>'; }).join('') + '</tr></thead><tbody>' +
+      row('Total price', function (q) { return '<b class="num">' + money(q.amount) + '</b>' + (q.amount === low ? ' ' + badge('Lowest price') : '<div class="small muted">' + money(q.amount - low) + ' more than the lowest</div>') + (qty ? '<div class="small muted">' + money(Math.round(q.amount / qty)) + ' each</div>' : ''); }) +
+      row('Against the estimate', function (q) { var d = q.amount - (p.est || p.amount); return d > 0 ? '<span style="color:var(--bad)">' + money(d) + ' over</span>' : d < 0 ? '<span style="color:var(--ok)">' + money(-d) + ' under</span>' : 'Same'; }) +
+      row('Delivery', function (q) { return q.days + ' days' + (qs.length > 1 && q.days === fast ? ' <span class="badge info">Fastest</span>' : ''); }) +
+      row('Terms', function (q) { return esc(q.terms || '-'); }) +
+      row('Supplier rating', function (q) { var sp = supByName(q.supplier); return sp && sp.rating ? '<b>' + sp.rating.toFixed(1) + '</b> / 5' : '<span class="muted">Not rated</span>'; }) +
+      row('Past on-time delivery', function (q) { var sp = supByName(q.supplier), o = sp ? supOnTime(sp) : null; return o === null ? '<span class="muted">No deliveries yet</span>' : o + '%'; }) +
+      row('Received', function (q) { return date(q.date); }) +
+      row('Price valid until', function (q) { return q.valid ? date(q.valid) : '-'; }) +
+      row('File', function (q) { return q.file ? '<button class="btn sm ghost" data-act="toast" data-msg="Preview of ' + esc(q.file) + ' (demo)">' + ic('file') + 'Open</button>' : '<span class="muted small">No file</span>'; }) +
+      (act ? row('', function (q) { return '<div class="row wrap">' + (q.picked || qtExpired(q, p) ? '' : '<button class="btn sm primary" data-act="pickQuote" data-id="' + q.id + '">' + ic('check') + 'Choose</button>') + '<button class="btn sm" data-act="editQuote" data-id="' + q.id + '">Edit</button><button class="btn sm ghost" data-act="delQuote" data-id="' + q.id + '">Remove</button></div>'; }) : '') + '</tbody></table></div>';
+  }
+  function pickNote(p) { var q = pickedOf(p.id); return q ? '<div class="notice" style="margin:14px 16px">' + ic('check') + '<span><b>' + esc(q.supplier) + '</b> chosen by ' + esc(q.by) + ' on ' + date(q.at) + '.' + (q.why ? ' Reason: ' + esc(q.why) : ' Lowest price.') + '</span></div>' : ''; }
+  function purchasePage(id) {
+    var p = prById(id); if (!p) return head('Purchase not found', '', '<a class="btn" href="#/procurement">Back</a>');
+    var qs = quotesOf(id), pre = preOrder(p), ed = prEd(), a = prApr(p), q = pickedOf(id), acts = '';
+    var b = function (act, icn, label, cls) { return '<button class="btn ' + (cls || '') + '" data-act="' + act + '" data-id="' + id + '">' + ic(icn) + label + '</button>'; };
+    if (pre && ed) acts = b('inviteSup', 'users', 'Invite suppliers', qs.length || (p.invited || []).length ? '' : 'primary') + b('addQuote', 'plus', 'Add quotation', q || !(qs.length || (p.invited || []).length) ? '' : 'primary') + (q && !poWait(p) ? b('issuePO', 'cart', 'Issue PO', 'primary') : '');
+    var h = head(esc(p.item) + ' <span class="badge ' + (p.stage === 'Paid' ? 'ok' : 'info') + '">' + p.stage + '</span>', p.id + ' · ' + esc(pname(p.project)), acts, '<a href="#/procurement">Procurement</a> / ' + p.id);
+    if (pre && q && poWait(p)) h += '<div class="notice warn" style="margin-bottom:14px">' + ic('clock') + '<span>The PO can be issued after the purchase request is approved. ' + (a.status === 'Pending' ? 'Waiting for <b>' + esc(curStep(a)) + '</b>.' : 'It was <b>' + esc(a.status.toLowerCase()) + '</b>.') + '</span></div>';
+    h += '<div class="grid g4" style="margin-bottom:16px">' + kpi('coins', 'warn', pre ? 'Estimated amount' : 'Order amount', short(pre ? p.est || p.amount : p.amount), pre ? 'from the purchase request' : p.est ? 'estimate was ' + short(p.est) : 'on the PO', '#/purchase/' + id) +
+      kpi('list', '', 'Quotations', qs.length, (p.invited || []).length ? (p.invited || []).length + ' suppliers invited' : 'nobody invited yet', '#/purchase/' + id) +
+      kpi('chart', 'ok', 'Lowest price', qs.length ? short(qs[0].amount) : '-', qs.length ? esc(qs[0].supplier) : 'no quotation yet', '#/purchase/' + id) +
+      kpi('check', q ? 'ok' : '', 'Chosen supplier', q ? short(q.amount) : '-', q ? esc(q.supplier) : 'not chosen yet', '#/purchase/' + id) + '</div>';
+    h += '<div class="card" style="margin-bottom:16px"><div class="card-h"><h3>Compare quotations</h3><div class="spacer"></div><span class="small muted">Lowest price first</span></div>' + (qs.length ? quoteGrid(p, pre && ed) : '<div class="empty">No quotation yet. ' + ((p.invited || []).length ? 'Add each price when the supplier sends it.' : 'Invite suppliers first.') + '</div>') + pickNote(p) +
+      (pre && qs.length && qs.length < 3 ? '<div class="notice warn" style="margin:14px 16px">' + ic('alert') + '<span>Only ' + qs.length + ' quotation' + (qs.length > 1 ? 's' : '') + '. Three are needed; choosing now asks for a reason.</span></div>' : '') + '</div>';
+    var wait = (p.invited || []).filter(function (n) { return !qs.some(function (x) { return x.supplier === n; }); });
+    h += '<div class="grid g2"><div class="card"><div class="card-h"><h3>Invited suppliers</h3></div><div class="card-b">' + ((p.invited || []).length ? (p.quoteBy ? '<p class="small muted" style="margin-top:0">Prices asked by ' + date(p.quoteBy) + '</p>' : '') + p.invited.map(function (n) { return '<div class="row" style="padding:6px 0">' + supLink(n) + '<div class="spacer"></div>' + (wait.indexOf(n) > -1 ? '<span class="badge warn">' + (pre ? 'No price yet' : 'Did not reply') + '</span>' : badge('Received')) + '</div>'; }).join('') : '<p class="muted small" style="margin:0">Nobody invited yet.</p>') + '</div></div>' +
+      '<div class="card"><div class="card-h"><h3>Purchase details</h3></div><div class="card-b"><dl class="kv"><dt>Requested</dt><dd>' + date(p.date) + '</dd><dt>Project</dt><dd><a href="#/project/' + p.project + '">' + esc(pname(p.project)) + '</a></dd>' + (p.req ? '<dt>Requisition</dt><dd><button class="btn sm ghost" data-act="openReq" data-id="' + p.req + '">' + p.req + '</button></dd>' : '') + '<dt>Approval</dt><dd>' + (a ? '<button class="btn sm ghost" data-act="openApproval" data-id="' + a.id + '">' + a.id + '</button> ' + badge(a.status) : '-') + '</dd>' + (p.po ? '<dt>PO issued</dt><dd>' + date(p.po) + '</dd><dt>Delivery due</dt><dd>' + date(p.due) + '</dd><dt>Delivered</dt><dd>' + (p.delivered ? date(p.delivered) : '-') + '</dd>' : '') + '</dl></div></div></div>';
+    return h;
+  }
+  function aprQuotes(a) {
+    if (a.type !== 'Purchase') return ''; var p = prById(a.title.split(':')[0]); if (!p) return ''; var qs = quotesOf(p.id);
+    return '<div class="section-t">Quotations</div>' + (qs.length ? qs.map(function (q, i) { return '<div class="file">' + ic('coins') + '<span><b>' + esc(q.supplier) + '</b> ' + (q.picked ? badge('Chosen') : i === 0 ? badge('Lowest price') : '') + '<div class="small muted">' + q.days + ' days delivery' + (q.why ? ' · ' + esc(q.why) : '') + '</div></span><div class="spacer"></div><b class="num">' + money(q.amount) + '</b></div>'; }).join('') : '<p class="muted small">No quotation yet.</p>') + (canSee('procurement') ? '<div style="margin-top:8px"><a class="btn sm" href="#/purchase/' + p.id + '">' + ic('list') + 'Compare quotations</a></div>' : '');
+  }
+  function prjPurchases(pid) {
+    var see = canSee('procurement');
+    return '<div class="card" style="margin-top:16px"><div class="card-h"><h3>Purchases and quotations</h3></div>' + table([
+      { t: 'PR', v: function (p) { return '<b>' + p.id + '</b><div class="small muted">' + date(p.date) + '</div>'; } },
+      { t: 'Items', v: function (p) { return esc(p.item); } },
+      { t: 'Quotations', v: function (p) { return qtCount(p) + quotesOf(p.id).map(function (q) { return '<div class="small' + (q.picked ? '' : ' muted') + '">' + esc(q.supplier) + ': ' + money(q.amount) + (q.picked ? ' (chosen)' : '') + '</div>'; }).join(''); } },
+      { t: 'Supplier', v: prSup },
+      { t: 'Amount', cls: 'right num', v: function (p) { return money(p.amount); } },
+      { t: 'Stage', v: function (p) { return '<span class="badge ' + (p.stage === 'Paid' ? 'ok' : 'info') + '">' + p.stage + '</span>'; } }
+    ], S.procurement.filter(function (p) { return p.project === pid; }), { link: see ? function (p) { return '#/purchase/' + p.id; } : null, empty: 'No purchase in the current list for this project.' }) + '</div>';
+  }
+  function supQuotes(sp, money_) {
+    return '<div class="card" style="margin-top:16px"><div class="card-h"><h3>Quotations given</h3></div>' + table([
+      { t: 'PR', v: function (q) { return '<b>' + q.pr + '</b>'; } },
+      { t: 'Items', v: function (q) { return esc((prById(q.pr) || {}).item || '-'); } },
+      { t: 'Received', v: function (q) { return date(q.date); } },
+      { t: 'Delivery', v: function (q) { return q.days + ' days'; } }
+    ].concat(money_ ? [{ t: 'Price', cls: 'right num', v: function (q) { return money(q.amount); } }] : []).concat([
+      { t: 'Result', v: function (q) { return q.picked ? badge('Chosen') : pickedOf(q.pr) ? '<span class="badge">Not chosen</span>' : '<span class="badge warn">Waiting</span>'; } }
+    ]), S.quotes.filter(function (q) { return q.supplier === sp.name; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; }), { link: canSee('procurement') ? function (q) { return '#/purchase/' + q.pr; } : null, empty: 'No quotation from this supplier yet.' }) + '</div>';
+  }
+  function goPr(p, msg) { save(); if (location.hash === '#/purchase/' + p.id) render(); else location.hash = '#/purchase/' + p.id; toast(msg); }
+  ACT.openPurchase = function (el) { location.hash = '#/purchase/' + el.dataset.id; };
+  ACT.inviteSup = function (el) {
+    var p = prById(el.dataset.id), inv = p.invited || [];
+    form('Invite suppliers for ' + p.id, esc(p.item) + ' · three or more is best. Blacklisted suppliers are not shown.',
+      fieldH('Suppliers', picker('sup', S.suppliers.filter(function (x) { return x.status !== 'Blacklisted'; }).map(function (x) { return [x.name, x.name, x.category + ' · ' + x.city]; }), { value: inv, multi: true, req: true, what: 'a supplier', ph: 'Search supplier by name or category' }), true) +
+      fieldH('Prices needed by', '<input class="input" type="date" name="by" required value="' + (p.quoteBy || addDays(today(), 7)) + '">'), 'Send invitation',
+      function (v) {
+        var got = quotesOf(p.id).map(function (q) { return q.supplier; });
+        p.invited = v.sup.split('|').filter(Boolean); got.forEach(function (n) { if (p.invited.indexOf(n) < 0) p.invited.push(n); });
+        p.quoteBy = v.by; if (p.stage === 'PR') p.stage = 'RFQ'; audit('Invited suppliers', p.id + ' → ' + p.invited.join(', ')); goPr(p, p.invited.length + ' suppliers invited (demo, no email is sent)');
+      });
+  };
+  function quoteForm(p, q) {
+    var used = quotesOf(p.id).filter(function (x) { return x !== q; }).map(function (x) { return x.supplier; });
+    var list = S.suppliers.filter(function (x) { return x.status !== 'Blacklisted' && used.indexOf(x.name) < 0; }).map(function (x) { return x.name; });
+    var first = (p.invited || []).filter(function (n) { return list.indexOf(n) > -1; }); list = first.concat(list.filter(function (n) { return first.indexOf(n) < 0; }));
+    if (!list.length) { toast('Every supplier already gave a price. Add a new supplier first.'); return; }
+    form(q ? 'Edit quotation ' + q.id : 'Add quotation for ' + p.id, esc(p.item) + ' · estimate ' + money(p.est || p.amount),
+      fieldH('Supplier', '<select class="select" name="sup" required>' + opts(list.map(function (n) { return [n, n + (first.indexOf(n) > -1 ? ' (invited)' : '')]; }), q ? q.supplier : first[0]) + '</select>', true) +
+      fieldH('Total price (BDT)', '<input class="input" type="number" min="1" name="amount" required value="' + (q ? q.amount : '') + '">') +
+      fieldH('Delivery in days', '<input class="input" type="number" min="1" name="days" required value="' + (q ? q.days : 14) + '">') +
+      fieldH('Received on', '<input class="input" type="date" name="date" required max="' + today() + '" value="' + (q ? q.date : today()) + '">') +
+      fieldH('Price valid until', '<input class="input" type="date" name="valid" value="' + (q ? q.valid : addDays(today(), 30)) + '">') +
+      fieldH('Terms', '<input class="input" name="terms" value="' + esc(q ? q.terms : '') + '" placeholder="e.g. Transport included, 1 year warranty">', true) +
+      fieldH('Quotation file' + (q && q.file ? ' (now: ' + esc(q.file) + ')' : ''), '<input class="input" type="file" name="file">', true), q ? 'Save' : 'Add quotation',
+      function (v) {
+        var r = q || { id: nextId('QT-', S.quotes), pr: p.id }, chg = q && q.picked && (q.amount !== +v.amount || q.supplier !== v.sup);
+        r.supplier = v.sup; r.amount = +v.amount; r.days = +v.days; r.date = v.date; r.valid = v.valid; r.terms = v.terms.trim(); if (v.file) r.file = v.file;
+        if (chg) { r.picked = false; r.why = ''; }
+        if (!q) S.quotes.push(r);
+        p.invited = p.invited || []; if (p.invited.indexOf(v.sup) < 0) p.invited.push(v.sup);
+        if (p.stage !== 'Quotation') p.stage = 'Quotation';
+        audit(q ? 'Changed quotation' : 'Added quotation', r.id + ' · ' + p.id + ' · ' + r.supplier + ' · ' + money(r.amount)); goPr(p, r.supplier + ': ' + money(r.amount) + ' saved' + (chg ? '. Choose the supplier again' : ''));
+      });
+  }
+  ACT.addQuote = function (el) { quoteForm(prById(el.dataset.id)); };
+  ACT.editQuote = function (el) { var q = byId(S.quotes, el.dataset.id); quoteForm(prById(q.pr), q); };
+  ACT.delQuote = function (el) {
+    var q = byId(S.quotes, el.dataset.id), p = prById(q.pr);
+    form('Remove this quotation?', esc(q.supplier) + ' · ' + money(q.amount), '', 'Remove', function () { S.quotes = S.quotes.filter(function (x) { return x !== q; }); if (!quotesOf(p.id).length) p.stage = 'RFQ'; audit('Removed quotation', q.id + ' · ' + p.id + ' · ' + q.supplier); goPr(p, q.id + ' removed'); });
+  };
+  ACT.pickQuote = function (el) {
+    var q = byId(S.quotes, el.dataset.id), p = prById(q.pr), qs = quotesOf(p.id), a = prApr(p), why = [];
+    if (q.amount > qs[0].amount) why.push('it is not the lowest price'); if (qs.length < 3) why.push('there are fewer than three quotations');
+    var again = a && a.status === 'Approved' && q.amount > a.amount;
+    form('Choose ' + esc(q.supplier) + '?', money(q.amount) + ' · delivery in ' + q.days + ' days',
+      (again ? '<div class="notice warn full">' + ic('alert') + '<span>This is more than the approved ' + money(a.amount) + ', so the purchase request goes for approval again.</span></div>' : '') +
+      fieldH(why.length ? 'Reason (needed because ' + why.join(' and ') + ')' : 'Note (optional)', '<textarea class="input" name="why" rows="3"' + (why.length ? ' required' : '') + ' placeholder="e.g. Faster delivery, better quality"></textarea>', true), 'Choose supplier',
+      function (v) {
+        qs.forEach(function (x) { x.picked = false; x.why = ''; }); q.picked = true; q.why = v.why.trim(); q.by = me().name; q.at = today();
+        p.est = p.est || p.amount; p.amount = q.amount;
+        if (a && again) { a.status = 'Pending'; a.step = 0; a.log = []; a.date = today(); a.remark = ''; delete a.hq; }
+        if (a && a.status === 'Pending') a.amount = q.amount;
+        audit('Chose supplier', p.id + ' → ' + q.supplier + ' · ' + money(q.amount)); goPr(p, q.supplier + ' chosen' + (poWait(p) ? '. The PO waits for the approval' : '. You can issue the PO'));
+      });
+  };
+  ACT.issuePO = function (el) {
+    var p = prById(el.dataset.id), q = pickedOf(p.id); if (!q || poWait(p)) return;
+    form('Purchase order for ' + p.id, esc(p.item) + ' · ' + esc(pname(p.project)),
+      fieldH('Supplier (chosen quotation)', '<input class="input" readonly value="' + esc(q.supplier) + '">') + fieldH('Amount', '<input class="input" readonly value="' + money(q.amount) + '">') +
+      fieldH('Delivery due (quoted: ' + q.days + ' days)', '<input class="input" type="date" name="due" required min="' + today() + '" value="' + addDays(today(), q.days) + '">'), 'Issue PO',
+      function (v) { p.stage = 'PO'; p.supplier = q.supplier; p.amount = q.amount; p.po = today(); p.due = v.due; audit('PO issued', p.id + ' → ' + q.supplier); goPr(p, 'PO issued to ' + q.supplier + '. It now shows on the supplier page'); });
+  };
   function daysBetween(a, b) { return Math.round((new Date(b) - new Date(a)) / 86400000); }
   ACT.openSupplier = function (el) { location.hash = '#/supplier/' + (el.dataset.id || el.dataset.i); };
   ACT.newSupplier = function () {
@@ -2793,7 +2941,7 @@
   BADGE.bad.push('Overdue'); BADGE.warn.push('Due soon', 'In approval'); BADGE.info.push('Open', 'Not due'); BADGE.violet.push('At HQ', 'Sent to HQ'); BADGE.ok.push('Received');
   function monthName(m) { var d = new Date(m + '-01T00:00:00'); return d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }); }
   function projDept(pid) { var p = project(pid), g = p && byId(S.programs, p.program); return g ? g.dept : ''; }
-  function addWorkDays(d, n) { var x = new Date(d + 'T00:00:00'); while (n > 0) { x.setDate(x.getDate() + 1); var w = x.getDay(); if (w !== 5 && w !== 6) n--; } return x.toISOString().slice(0, 10); }
+  function addWorkDays(d, n) { var x = new Date(d + 'T12:00:00'); while (n > 0) { x.setDate(x.getDate() + 1); var w = x.getDay(); if (w !== 5 && w !== 6) n--; } return x.toISOString().slice(0, 10); }
   function letterhead(ref, d, dp) { return '<div class="lh"><img src="assets/logo-full.png" alt=""><div class="lh-t"><b>Türkiye Diyanet Foundation</b><span>Bangladesh Coordination Office</span><span>Cox\'s Bazar, Bangladesh</span></div><div class="lh-r"><div>Ref: <b>' + esc(ref) + '</b></div><div>Date: ' + date(d) + '</div><div>Department: ' + esc(dp) + '</div></div></div>'; }
   function aboutText(r) { if (!r.about) return ''; var t = r.about[0], id = r.about[1], name = t === 'Project' ? pname(id) : t === 'Program' ? (byId(S.programs, id) || {}).name : id; return t + ': ' + (name || id); }
   function aboutLink(r) {
