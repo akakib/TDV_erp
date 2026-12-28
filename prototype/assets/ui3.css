@@ -63,3 +63,8 @@ body{line-height:1.4}
 .dc .list-item{padding:15px 24px}
 }
 @media (min-width:861px) and (max-width:1440px){.content{padding-left:28px;padding-right:28px}.dts{gap:16px}.dt{padding-left:16px;padding-right:14px}.d2{gap:22px}}
+/* Full width: no empty strip on the right on big screens */
+.content{max-width:none}
+@media (min-width:1650px){.d2>.dc:has(.dd){display:flex;flex-direction:column}.d2>.dc .dd{flex:1;align-content:center}}
+@media (min-width:1650px){.dd-c{flex-basis:270px}.dd{gap:34px;padding-left:28px;padding-right:28px}.dd-c b{font-size:34px}.dd-c b.long{font-size:25px}.dd li{padding:14px 0;font-size:14.5px}.dtb .cut{max-width:460px}}
+.t td.num,.t td.right{white-space:nowrap}
