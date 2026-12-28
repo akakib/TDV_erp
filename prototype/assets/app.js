@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v57', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v58', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -285,10 +285,10 @@
   }
 
   // Designs to compare with the client, all on the same data. The newest one opens first, until the user picks another.
-  // 1 = before the client's picture, 2 = after it, 3 = calm layout like steadfast.com.bd in the colours of tdv.org
-  var UIS = ['Version 1: earlier design', 'Version 2: after the client picture', 'Version 3: open layout, TDV website colours'];
+  // 1 = before the client's picture, 2 = after it, 3 = exactly 2 with other colours, font and spacing (ui3.css on top of ui2.css)
+  var UIS = ['Version 1: earlier design', 'Version 2: after the client picture', 'Version 3: version 2 in TDV website colours'];
   var UIV = (function () { try { var v = +localStorage.getItem('tdv_ui_version'); if (+localStorage.getItem('tdv_ui_newest') !== UIS.length) { localStorage.setItem('tdv_ui_newest', UIS.length); v = 0; } return UIS[v - 1] ? v : UIS.length; } catch (e) { return UIS.length; } })();
-  function uiApply() { [2, 3].forEach(function (v) { document.getElementById('ui' + v + 'css').media = UIV === v ? 'all' : 'not all'; }); }
+  function uiApply() { var on = function (id, y) { document.getElementById(id).media = y ? 'all' : 'not all'; }; on('ui2css', UIV > 1); on('ui3css', UIV === 3); }
   uiApply();
   function uiSwitch() {
     return '<div class="uisw" role="group" aria-label="Design version"><span>UI</span>' + UIS.map(function (t, i) { var v = [i + 1, t]; return '<button data-act="uiVer" data-v="' + v[0] + '" class="' + (UIV === v[0] ? 'on' : '') + '" title="' + v[1] + '" aria-label="' + v[1] + '" aria-pressed="' + (UIV === v[0]) + '">' + v[0] + '</button>'; }).join('') + '</div>';
@@ -304,12 +304,11 @@
       if (g.items.length === 1) { nav += link(items[0], 'mod-1', g.sec, UIV === 1 && g.icon === 'grid' ? 'home' : g.icon); return; }
       var has = items.some(function (n) { return n.id === active; });
       if (has && ui.navAt !== active && ui.navOpen[g.sec] === false) delete ui.navOpen[g.sec];
-      var auto = has || (UIV === 2 && active === 'dashboard' && ['My Workspace', 'Project Management'].indexOf(g.sec) > -1);
+      var auto = has || (UIV > 1 && active === 'dashboard' && ['My Workspace', 'Project Management'].indexOf(g.sec) > -1);
       var open = ui.navOpen[g.sec] === true || (auto && ui.navOpen[g.sec] !== false), cnt = items.reduce(function (t, n) { return t + (n.count === 'task' ? 0 : navCount(n)); }, 0);
       nav += '<div class="mod' + (open ? ' open' : '') + (has ? ' cur' : '') + '"><button class="mod-h" data-act="navMod" data-s="' + esc(g.sec) + '">' + ic(g.icon) + '<span>' + g.sec + '</span>' + (cnt ? '<span class="cnt">' + cnt + '</span>' : '') + '<svg class="svg chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="mod-b">' + items.map(function (n) { return link(n, 'sub'); }).join('') + '</div></div>';
     });
     ui.navAt = active;
-    if (UIV === 3) return shell3(active, body, navCount);
     if (UIV === 1) {
     return '<div class="shell">' +
       '<aside class="side" id="side"><div class="brandbox"><img src="assets/logo.png" alt="TDV logo"><div><b>TDV ERP</b><span>Bangladesh Coordination Office</span></div></div>' +
@@ -337,37 +336,6 @@
       '<button class="lang" data-act="toast" data-msg="Bangla and Turkish come with the final system (demo)">' + ic('globe') + 'EN' + ic('dn') + '</button>' +
       '<button class="me" data-act="usermenu"><span class="avatar">' + u.initials + '</span><span class="who"><b>' + esc(u.name) + '</b><span>' + esc(isAdmin() ? 'Administrator, Country Director' : isFin() ? 'Finance Manager' : u.title.split(',')[0]) + '</span></span>' + ic('dn') + '</button>' +
       '</header><main class="content">' + body + '</main></div>' + uiSwitch() + '</div>';
-  }
-
-  // Design version 3: the nine modules sit in the top bar, each opens a small panel
-  var SHORT = { 'My Workspace': 'Workspace', 'Project Management': 'Projects', 'Finance & Procurement': 'Finance', 'Logistics & Assets': 'Logistics', 'Document Management': 'Documents', 'Human Resources': 'HR', 'Reports & Analytics': 'Reports', 'Administration': 'Admin' };
-  function shell3(active, body, navCount) {
-    var u = me(), nav = '';
-    navGroups().forEach(function (g) {
-      var items = g.items.filter(function (n) { return canSee(n.id) && !n.hide; }); if (!items.length) return;
-      if (g.items.length === 1) { nav += '<a class="m3-b' + (active === items[0].id ? ' cur' : '') + '" href="#/' + items[0].id + '">' + g.sec + '</a>'; return; }
-      var c = items.reduce(function (t, n) { return t + (n.count === 'task' ? 0 : navCount(n)); }, 0);
-      nav += '<div class="m3"><button class="m3-b' + (items.some(function (n) { return n.id === active; }) ? ' cur' : '') + '" data-act="m3" aria-expanded="false" title="' + esc(g.sec) + '">' + esc(SHORT[g.sec] || g.sec) + (c ? '<i>' + c + '</i>' : '') + ic('dn') + '</button><div class="m3-p"><b>' + esc(g.sec) + '</b>' + items.map(function (n) { var k = navCount(n); return '<a href="#/' + n.id + '"' + (n.id === active ? ' class="on"' : '') + '>' + ic(n.icon) + '<span>' + n.label + '</span>' + (k ? '<i class="' + (n.count === 'task' ? 'soft' : '') + '">' + k + '</i>' : '') + '</a>'; }).join('') + '</div></div>';
-    });
-    return '<div class="shell v3"><header class="h3"><div class="h3-in">' +
-      '<a class="lg" href="#/dashboard" aria-label="Dashboard"><i></i><b>Türkiye Diyanet Vakfı<span>Bangladesh Coordination Office</span></b></a>' +
-      '<nav class="n3" id="side">' + nav + '</nav><div class="spacer"></div>' +
-      '<div class="s3"><label>' + ic('search') + '<input id="gsearch" placeholder="Search in system..." aria-label="Search in system" value="' + esc(route().q) + '"></label></div>' +
-      '<button class="icon-btn" data-act="notif" aria-label="Notifications">' + ic('bell') + (myUnread() ? '<span class="bellc">' + myUnread() + '</span>' : '') + '</button>' +
-      '<button class="lg3" data-act="toast" data-msg="Bangla and Turkish come with the final system (demo)" aria-label="Language"><span>বাংলা</span><b>EN</b></button>' +
-      '<button class="me" data-act="usermenu"><span class="avatar">' + u.initials + '</span><span class="who">' + (isFin() ? 'Finance' : roleName(role)) + '</span></button>' +
-      '<button class="menu-btn" data-act="menu" aria-label="Open or close the menu">' + ic('menu') + '</button></div></header>' +
-      '<main class="content">' + body + '</main>' + uiSwitch() + '</div>';
-  }
-  // Drawing on top of the figures band: mosque, aid truck, volunteer, camp shelters
-  var SCENE = '<svg class="scene" viewBox="0 0 600 200" aria-hidden="true"><circle cx="452" cy="88" r="74" fill="#e2f3fc"/><path d="M0 200c60-40 130-44 210-22s170-34 250-24 100 26 140 46z" fill="#e2f3fc"/>' +
-    '<path d="M42 200v-66h112v66z" fill="#193f7a"/><path d="M34 128h128v9H34z" fill="#214b85"/><path d="M57 128c0-28 26-36 41-54 15 18 41 26 41 54z" fill="#0091c8"/><path d="M98 76V60" stroke="#193f7a" stroke-width="3"/><path d="M103 48a7 7 0 1 0 0 11 8.500 8.500 0 0 1 0-11z" fill="#e03a3a"/><path d="M85 200v-30a13 13 0 0 1 26 0v30z" fill="#e2f3fc"/><path d="M56 184v-20a7 7 0 0 1 14 0v20zM126 184v-20a7 7 0 0 1 14 0v20z" fill="#52b7e5"/><path d="M168 200V74h17v126z" fill="#214b85"/><path d="M163 100h27v7h-27z" fill="#0091c8"/><path d="M166 74l10.500-34L187 74z" fill="#0091c8"/>' +
-    '<rect x="226" y="122" width="102" height="60" rx="7" fill="#0091c8"/><path d="M277 166l-15-15a9.500 9.500 0 0 1 15-11 9.500 9.500 0 0 1 15 11z" fill="#fff"/><path d="M332 138h25a6 6 0 0 1 5 3l13 20a6 6 0 0 1 1 3v18h-44z" fill="#193f7a"/><path d="M340 146h15l11 17h-26z" fill="#c9e8f6"/><path d="M222 180h156v6H222z" fill="#214b85"/><g fill="#14171a"><circle cx="252" cy="187" r="13"/><circle cx="350" cy="187" r="13"/></g><g fill="#c9e8f6"><circle cx="252" cy="187" r="5"/><circle cx="350" cy="187" r="5"/></g>' +
-    '<circle cx="403" cy="147" r="8" fill="#193f7a"/><path d="M393 200l3-36a8 8 0 0 1 15 0l3 36z" fill="#0091c8"/><path d="M405 168h17" stroke="#193f7a" stroke-width="5" stroke-linecap="round"/><rect x="417" y="157" width="22" height="18" rx="2" fill="#f3dcc0"/><path d="M426 157h4v18h-4z" fill="#e03a3a"/>' +
-    '<path d="M508 200v-42c0-24 16-34 40-34s40 10 40 34v42z" fill="#9dd6f0"/><path d="M452 200v-40c0-28 20-40 48-40s48 12 48 40v40z" fill="#52b7e5"/><path d="M476 200v-75M524 200v-75" stroke="#fff" stroke-width="3" opacity=".7"/><path d="M487 200v-34a13 13 0 0 1 26 0v34z" fill="#193f7a"/></svg>';
-  function hero3(title, sub, actions) {
-    var w = title.split(' ');
-    return '<div class="hero3"><div><h1>' + w[0] + ' <em>' + w.slice(1).join(' ') + '</em>.</h1><p>' + sub + '</p><div class="hero3-a">' + actions + '</div></div>' + SCENE + '</div>';
   }
 
   function head(title, sub, actions, crumbs) {
@@ -431,31 +399,28 @@
     return '<div class="dt ' + c + '" data-act="go" data-href="' + href + '"><div class="dt-i">' + ic(icon) + '</div><div class="dt-v"><span>' + label + '</span><b class="num">' + value + '</b></div><div class="dt-n">' + (pill ? '<em title="Sample figure: last year is not in the demo">' + ic('uparr') + pill + '</em>' : '') + '<span>' + note + '</span></div></div>';
   }
   function dashProgress() {
-    var v3 = UIV === 3;
     var rows = VP().map(function (p) { var r = prjReg(p); return { n: p.name, c: r ? r.ref.split('-')[1] : projDept(p.id), d: prjDate(p), g: prjProgress(p).pct, k: r ? r.ref.slice(-3) : '999', h: 'data-act="go" data-href="#/project/' + p.id + '"' }; });
     Object.keys(S.dash.reports).forEach(function (ref) { var r = byId(S.register, ref, 'ref'); if (r) rows.push({ n: r.particular, c: ref.split('-')[1], d: r.date, g: S.dash.reports[ref], k: ref.slice(-3), h: 'data-act="openReg" data-id="' + ref + '"' }); });
     rows = rows.filter(function (r) { return inPeriod(r.d); }).sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : a.d < b.d ? -1 : 1; });
     return '<div class="dc"><div class="dc-h"><h3>Project Progress</h3><span class="dc-i" title="In the order of the letter number. Click a line to open it.">' + ic('info') + '</span><div class="spacer"></div><div class="legend"><span><i class="ok"></i>90% or more</span><span><i></i>70 to 89%</span><span><i class="warn"></i>below 70%</span></div></div>' +
-      (rows.length ? dmore('prog', rows, v3 ? 5 : 10, function (r) { if (v3) return '<div class="dp" ' + r.h + '><div class="dp-n"><span title="' + esc(r.n) + '">' + esc(r.n) + '</span><small>' + r.c + ' · ' + date(r.d) + '</small></div><div class="dp-b"><i class="' + progCls(r.g) + '" style="width:' + r.g + '%"></i></div><b class="num">' + r.g + '%</b></div>'; return '<div class="dp" ' + r.h + '><div class="dp-n"><span title="' + esc(r.n) + '">' + esc(r.n) + '</span><div class="dp-b"><i class="' + progCls(r.g) + '" style="width:' + r.g + '%"></i></div></div><span class="dp-c">' + r.c + '</span><span class="dp-d">' + ic('fcal') + date(r.d) + '</span><b class="num">' + r.g + '%</b></div>'; }) : '<div class="empty">No project in this period.</div>') + '</div>';
+      (rows.length ? dmore('prog', rows, 10, function (r) { return '<div class="dp" ' + r.h + '><div class="dp-n"><span title="' + esc(r.n) + '">' + esc(r.n) + '</span><div class="dp-b"><i class="' + progCls(r.g) + '" style="width:' + r.g + '%"></i></div></div><span class="dp-c">' + r.c + '</span><span class="dp-d">' + ic('fcal') + date(r.d) + '</span><b class="num">' + r.g + '%</b></div>'; }) : '<div class="empty">No project in this period.</div>') + '</div>';
   }
   var DCOL = ['#0b74cf', '#0fcdb0', '#8259d6', '#ffcf4a', '#62d5fb'];
   function dashDonut(title, big, small, rows, href) {
-    var col = UIV === 3 ? ['#193f7a', '#0091c8', '#52b7e5', '#e03a3a', '#b9cfe0'] : DCOL;
     var tot = rows.reduce(function (s, r) { return s + r[1]; }, 0) || 1, at = 0, R = 70, C = 2 * Math.PI * R;
-    var arcs = rows.map(function (r, i) { var f = r[1] / tot, a = '<circle cx="100" cy="100" r="' + R + '" stroke="' + col[i] + '" stroke-dasharray="' + Math.max(0, f * C - 1.5) + ' ' + C + '" stroke-dashoffset="' + (-at * C) + '"><title>' + esc(r[0]) + '</title></circle>'; at += f; return a; }).join('');
+    var arcs = rows.map(function (r, i) { var f = r[1] / tot, a = '<circle cx="100" cy="100" r="' + R + '" stroke="' + DCOL[i] + '" stroke-dasharray="' + Math.max(0, f * C - 1.5) + ' ' + C + '" stroke-dashoffset="' + (-at * C) + '"><title>' + esc(r[0]) + '</title></circle>'; at += f; return a; }).join('');
     return '<div class="dc"><div class="dc-h plain"><h3>' + title + '</h3></div><div class="dd" data-act="go" data-href="' + href + '"><div class="dd-c"><svg viewBox="0 0 200 200" role="img" aria-label="' + title + '"><g fill="none" stroke-width="30" transform="rotate(-90 100 100)">' + arcs + '</g></svg><div><b class="num' + (String(big).length > 5 ? ' long' : '') + '">' + big + '</b><span>' + small + '</span></div></div><ul>' +
-      rows.map(function (r, i) { return '<li><i style="background:' + col[i] + '"></i><span>' + esc(r[0]) + '</span><b class="num">' + Math.round(r[1] / tot * 100) + '%</b></li>'; }).join('') + '</ul></div></div>';
+      rows.map(function (r, i) { return '<li><i style="background:' + DCOL[i] + '"></i><span>' + esc(r[0]) + '</span><b class="num">' + Math.round(r[1] / tot * 100) + '%</b></li>'; }).join('') + '</ul></div></div>';
   }
   function dashWork() {
     var tk = myOpenTasks(), ap = myQueue(), cur = ui.tab.dash || (isFin() ? 'apr' : 'task'), key = 'work-' + cur, list = cur === 'apr' ? ap : tk, all = (ui.dm || {})[key];
     var tb = function (k, l, n) { return '<button data-act="dashTab" data-v="' + k + '" class="' + (cur === k ? 'on' : '') + '">' + l + ' (' + n + ')</button>'; };
     var rows = (all ? list : list.slice(0, 4)).map(function (x, i) {
       var a = cur === 'apr', st = a ? 'Pending' : { 'To do': 'Pending', 'In progress': 'In Progress' }[x.col] || x.col, pj = x.project && x.project !== '-' ? pname(x.project) : 'Office';
-      if (UIV === 3) return '<div class="tk3" ' + (a ? 'data-act="openApproval" data-id="' + x.id + '"' : 'data-act="go" data-href="#/tasks"') + '><div><b>' + esc(x.title) + '</b><span>' + esc(pj) + '</span></div><time>' + (a ? 'Sent ' : 'Due ') + date(a ? x.date : x.due) + '</time><span class="ds ' + (st === 'Pending' ? 'w' : '') + '">' + st + '</span></div>';
       return '<tr class="click" ' + (a ? 'data-act="openApproval" data-id="' + x.id + '"' : 'data-act="go" data-href="#/tasks"') + '><td>' + (i + 1) + '</td><td>' + esc(x.title) + '</td><td><span class="cut" title="' + esc(pj) + '">' + esc(pj) + '</span></td><td class="nw">' + date(a ? x.date : x.due) + '</td><td><span class="ds ' + (st === 'Pending' ? 'w' : '') + '">' + st + '</span></td></tr>';
     }).join('');
     return '<div class="dc"><div class="dc-h plain"><h3>Recent Tasks &amp; Approvals</h3><div class="spacer"></div><div class="dseg">' + tb('task', 'My Tasks', tk.length) + tb('apr', 'My Approvals', ap.length) + '</div></div>' +
-      (list.length ? (UIV === 3 ? '<div>' + rows + '</div>' : '<div class="table-wrap"><table class="dtb"><thead><tr><th>#</th><th>Task / Approval</th><th>Related Project</th><th>' + (cur === 'apr' ? 'Submitted' : 'Due Date') + '</th><th>Status</th></tr></thead><tbody>' + rows + '</tbody></table></div>') + (list.length > 4 ? '<div class="pg-more" style="padding:8px 0"><button class="btn sm ghost" data-act="dmMore" data-k="' + key + '">' + (all ? 'Show less' : 'View more (' + (list.length - 4) + ' more)') + '</button></div>' : '') : '<div class="empty">All caught up.</div>') + '</div>';
+      (list.length ? '<div class="table-wrap"><table class="dtb"><thead><tr><th>#</th><th>Task / Approval</th><th>Related Project</th><th>' + (cur === 'apr' ? 'Submitted' : 'Due Date') + '</th><th>Status</th></tr></thead><tbody>' + rows + '</tbody></table></div>' + (list.length > 4 ? '<div class="pg-more" style="padding:8px 0"><button class="btn sm ghost" data-act="dmMore" data-k="' + key + '">' + (all ? 'Show less' : 'View more (' + (list.length - 4) + ' more)') + '</button></div>' : '') : '<div class="empty">All caught up.</div>') + '</div>';
   }
   function dashDates(title, icon, all, items, empty) {
     return '<div class="dc"><div class="dc-h"><span class="dc-c">' + ic(icon) + '</span><h3>' + title + '</h3><div class="spacer"></div><a href="' + all + '">View All ' + ic('rarr') + '</a></div><div class="du">' + (items.length ? items.slice(0, 3).map(function (x) {
@@ -475,7 +440,7 @@
     var run = P.filter(function (p) { return PRJ_OK.indexOf(p.status) > -1; }), sum = function (l, k) { return l.reduce(function (s, p) { return s + p[k]; }, 0); }, tr = S.dash.trend, ly = 'vs. last year', use = pct(sum(run, 'spent'), sum(run, 'budget')) + '%';
     var acts = '<label class="dper">' + ic('fcal') + '<select data-act="filter" data-k="dash" aria-label="Period">' + opts(PERIODS, ui.filter.dash || '') + '</select>' + ic('dn') + '</label>' +
       (adm ? '<button class="btn primary" data-act="newProject">' + ic('plus') + 'New Project</button>' : (access('receipts') === 'edit' ? '<button class="btn" data-act="newReceipt">' + ic('wallet') + 'Form 250 receipt</button>' : '') + '<button class="btn primary" data-act="newReq">' + ic('plus') + 'Requisition</button>');
-    var h = '<div class="dash">' + (UIV === 3 ? hero3 : head)(fin ? 'Finance Overview' : adm ? 'Executive Overview' : 'Coordination Overview', (fin ? 'Money, Advances and Budget Status' : adm ? 'Project Implementation and Operational Status' : 'Projects, Tasks and Field Work') + ' - Bangladesh Coordination Office', acts) + '<div class="dts">';
+    var h = '<div class="dash">' + head(fin ? 'Finance Overview' : adm ? 'Executive Overview' : 'Coordination Overview', (fin ? 'Money, Advances and Budget Status' : adm ? 'Project Implementation and Operational Status' : 'Projects, Tasks and Field Work') + ' - Bangladesh Coordination Office', acts) + '<div class="dts">';
     if (fin) {
       var ca = cashAll(), mo = today().slice(0, 7), mout = ca.filter(function (c) { return c.dir === 'out' && c.date.slice(0, 7) === mo; }), bal = cashSum(ca, 'in') - cashSum(ca, 'out');
       var atHq = S.advances.filter(function (ad) { return ['At HQ', 'HQ query', 'To send to HQ'].indexOf(advStatus(ad)) > -1; });
@@ -1410,8 +1375,7 @@
   var ACT = {
     go: function (el) { location.hash = el.dataset.href; },
     close: closeOverlay,
-    m3: function (el) { var p = el.parentNode, o = !p.classList.contains('open'); m3Close(); p.classList.toggle('open', o); el.setAttribute('aria-expanded', o); },
-    menu: function () { if (UIV === 3 || window.innerWidth <= 860) document.getElementById('side').classList.toggle('open'); else { ui.sideOff = !ui.sideOff; document.querySelector('.shell').classList.toggle('side-off', ui.sideOff); } },
+    menu: function () { if (window.innerWidth <= 860) document.getElementById('side').classList.toggle('open'); else { ui.sideOff = !ui.sideOff; document.querySelector('.shell').classList.toggle('side-off', ui.sideOff); } },
     pickrole: function (el) { ui.loginRole = el.dataset.r; render(); },
     login: function () { role = ui.loginRole || 'admin'; safeSet(ROLE, role); location.hash = '#/dashboard'; render(); toast('Signed in as ' + me().name); },
     logout: function () { role = null; safeSet(ROLE, null); location.hash = ''; render(); },
@@ -3001,10 +2965,10 @@
     var box = document.getElementById('pops'); if (!box) { box = document.createElement('div'); box.id = 'pops'; document.body.appendChild(box); }
     if (!role) { box.innerHTML = ''; return; }
     var list = myNotifs().filter(function (n) { return !isRead(n) && (n.popped || []).indexOf(me().name) < 0; });
-    var PN = UIV === 3 ? 1 : 4, ICN = { assign: 'kanban', approval: 'check', decision: 'check', hq: 'mega', remark: 'mega', deadline: 'clock' };
-    box.innerHTML = list.slice(0, PN).reverse().map(function (n) {
+    var ICN = { assign: 'kanban', approval: 'check', decision: 'check', hq: 'mega', remark: 'mega', deadline: 'clock' };
+    box.innerHTML = list.slice(0, 4).reverse().map(function (n) {
       return '<div class="pop ' + (n.kind || '') + '"><div class="pop-ic">' + ic(ICN[n.kind] || 'bell') + '</div><div style="flex:1;min-width:0"><div class="pop-t">' + esc(n.text) + '</div><div class="small muted">' + esc(nWhen(n)) + '</div><div class="row" style="margin-top:8px;gap:6px"><button class="btn sm primary" data-act="popOpen" data-id="' + n.id + '">Open</button><button class="btn sm" data-act="popLater" data-id="' + n.id + '">Later</button></div></div></div>';
-    }).join('') + (list.length > PN ? '<div class="pop-more">+' + (list.length - PN) + ' more in notifications</div>' : '');
+    }).join('') + (list.length > 4 ? '<div class="pop-more">+' + (list.length - 4) + ' more in notifications</div>' : '');
   }
   function nGo(n) {
     if (!n) return; (n.read = n.read || []).indexOf(me().name) < 0 && n.read.push(me().name); (n.popped = n.popped || []).indexOf(me().name) < 0 && n.popped.push(me().name); save();
@@ -3057,7 +3021,7 @@
     return shown.map(fn).join('') + (list.length > n ? '<div class="pg-more" style="padding:8px 0"><button class="btn sm ghost" data-act="dmMore" data-k="' + key + '">' + (all ? 'Show less' : 'View more (' + (list.length - n) + ' more)') + '</button></div>' : '');
   }
   ACT.dmMore = function (el) { ui.dm = ui.dm || {}; ui.dm[el.dataset.k] = !ui.dm[el.dataset.k]; var y = window.scrollY; render(); window.scrollTo(0, y); };
-  ACT.uiVer = function (el) { UIV = +el.dataset.v; safeSet('tdv_ui_version', String(UIV)); ui.dm = {}; uiApply(); render(); };
+  ACT.uiVer = function (el) { UIV = +el.dataset.v; safeSet('tdv_ui_version', String(UIV)); uiApply(); render(); };
   ACT.progMore = function () { ui.progAll = !ui.progAll; var y = window.scrollY; render(); window.scrollTo(0, y); };
   ACT.dashTab = function (el) { ui.tab.dash = el.dataset.v; var y = window.scrollY; render(); window.scrollTo(0, y); };
   // ---------- Indicators on the project page: Admin and Moderator add and update ----------
@@ -3297,10 +3261,6 @@
     if (e.key === 'Escape') closeOverlay();
     if (e.key === 'Enter' && e.target.id === 'gsearch') { var v = e.target.value.trim(); if (v) location.hash = '#/search?q=' + encodeURIComponent(v); }
   });
-  // Top bar panels of design version 3 close on a click elsewhere or Escape
-  function m3Close() { document.querySelectorAll('.m3.open').forEach(function (m) { m.classList.remove('open'); m.firstChild.setAttribute('aria-expanded', 'false'); }); }
-  document.addEventListener('click', function (e) { if (!e.target.closest || !e.target.closest('.m3')) m3Close(); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') m3Close(); });
   // Menu search in the sidebar: shows only the matching pages, Enter opens the first one
   document.addEventListener('input', function (e) {
     if (e.target.id !== 'navq') return;
