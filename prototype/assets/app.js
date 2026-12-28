@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v63', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v64', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -285,11 +285,10 @@
   }
 
   // Designs to compare with the client, all on the same data. The newest one opens first, until the user picks another.
-  // 1 = before the client's picture, 2 = after it, 3 = exactly 2 with other colours, font and spacing (ui3.css on top of ui2.css),
-  // 4 = 3 with the spring green palette and slightly less spacing (ui4.css on top)
-  var UIS = ['Version 1: earlier design', 'Version 2: after the client picture', 'Version 3: version 2 in TDV website colours', 'Version 4: version 3 in green, slightly tighter'];
+  // 1 = before the client's picture, 2 = after it, 3 = exactly 2 with other colours, font and spacing (ui3.css on top of ui2.css)
+  var UIS = ['Version 1: earlier design', 'Version 2: after the client picture', 'Version 3: version 2 in TDV website colours'];
   var UIV = (function () { try { var v = +localStorage.getItem('tdv_ui_version'); if (+localStorage.getItem('tdv_ui_newest') !== UIS.length) { localStorage.setItem('tdv_ui_newest', UIS.length); v = 0; } return UIS[v - 1] ? v : UIS.length; } catch (e) { return UIS.length; } })();
-  function uiApply() { var on = function (id, y) { document.getElementById(id).media = y ? 'all' : 'not all'; }; on('ui2css', UIV > 1); on('ui3css', UIV > 2); on('ui4css', UIV === 4); }
+  function uiApply() { var on = function (id, y) { document.getElementById(id).media = y ? 'all' : 'not all'; }; on('ui2css', UIV > 1); on('ui3css', UIV === 3); }
   uiApply();
   function uiSwitch() {
     return '<div class="uisw" role="group" aria-label="Design version"><span>UI</span>' + UIS.map(function (t, i) { var v = [i + 1, t]; return '<button data-act="uiVer" data-v="' + v[0] + '" class="' + (UIV === v[0] ? 'on' : '') + '" title="' + v[1] + '" aria-label="' + v[1] + '" aria-pressed="' + (UIV === v[0]) + '">' + v[0] + '</button>'; }).join('') + '</div>';
@@ -404,7 +403,7 @@
     Object.keys(S.dash.reports).forEach(function (ref) { var r = byId(S.register, ref, 'ref'); if (r) rows.push({ n: r.particular, c: ref.split('-')[1], d: r.date, g: S.dash.reports[ref], k: ref.slice(-3), h: 'data-act="openReg" data-id="' + ref + '"' }); });
     rows = rows.filter(function (r) { return inPeriod(r.d); }).sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : a.d < b.d ? -1 : 1; });
     return '<div class="dc"><div class="dc-h"><h3>Project Progress</h3><span class="dc-i" title="In the order of the letter number. Click a line to open it.">' + ic('info') + '</span><div class="spacer"></div><div class="legend"><span><i class="ok"></i>90% or more</span><span><i></i>70 to 89%</span><span><i class="warn"></i>below 70%</span></div></div>' +
-      (rows.length ? dmore('prog', rows, UIV > 2 ? 5 : 10, function (r) { return '<div class="dp" ' + r.h + '><div class="dp-n"><span title="' + esc(r.n) + '">' + esc(r.n) + '</span><div class="dp-b"><i class="' + progCls(r.g) + '" style="width:' + r.g + '%"></i></div></div><span class="dp-c">' + r.c + '</span><span class="dp-d">' + ic('fcal') + date(r.d) + '</span><b class="num">' + r.g + '%</b></div>'; }) : '<div class="empty">No project in this period.</div>') + '</div>';
+      (rows.length ? dmore('prog', rows, UIV === 3 ? 5 : 10, function (r) { return '<div class="dp" ' + r.h + '><div class="dp-n"><span title="' + esc(r.n) + '">' + esc(r.n) + '</span><div class="dp-b"><i class="' + progCls(r.g) + '" style="width:' + r.g + '%"></i></div></div><span class="dp-c">' + r.c + '</span><span class="dp-d">' + ic('fcal') + date(r.d) + '</span><b class="num">' + r.g + '%</b></div>'; }) : '<div class="empty">No project in this period.</div>') + '</div>';
   }
   var DCOL = ['#0b74cf', '#0fcdb0', '#8259d6', '#ffcf4a', '#62d5fb'];
   function dashDonut(title, big, small, rows, href) {
@@ -1963,7 +1962,7 @@
     var by = {}; list.filter(function (c) { return c.dir === 'out'; }).forEach(function (c) { var k = c.project || 'Office'; by[k] = (by[k] || 0) + c.amount; });
     var rows = Object.keys(by).map(function (k) { return [k, by[k]]; }).sort(function (x, y) { return y[1] - x[1]; });
     if (rows.length > 5) { var rest = rows.slice(5).reduce(function (x, r) { return x + r[1]; }, 0); rows = rows.slice(0, 5).concat([['Other', rest]]); }
-    var tin = cashSum(list, 'in'), tout = cashSum(list, 'out'), bal = tin - tout, cols = UIV === 4 ? ['#0d884f', '#18e685', '#e0a020', '#7ef7bd', '#d6463a', '#02311d'] : ['#008dd2', '#17915a', '#e0a020', '#5b5bd6', '#d6463a', '#0b2a43'], acc = 0, stops = [];
+    var tin = cashSum(list, 'in'), tout = cashSum(list, 'out'), bal = tin - tout, cols = ['#008dd2', '#17915a', '#e0a020', '#5b5bd6', '#d6463a', '#0b2a43'], acc = 0, stops = [];
     rows.forEach(function (r, i) { var a0 = acc; acc += tout ? r[1] / tout * 100 : 0; stops.push(cols[i] + ' ' + a0 + '% ' + acc + '%'); });
     var mx = Math.max(tin, tout, 1), bar = function (lbl, v, col) { return '<div style="margin-bottom:10px"><div class="row small"><span>' + lbl + '</span><span class="spacer"></span><b class="num">' + short(v) + '</b></div><div style="height:10px;background:#eef3f7;border-radius:5px;margin-top:4px"><div style="height:10px;border-radius:5px;width:' + Math.max(0, Math.round(v / mx * 100)) + '%;background:' + col + '"></div></div></div>'; };
     return '<div class="row" style="gap:22px;align-items:center;flex-wrap:wrap"><div class="donut" style="background:' + (stops.length ? 'conic-gradient(' + stops.join(',') + ')' : '#eef3f7') + '"><div><span><b>' + short(bal).replace('৳ ', '') + '</b><span class="small muted">balance</span></span></div></div>' +
