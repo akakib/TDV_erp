@@ -40,26 +40,26 @@
 .du-r+.du-r::before{background:#d2e3da}
 .col{background:#eaf3ee}
 .uisw button.on{background:#18e685;color:#02311d}
-/* Spacing: a little less than version 3 */
-.nav a.sub{padding-top:7px;padding-bottom:7px}
+/* Spacing: just under version 3 */
+.nav a.sub{padding-top:7.5px;padding-bottom:7.5px}
 @media (min-width:861px){
-.content{padding:26px 28px 56px}
-.page-head{margin-bottom:21px}
-.grid{gap:18px}
-.card-h{padding:15px 18px}.card-b{padding:17px 18px}.kpi{padding:17px}
-.t th{padding:11px 14px}.t td{padding:12px 14px}
-.list-item{padding:12px 18px}.toolbar{padding:13px 16px}
-.dts{gap:18px;margin-bottom:20px}
-.dt{padding:16px 15px 13px}.dt-n{margin-top:10px}
-.d2{gap:20px;margin-bottom:20px}
-.dc{padding-bottom:8px}
-.dc-h{margin:0 20px;padding:15px 0 12px}
-.dp{margin:0 20px;padding:8px 0 8px}.dp-b{margin-top:6px}
-.dd{padding:22px 20px 20px}.dd li{padding:9px 0}
-.dtb th{padding:11px 9px}.dtb td{padding:12px 9px}.dtb tr>:first-child{padding-left:20px}.dtb tr>:last-child{padding-right:20px}
-.du{padding:3px 20px 0}.du-r{padding:12px 0}
-.dc .list-item{padding:12px 20px}
+.content{padding:30px 32px 64px}
+.page-head{margin-bottom:24px}
+.grid{gap:20px}
+.card-h{padding:16px 19px}.card-b{padding:18px 19px}.kpi{padding:18px}
+.t th{padding:11px 15px}.t td{padding:13px 15px}
+.list-item{padding:13px 19px}.toolbar{padding:14px 17px}
+.dts{gap:20px;margin-bottom:23px}
+.dt{padding:18px 16px 15px}.dt-n{margin-top:12px}
+.d2{gap:23px;margin-bottom:23px}
+.dc{padding-bottom:10px}
+.dc-h{margin:0 22px;padding:18px 0 13px}
+.dp{margin:0 22px;padding:10px 0}.dp-b{margin-top:7px}
+.dd{padding:29px 20px 25px}.dd li{padding:10px 0}
+.dtb th{padding:12px 10px}.dtb td{padding:14px 10px}.dtb tr>:first-child{padding-left:22px}.dtb tr>:last-child{padding-right:22px}
+.du{padding:4px 22px 0}.du-r{padding:14px 0}
+.dc .list-item{padding:14px 22px}
 }
-@media (min-width:861px) and (max-width:1440px){.dts{gap:14px}.dt{padding-left:14px;padding-right:12px}.d2{gap:18px}}
+@media (min-width:861px) and (max-width:1440px){.content{padding-left:28px;padding-right:28px}.dts{gap:15px}.dt{padding-left:15px;padding-right:13px}.d2{gap:20px}}
 .badge.info{background:#e1f1e8}
 .flow{--fg:#0d884f}
