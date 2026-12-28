@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v52', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v53', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -83,6 +83,16 @@
     camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
     org: '<rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-3h14v3"/>',
     print: '<path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+    // the seven project steps, drawn after the client's picture
+    fl1: '<path d="M18.5 12V8L13 2.5H6.500a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2H13"/><path d="M13 2.5V8h5.500M8.500 13h5M18.500 15.500v6M15.500 18.500h6"/>',
+    fl2: '<rect x="4.500" y="4" width="15" height="17.500" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1" fill="currentColor"/><path d="m7.300 10.700 1.100 1.100 2-2.200M13 10.800h3.700M7.300 16.200l1.100 1.100 2-2.200M13 16.300h3.700"/>',
+    fl3: '<g fill="currentColor" stroke="none"><circle cx="10.500" cy="7" r="4.500"/><path d="M2.500 20.500c0-4.600 3-7.300 7.500-7.300 1.300 0 2.500.2 3.500.6a6 6 0 0 0-1 6.700z"/><circle cx="18" cy="17.500" r="4.600"/></g><path d="m16 17.600 1.400 1.400 2.600-2.800" stroke="var(--fbg)"/>',
+    fl4: '<g fill="currentColor" stroke="none"><path d="M12 2 2.500 7v2h19V7z"/><path d="M4.500 10.300h2.400v6.900H4.500zM8.700 10.300h2.400v6.900H8.700zM12.900 10.300h2.400v6.900h-2.400zM17.100 10.300h2.400v6.900h-2.400zM3.300 18.200h17.400v1.600H3.300zM2 20.400h20V22H2z"/></g><circle cx="12" cy="6" r=".9" fill="var(--fbg)" stroke="none"/>',
+    fl5: '<g fill="currentColor" stroke="none"><circle cx="6.200" cy="12" r="5.600"/><circle cx="17.800" cy="12" r="5.600"/></g><path d="m3.900 12.200 1.600 1.600 3-3.400M15.900 10.100l3.800 3.800M19.700 10.100l-3.800 3.800" stroke="var(--fbg)"/>',
+    fl6: '<g fill="currentColor" stroke="var(--fbg)" stroke-width="1"><path d="M11.500 5v11.500c0 1.400 2.300 2.500 5.200 2.500s5.300-1.100 5.300-2.500V5z"/><path d="M11.500 8.800c0 1.400 2.300 2.500 5.200 2.500S22 10.200 22 8.800M11.500 12.700c0 1.400 2.300 2.500 5.200 2.500s5.300-1.100 5.300-2.500" fill="none"/><ellipse cx="16.700" cy="5" rx="5.300" ry="2.500"/><path d="M2 11v7.500C2 19.900 4.300 21 7.200 21s5.300-1.100 5.300-2.500V11z"/><path d="M2 14.800c0 1.400 2.300 2.500 5.200 2.500s5.300-1.100 5.300-2.500" fill="none"/><ellipse cx="7.200" cy="11" rx="5.300" ry="2.500"/></g>',
+    fl7: '<g fill="currentColor" stroke="none"><path d="M10.200 2.500h1.700v13h-1.700z"/><path d="M11.500 3c2.600-1.300 4.300 1.300 8 .2v6.600c-3.700 1.100-5.400-1.500-8-.2z"/><path d="M3 21.500c.6-2.300 2.300-2.800 3.800-3.300.7-2.300 2.300-3.500 4.300-3.500 2.200 0 3.600 1.300 4.300 3.300 2 .3 4.500.9 5.600 3.500z"/></g>',
+    fcal: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 9.500h18M7.500 13h.01M12 13h.01M16.500 13h.01M7.500 17h.01M12 17h.01M16.500 17h.01"/>',
+    fsend: '<path d="M22 2 1.500 10l6.500 3L18 6l-7.500 8.500V21l3.500-4.500 4 2z" fill="currentColor" stroke="none"/>',
     eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>'
   };
   function ic(n, cls) { return '<svg class="svg ' + (cls || '') + '" viewBox="0 0 24 24">' + (IC[n] || '') + '</svg>'; }
@@ -474,13 +484,13 @@
       return running ? { st: 'done', tag: 'Approved', d: '' } : {};
     }
     var L = [
-      { t: 'Project Creation', who: d.title || 'Department coordinator', ic: 'file', s: p.status === 'Draft' && !(a && a.status === 'Returned') ? {} : { st: 'done', tag: 'Completed', d: f.created ? f.created[0] : h0 ? h0[0] : p.start } },
-      { t: rv + ' Review', who: S.people[rv] || '', ic: 'users', s: sign(0, 'review') },
-      { t: 'Country Director Review', who: S.people['Country Director'] || '', ic: 'shield', s: sign(last, 'director') },
-      { t: 'Sent to General Center', who: 'TDF HQ', ic: 'mega', s: hq && hq.sent ? { st: 'done', tag: 'Sent', d: hq.sent } : f.sent ? { st: 'done', tag: 'Sent', d: f.sent[0] } : running ? { st: 'done', tag: 'Sent' } : {} },
-      { t: 'Approved / Disapproved', who: 'TDF HQ', ic: 'check', s: hqs === 'Approved' ? { st: 'done', tag: 'Approved', d: dec.date } : hqs === 'Rejected' ? { st: 'bad', tag: 'Disapproved', d: dec.date } : hqs === 'Deferred' ? { st: 'warn', tag: 'Deferred', d: dec.date } : hq && hq.status === 'Query' ? { st: 'warn', tag: 'HQ question', why: (hq.log[hq.log.length - 1] || [])[4] } : running ? { st: 'done', tag: 'Approved' } : {} },
-      { t: 'Budget Received', who: 'From TDF HQ', ic: 'coins', s: bud && running ? { st: 'done', tag: 'Completed', d: bud } : {} },
-      { t: 'Project Completed', who: 'Implemented', ic: 'ok', s: p.status === 'Completed' ? { st: 'done', tag: 'Completed', d: end } : {} }
+      { t: 'Project Creation', who: d.title || 'Department coordinator', ic: 'fl1', s: p.status === 'Draft' && !(a && a.status === 'Returned') ? {} : { st: 'done', tag: 'Completed', d: f.created ? f.created[0] : h0 ? h0[0] : p.start } },
+      { t: rv + ' Review', who: S.people[rv] || '', ic: 'fl2', s: sign(0, 'review') },
+      { t: 'Country Director Review', who: S.people['Country Director'] || '', ic: 'fl3', s: sign(last, 'director') },
+      { t: 'Sent to General Center', who: 'TDF HQ', ic: 'fl4', s: hq && hq.sent ? { st: 'done', tag: 'Sent', d: hq.sent } : f.sent ? { st: 'done', tag: 'Sent', d: f.sent[0] } : running ? { st: 'done', tag: 'Sent' } : {} },
+      { t: 'Approved / Disapproved', who: 'TDF HQ', ic: 'fl5', s: hqs === 'Approved' ? { st: 'done', tag: 'Approved', d: dec.date } : hqs === 'Rejected' ? { st: 'bad', tag: 'Disapproved', d: dec.date } : hqs === 'Deferred' ? { st: 'warn', tag: 'Deferred', d: dec.date } : hq && hq.status === 'Query' ? { st: 'warn', tag: 'HQ question', why: (hq.log[hq.log.length - 1] || [])[4] } : running ? { st: 'done', tag: 'Approved' } : {} },
+      { t: 'Budget Received', who: 'From TDF HQ', ic: 'fl6', s: bud && running ? { st: 'done', tag: 'Completed', d: bud } : {} },
+      { t: 'Project Completed', who: 'Implemented', ic: 'fl7', s: p.status === 'Completed' ? { st: 'done', tag: 'Completed', d: end } : {} }
     ];
     // the first step without a result is the current one; the later ones get an expected date
     var gap = [1, 2, 2, 2, 14, 5, 0], base = '', plus = 0, cur = false, halt = false;
@@ -491,15 +501,17 @@
       plus += gap[i]; s.st = cur ? '' : 'cur'; s.tag = !cur && i === 6 && p.status === 'Ongoing' ? 'In progress' : 'Pending'; cur = true;
       var e1 = addDays(base || today(), plus), e2 = addDays(today(), plus); s.exp = i === 6 ? p.end : e1 > e2 ? e1 : e2;
     });
+    // sent and no answer yet: 'Sent' is the blue step, as in the client's picture
+    if (L[3].s.st === 'done' && L[4].s.st === 'cur') { L[3].s.st = 'cur'; L[4].s.st = ''; }
     return L;
   }
   function flowCard(p) {
     var r = prjReg(p), perm = '';
     if (r && r.status === 'Waiting for Permission') perm = '<span class="badge warn">Waiting</span> ' + regWho(r) + ' permission, since ' + date(regLast(r));
     else if (r) { var ok = r.history.filter(function (x) { return /^Approved by (CiC|RRRC)$/.test(x[1]); }).pop(); if (ok) perm = '<span class="badge ok">Approved</span> ' + esc(ok[1]) + ' on ' + date(ok[0]); }
-    return '<div class="card flow"><div class="flow-r">' + prjSteps(p).map(function (x, i) {
-      var s = x.s, pill = s.st === 'done' ? 'ok' : s.st === 'cur' ? 'info' : s.st === 'bad' ? 'bad' : s.st === 'warn' ? 'warn' : '';
-      return '<div class="fs ' + (s.st || '') + '"><div class="fi">' + ic(x.ic) + '</div><div class="ft"><b>' + (i + 1) + '. ' + esc(x.t) + '</b><span>' + esc(x.who) + '</span><span class="fd">' + (s.d ? date(s.d) : s.exp ? 'Expected ' + date(s.exp) : '&nbsp;') + '</span><span class="badge ' + pill + '">' + s.tag + '</span>' + (s.why ? '<span class="fw">' + esc(s.why) + '</span>' : '') + '</div></div>';
+    return '<div class="card flow"><h3 class="flow-t">' + ic('layers') + 'Project Approval &amp; Implementation Workflow</h3><div class="flow-r">' + prjSteps(p).map(function (x, i) {
+      var s = x.s, icn = s.tag === 'Sent' ? 'fsend' : s.st === 'done' ? 'ok' : s.st === 'bad' ? 'x' : s.st === 'warn' ? 'alert' : 'clock', sub = i === 0 || i === 3 ? '<span>(' + esc(x.who) + ')</span>' : '';
+      return '<div class="fs ' + (s.st || '') + '"' + (x.who ? ' title="' + esc(x.who) + '"' : '') + '><div class="fi">' + ic(x.ic) + '</div><div class="ft"><b>' + esc(x.t) + '</b>' + sub + '</div><div class="fd">' + (s.exp && !s.d ? '<i>Expected</i>' : '') + ic('fcal') + (s.d || s.exp ? date(s.d || s.exp) : 'No date') + '</div><div class="fp">' + ic(icn) + s.tag + '</div><div class="fw">' + esc(s.why || '') + '</div></div>';
     }).join('') + '</div>' + (perm ? '<div class="flow-p">' + ic('map') + '<b>Camp permission:</b> ' + perm + ' <button class="btn sm ghost" data-act="openReg" data-id="' + esc(r.ref) + '">' + esc(r.ref) + '</button></div>' : '') + '</div>';
   }
 
