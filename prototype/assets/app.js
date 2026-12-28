@@ -3,7 +3,7 @@
   'use strict';
 
   // ---------- State ----------
-  var STORE = 'tdv_proto_state_v60', ROLE = 'tdv_proto_role';
+  var STORE = 'tdv_proto_state_v61', ROLE = 'tdv_proto_role';
   var S = load();
   var role = safeGet(ROLE);
   var ui = { tab: {}, filter: {}, dropdown: null };
@@ -403,7 +403,7 @@
     Object.keys(S.dash.reports).forEach(function (ref) { var r = byId(S.register, ref, 'ref'); if (r) rows.push({ n: r.particular, c: ref.split('-')[1], d: r.date, g: S.dash.reports[ref], k: ref.slice(-3), h: 'data-act="openReg" data-id="' + ref + '"' }); });
     rows = rows.filter(function (r) { return inPeriod(r.d); }).sort(function (a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : a.d < b.d ? -1 : 1; });
     return '<div class="dc"><div class="dc-h"><h3>Project Progress</h3><span class="dc-i" title="In the order of the letter number. Click a line to open it.">' + ic('info') + '</span><div class="spacer"></div><div class="legend"><span><i class="ok"></i>90% or more</span><span><i></i>70 to 89%</span><span><i class="warn"></i>below 70%</span></div></div>' +
-      (rows.length ? dmore('prog', rows, 10, function (r) { return '<div class="dp" ' + r.h + '><div class="dp-n"><span title="' + esc(r.n) + '">' + esc(r.n) + '</span><div class="dp-b"><i class="' + progCls(r.g) + '" style="width:' + r.g + '%"></i></div></div><span class="dp-c">' + r.c + '</span><span class="dp-d">' + ic('fcal') + date(r.d) + '</span><b class="num">' + r.g + '%</b></div>'; }) : '<div class="empty">No project in this period.</div>') + '</div>';
+      (rows.length ? dmore('prog', rows, UIV === 3 ? 5 : 10, function (r) { return '<div class="dp" ' + r.h + '><div class="dp-n"><span title="' + esc(r.n) + '">' + esc(r.n) + '</span><div class="dp-b"><i class="' + progCls(r.g) + '" style="width:' + r.g + '%"></i></div></div><span class="dp-c">' + r.c + '</span><span class="dp-d">' + ic('fcal') + date(r.d) + '</span><b class="num">' + r.g + '%</b></div>'; }) : '<div class="empty">No project in this period.</div>') + '</div>';
   }
   var DCOL = ['#0b74cf', '#0fcdb0', '#8259d6', '#ffcf4a', '#62d5fb'];
   function dashDonut(title, big, small, rows, href) {
