@@ -269,6 +269,13 @@ window.SEED = {
     { id: 'PR-0430', item: 'School kits x 950', project: 'PRJ-2026-033', amount: 570000, stage: 'Paid', invited: ['Coastal Supply House', 'Nobo Stationers', 'Hello Paper Mart'], supplier: 'Coastal Supply House', date: '2026-10-20', po: '2026-10-23', due: '2026-11-05', delivered: '2026-11-03' }
   ],
 
+  // Dashboard sample figures, set to match the client's picture. Everything else on the dashboard is counted from the demo data.
+  dash: {
+    trend: ['+12%', '+10%', '+50%', '+18%', '+7%'],
+    depts: [['Welfare', 35], ['Education', 25], ['Religious Affairs', 15], ['Livelihood', 15], ['Others', 10]],
+    reports: { 'TDF-BCO-20260129-043': 85, 'TDF-WFD-20260202-045': 76, 'TDF-BCO-20260421-049': 90, 'TDF-BCO-20260714-057': 88 }
+  },
+
   // One record per supplier price. The chosen one becomes the PO.
   quotes: [
     { id: 'QT-0101', pr: 'PR-0457', supplier: 'Karnaphuli Traders', amount: 1240000, days: 12, date: '2026-12-05', valid: '2027-01-05', terms: 'Printed with the TDV logo, transport included', file: 'Karnaphuli-Traders-PR-0457.pdf' },
